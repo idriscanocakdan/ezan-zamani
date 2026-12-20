@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  database-and-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Start Supabase
+        run: pnpm exec supabase start -x vector,logflare,imgproxy,edge-runtime,studio
+      - name: Database tests (RLS)
+        run: pnpm test:db
+      - name: Write web env from local Supabase
+        run: |
+          eval "$(pnpm exec supabase status -o env)"
+          cat > apps/web/.env.local <<ENV
+          NEXT_PUBLIC_SUPABASE_URL=$API_URL
+          NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY
+          NEXT_PUBLIC_SITE_URL=http://localhost:3000
+          SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
+          ENV
+      - run: pnpm build
+      - run: pnpm --filter @nova/web exec playwright install --with-deps chromium
+      - run: pnpm test:e2e

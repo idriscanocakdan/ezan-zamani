@@ -1,0 +1,25 @@
+{
+  "name": "nova-ai",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "pnpm --filter @nova/web dev",
+    "build": "pnpm --filter @nova/web build",
+    "lint": "pnpm --filter @nova/web lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "test:db": "supabase test db",
+    "test:e2e": "pnpm --filter @nova/web test:e2e",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:types": "supabase gen types typescript --local > apps/web/src/lib/database.types.ts"
+  },
+  "devDependencies": {
+    "supabase": "^2.40.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["supabase", "sharp", "unrs-resolver", "@tailwindcss/oxide", "esbuild"]
+  }
+}

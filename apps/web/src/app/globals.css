@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* NOVA design tokens. Light is default; .dark overrides. */
+:root {
+  --bg: #f7f7fb;
+  --bg-elevated: #ffffff;
+  --bg-subtle: #efeff6;
+  --fg: #0d0d1a;
+  --fg-muted: #5b5b72;
+  --fg-subtle: #8a8aa0;
+  --border: #e3e3ee;
+  --border-strong: #cfcfe0;
+  --accent: #6d4aff;
+  --accent-fg: #ffffff;
+  --accent-soft: #ece7ff;
+  --accent-2: #12b5cb;
+  --success: #0f9d6b;
+  --warning: #c27c0e;
+  --danger: #d93a4a;
+  --ring: rgb(109 74 255 / 0.35);
+  --shadow: 0 1px 2px rgb(13 13 26 / 0.04), 0 8px 24px -12px rgb(13 13 26 / 0.12);
+}
+
+.dark {
+  --bg: #09090f;
+  --bg-elevated: #12121b;
+  --bg-subtle: #191924;
+  --fg: #f2f2f8;
+  --fg-muted: #a1a1b8;
+  --fg-subtle: #6e6e86;
+  --border: #23232f;
+  --border-strong: #33334a;
+  --accent: #8b6dff;
+  --accent-fg: #ffffff;
+  --accent-soft: #1f1840;
+  --accent-2: #2fd3e6;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --ring: rgb(139 109 255 / 0.45);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -16px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elevated: var(--bg-elevated);
+  --color-bg-subtle: var(--bg-subtle);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-2: var(--accent-2);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display), var(--font-inter), ui-sans-serif, sans-serif;
+  --shadow-card: var(--shadow);
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+}
+
+*:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--ring);
+  border-radius: 8px;
+}
+
+.nova-gradient {
+  background-image: linear-gradient(135deg, var(--accent) 0%, var(--accent-2) 100%);
+}
+.nova-gradient-text {
+  background-image: linear-gradient(135deg, var(--accent) 10%, var(--accent-2) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.nova-glow {
+  background: radial-gradient(60% 60% at 50% 0%, color-mix(in srgb, var(--accent) 18%, transparent) 0%, transparent 70%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
