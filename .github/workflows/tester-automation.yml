@@ -1,0 +1,64 @@
+name: Instagram -> Play test grubu
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # 15 dakikada bir (GitHub yoğunlukta birkaç dk geciktirebilir)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Sadece göster, ekleme/mail gönderme yapma"
+        type: boolean
+        default: true
+
+concurrency:
+  group: tester-automation
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Otomasyonu çalıştır
+        env:
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || 'false' }}
+          STATE_BACKEND: sheet
+          # --- Secrets (Settings > Secrets and variables > Actions > Secrets)
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          # --- Variables (Settings > Secrets and variables > Actions > Variables)
+          APP_NAME: ${{ vars.APP_NAME }}
+          PLAY_PACKAGE_NAME: ${{ vars.PLAY_PACKAGE_NAME }}
+          GROUP_MODE: ${{ vars.GROUP_MODE }}
+          GOOGLE_GROUP_JOIN_URL: ${{ vars.GOOGLE_GROUP_JOIN_URL }}
+          GOOGLE_GROUP_EMAIL: ${{ vars.GOOGLE_GROUP_EMAIL }}
+          GOOGLE_ADMIN_EMAIL: ${{ vars.GOOGLE_ADMIN_EMAIL }}
+          MAIL_FROM_NAME: ${{ vars.MAIL_FROM_NAME }}
+          MAIL_SUBJECT: ${{ vars.MAIL_SUBJECT }}
+          IGNORE_EMAILS: ${{ vars.IGNORE_EMAILS }}
+          IG_HIDE_EMAIL_COMMENTS: ${{ vars.IG_HIDE_EMAIL_COMMENTS }}
+          IG_COMMENT_REPLY: ${{ vars.IG_COMMENT_REPLY }}
+          IG_DM_REPLY: ${{ vars.IG_DM_REPLY }}
+        run: python -m tester_automation.main
+
+  test:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest && python -m pytest -q tests
