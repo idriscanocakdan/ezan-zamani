@@ -18,7 +18,7 @@ never needs technical knowledge.
 - Product strategy (TR): [docs/PRODUCT_STRATEGY.md](docs/PRODUCT_STRATEGY.md)
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Auth & OAuth setup: [docs/AUTH.md](docs/AUTH.md)
-- Deployment: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- Deployment: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) · Türkçe yayına alma rehberi: [docs/YAYINA_ALMA.md](docs/YAYINA_ALMA.md)
 
 ## Stack
 Next.js 15 · React 19 · TypeScript · Tailwind CSS v4 · Supabase (Postgres, Auth, Storage) ·

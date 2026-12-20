@@ -1,5 +1,8 @@
 # Deployment
 
+> Adım adım Türkçe kurulum (Supabase + Vercel + nova.idriscanocakdan.com): [YAYINA_ALMA.md](./YAYINA_ALMA.md).
+> Migrations can also be applied from GitHub: Actions → "Veritabanını kur / güncelle" (`.github/workflows/deploy-database.yml`).
+
 ## 1. Supabase (hosted)
 ```bash
 pnpm exec supabase login
