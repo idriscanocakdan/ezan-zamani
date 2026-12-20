@@ -1,45 +1,50 @@
-# NOVA AI — Development roadmap
+# NOVA AI — Yol Haritası
 
-Status legend: ✅ done & tested · 🔜 next · ⏳ planned
+Yol haritası, ürün vaadindeki 8 aşamaya göre sıralanmıştır
+([PRODUCT_STRATEGY.md](./PRODUCT_STRATEGY.md)). Öncelik: **fikirden çalışan
+önizlemeye** giden yolu uçtan uca açmak; sonra paketleme ve yayın.
 
-## Phase 1 — Foundation ✅
-- ✅ Repository inspected (empty), monorepo scaffolded (pnpm workspaces)
-- ✅ Architecture documented ([ARCHITECTURE.md](./ARCHITECTURE.md))
-- ✅ Supabase schema + migrations: profiles, plans, subscriptions, credit ledger,
-  projects, project files, project versions, audit log, storage bucket
-- ✅ Row-level security on every table, quota + credit rules in the database (24 pgTAP tests)
-- ✅ Auth: email signup with verification, login, password reset, Google/Apple OAuth
-  (provider config required), secure cookie sessions, route protection, onboarding
-- ✅ Dashboard: all navigation sections, welcome + AI prompt input, recent projects,
-  project status, credits, usage stats; light/dark; mobile layout
-- ✅ Project records: create from prompt, rename, duplicate, archive/restore, delete
-- ✅ Tests: 44 unit, 24 database, 17 end-to-end (real browser against local Supabase)
+Durum: ✅ tamamlandı ve test edildi · 🔜 sıradaki · ⏳ planlandı
 
-## Phase 2 — AI chat 🔜
-- `packages/ai`: provider-agnostic interface, Anthropic + OpenAI adapters, streaming
-- Model registry table (admin-managed availability per plan)
-- `chat_messages` table + RLS; workspace chat UI with streaming responses
-- Credit metering per AI call via `apply_credit_change()`; pre-flight balance check
-- Rate limiting on AI endpoints (per user, per IP)
-- Explicit "API key missing" state when no provider key is configured (no faked responses)
+## Temel (Faz 1) ✅
+- ✅ Monorepo, Next.js web uygulaması, Supabase şeması ve göçler
+- ✅ Kimlik doğrulama: e-posta (doğrulamalı), şifre sıfırlama, Google/Apple altyapısı
+- ✅ Kredi defteri, planlar, abonelik kayıtları; her tabloda RLS
 
-## Phase 3 — Code generation & preview ⏳
-- Agent loop with file tools writing to `project_files`, version snapshots per turn
-- Workspace layout: file explorer / chat / preview
-- Sandbox runner service (isolated containers, limits, timeouts) + preview proxy
+## Vaat hizalaması ✅
+- ✅ 8 aşamalı iş akışı veri modeli: `stage`, `pipeline_runs` (kanıt zorunlu),
+  `project_messages`, `project_plans`
+- ✅ Yayın veri modeli: mağaza hesapları, uygulama kimliği/metadata (mağaza
+  sınırları DB'de), mağaza görselleri, build'ler, gönderimler (doğrulama zorunlu)
+- ✅ Türkçe arayüz; tek CTA'lı ana sayfa; kayıt öncesi fikir alma; ara ekransız kayıt
+- ✅ Konuşma öncelikli çalışma alanı + 8 aşamalı ilerleme göstergesi
+- ✅ Yayın ekranı: hazırlık kontrol listesi, uygulama kimliği ve metadata düzenleme,
+  sunucu tarafında boyutu doğrulanan mağaza görseli yükleme, build/gönderim takibi
 
-## Phase 4 — Self-repair & versioning ⏳
-- Capture build/runtime errors → agent repair loop with bounded retries
-- Version history UI, diff, restore; ZIP export; GitHub connect
+## 1 → 2: IDEA → PLAN 🔜
+- `packages/ai`: modelden bağımsız arayüz, Claude + OpenAI adaptörleri, akış (streaming)
+- Fikir analizi → en fazla 3 seçenekli netleştirme sorusu → plan (`project_plans`)
+- Planı onaylama; AI çağrısı başına kredi düşümü, bakiye ön kontrolü, hız sınırı
+- Gerekli: `ANTHROPIC_API_KEY` ve/veya `OPENAI_API_KEY`
 
-## Phase 5 — Templates & mobile ⏳
-- Real starter projects for the 12 template categories
-- Expo project generation, EAS Build integration (user-owned credentials)
+## 3 → 4: BUILD → PREVIEW ⏳
+- Dosya araçlarıyla çalışan AI ajanı; her tur bir sürüm
+- Sandbox çalıştırıcı servisi (izole konteyner, kaynak/süre sınırı) + önizleme proxy'si
+- Masaüstü/telefon önizleme, hata konsolu, build logları
 
-## Phase 6 — Monetization & admin ⏳
-- Payment provider checkout + verified webhooks, monthly credit grants
-- Admin panel: users, projects, plans/pricing, credits, AI providers/models,
-  templates, build failures, health, announcements
+## 5 → 6: REPAIR → TEST ⏳
+- Hata yakalama → AI onarım döngüsü (sınırlı deneme) → yeniden doğrulama
+- Plan akışlarından otomatik fonksiyonel testler, kullanıcıya sade rapor
+- Sürüm geçmişi arayüzü, geri yükleme, ZIP dışa aktarma, GitHub bağlantısı
 
-## Phase 7 — Hardening & deploy ⏳
-- Load/security testing, CSP, observability, deployment pipeline
+## 7 → 8: PACKAGE → PUBLISH ⏳
+- Apple (App Store Connect API anahtarı) ve Google (Play servis hesabı) bağlantı
+  sihirbazı; sırlar Vault'ta; bağlantı doğrulaması
+- EAS Build entegrasyonu: imzalama, sürüm yönetimi, IPA/AAB
+- TestFlight / Play Internal → Production gönderimi ve durum takibi; "Yayında" yalnızca
+  mağaza doğrulandıktan sonra
+
+## Destekleyici ⏳
+- Şablonlar (12 kategori, gerçek başlangıç projeleri), Keşfet galerisi
+- Ödeme sağlayıcısı + imzalı webhook'lar, aylık kredi yüklemesi
+- Yönetici paneli, i18n, gözlemlenebilirlik, yük ve güvenlik testleri

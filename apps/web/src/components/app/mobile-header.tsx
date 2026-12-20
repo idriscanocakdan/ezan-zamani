@@ -31,12 +31,12 @@ export function MobileHeader({ user }: { user: ShellUser }) {
   return (
     <>
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-bg/85 px-4 backdrop-blur-xl lg:hidden">
-        <Link href="/dashboard" aria-label="NOVA AI home">
+        <Link href="/dashboard" aria-label="NOVA AI ana sayfa">
           <Logo />
         </Link>
         <button
           type="button"
-          aria-label="Open menu"
+          aria-label="Menüyü aç"
           aria-expanded={open}
           onClick={() => setOpen(true)}
           className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-bg-subtle"
@@ -45,12 +45,12 @@ export function MobileHeader({ user }: { user: ShellUser }) {
         </button>
       </header>
       {open && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button aria-label="Close menu" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setOpen(false)} />
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menü">
+          <button aria-label="Menüyü kapat" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <div className="absolute inset-y-0 left-0 w-[86%] max-w-xs overflow-y-auto bg-bg-subtle shadow-2xl">
             <button
               type="button"
-              aria-label="Close menu"
+              aria-label="Menüyü kapat"
               onClick={() => setOpen(false)}
               className="absolute right-3 top-4 flex h-9 w-9 items-center justify-center rounded-lg hover:bg-bg-elevated"
             >

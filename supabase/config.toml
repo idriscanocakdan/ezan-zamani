@@ -246,11 +246,11 @@ otp_expiry = 3600
 
 # Uncomment to customize email template
 [auth.email.template.confirmation]
-subject = "Confirm your NOVA AI account"
+subject = "NOVA AI hesabını doğrula"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]
-subject = "Reset your NOVA AI password"
+subject = "NOVA AI şifre sıfırlama"
 content_path = "./supabase/templates/recovery.html"
 
 # [auth.email.template.invite]

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createProjectSchema,
+  pendingIdeaSchema,
   projectNameFromPrompt,
   renameProjectSchema,
   resetPasswordSchema,
@@ -9,35 +10,49 @@ import {
 import { friendlyDbError } from "@/lib/errors";
 
 describe("signUpSchema", () => {
-  it("normalises email and accepts strong passwords", () => {
-    const r = signUpSchema.parse({ fullName: " Ada ", email: " Ada@Example.COM ", password: "secret123" });
-    expect(r).toEqual({ fullName: "Ada", email: "ada@example.com", password: "secret123" });
+  it("asks only for email and password; normalises email", () => {
+    const r = signUpSchema.parse({ email: " Ada@Example.COM ", password: "gizli123" });
+    expect(r).toEqual({ email: "ada@example.com", password: "gizli123", idea: undefined });
   });
-  it.each(["short1", "allletters", "12345678", "a".repeat(80) + "1"])("rejects weak password %s", (password) => {
-    expect(signUpSchema.safeParse({ fullName: "A", email: "a@b.co", password }).success).toBe(false);
+  it("carries a pending idea through signup", () => {
+    const r = signUpSchema.parse({ email: "a@b.co", password: "gizli123", idea: "  Kuaför randevu uygulaması  " });
+    expect(r.idea).toBe("Kuaför randevu uygulaması");
   });
-  it("rejects invalid email", () => {
-    expect(signUpSchema.safeParse({ fullName: "A", email: "nope", password: "secret123" }).success).toBe(false);
+  it.each(["kisa1", "sadeceharf", "12345678", "a".repeat(80) + "1"])("rejects weak password %s", (password) => {
+    expect(signUpSchema.safeParse({ email: "a@b.co", password }).success).toBe(false);
+  });
+  it("accepts Turkish letters in passwords", () => {
+    expect(signUpSchema.safeParse({ email: "a@b.co", password: "şğüçöı1234" }).success).toBe(true);
+  });
+  it("rejects invalid email with a Turkish message", () => {
+    const r = signUpSchema.safeParse({ email: "nope", password: "gizli123" });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues[0].message).toBe("Geçerli bir e-posta adresi gir");
+  });
+});
+
+describe("pendingIdeaSchema", () => {
+  it("drops ideas that are too short instead of failing signup", () => {
+    expect(pendingIdeaSchema.parse("kısa")).toBeUndefined();
+    expect(pendingIdeaSchema.parse(undefined)).toBeUndefined();
   });
 });
 
 describe("resetPasswordSchema", () => {
   it("requires matching passwords", () => {
-    const r = resetPasswordSchema.safeParse({ password: "secret123", confirm: "secret124" });
+    const r = resetPasswordSchema.safeParse({ password: "gizli123", confirm: "gizli124" });
     expect(r.success).toBe(false);
+    expect(r.error?.issues[0].message).toBe("Şifreler eşleşmiyor");
   });
 });
 
 describe("createProjectSchema", () => {
-  it("defaults platform to web", () => {
-    expect(createProjectSchema.parse({ prompt: "Build a todo app" }).platform).toBe("web");
+  it("needs only the idea — no platform or technical choices", () => {
+    expect(createProjectSchema.parse({ idea: " Emlak ilan uygulaması " })).toEqual({ idea: "Emlak ilan uygulaması" });
   });
-  it("rejects too-short and unknown platforms", () => {
-    expect(createProjectSchema.safeParse({ prompt: "hi" }).success).toBe(false);
-    expect(createProjectSchema.safeParse({ prompt: "Build a todo app", platform: "desktop" }).success).toBe(false);
-  });
-  it("rejects prompts over 8000 chars", () => {
-    expect(createProjectSchema.safeParse({ prompt: "x".repeat(8001) }).success).toBe(false);
+  it("rejects too-short and too-long ideas", () => {
+    expect(createProjectSchema.safeParse({ idea: "selam" }).success).toBe(false);
+    expect(createProjectSchema.safeParse({ idea: "x".repeat(8001) }).success).toBe(false);
   });
 });
 
@@ -50,31 +65,34 @@ describe("renameProjectSchema", () => {
 
 describe("projectNameFromPrompt", () => {
   it.each([
+    ["Bana bir emlak uygulaması yap", "Emlak uygulaması"],
+    ["Kuaför randevu uygulaması istiyorum. Müşteriler saat seçsin", "Kuaför randevu uygulaması"],
+    ["bir spor salonu üyelik takip uygulaması oluştur", "Spor salonu üyelik takip uygulaması"],
+    ["   ", "Yeni uygulama"],
     ["Build me a real estate application.", "Real estate application"],
-    ["Create an app for dog walkers to manage clients and payments", "App for dog walkers to manage"],
-    ["please make a habit tracker! with streaks", "Habit tracker"],
-    ["   ", "Untitled app"],
     ["A real estate app with listings, filters and viewing bookings", "Real estate app with listings"],
-    ["The best CRM: leads and deals", "Best CRM"],
-    ["Build us an AI chatbot - with memory", "AI chatbot"],
+    ["ilaç hatırlatıcı - aileler için", "İlaç hatırlatıcı"],
   ])("%s → %s", (prompt, name) => {
     expect(projectNameFromPrompt(prompt)).toBe(name);
   });
-  it("never exceeds 80 chars", () => {
-    expect(projectNameFromPrompt("Supercalifragilistic".repeat(10)).length).toBeLessThanOrEqual(80);
+  it("never exceeds 60 chars", () => {
+    expect(projectNameFromPrompt("Süperkalifrajilistik".repeat(10)).length).toBeLessThanOrEqual(60);
   });
 });
 
 describe("friendlyDbError", () => {
   it("maps quota errors", () => {
-    expect(friendlyDbError({ message: "project_limit_reached" })).toMatch(/active project limit/);
+    expect(friendlyDbError({ message: "project_limit_reached" })).toMatch(/aktif uygulama sınırına/);
+  });
+  it("explains server-managed pipeline state", () => {
+    expect(friendlyDbError({ message: "pipeline_state_is_server_managed", code: "42501" })).toMatch(/yalnızca NOVA/);
   });
   it("hides internal messages", () => {
     expect(friendlyDbError({ message: 'relation "secret_table" does not exist', code: "42P01" })).toBe(
-      "Something went wrong. Please try again.",
+      "Bir şeyler ters gitti. Lütfen tekrar dene.",
     );
   });
   it("maps permission errors", () => {
-    expect(friendlyDbError({ message: "x", code: "42501" })).toMatch(/permission/);
+    expect(friendlyDbError({ message: "x", code: "42501" })).toBe("Bunu yapma yetkin yok.");
   });
 });

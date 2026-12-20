@@ -34,13 +34,12 @@ export function MobileTabBar() {
   const items = mobileTabs;
   return (
     <nav
-      aria-label="Primary"
+      aria-label="Alt menü"
       className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-bg-elevated/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
     >
       {items.map((item) => {
         const active = isActive(pathname, item.href);
         const Icon = item.icon;
-        const isCreate = item.href === "/create";
         return (
           <Link
             key={item.href}
@@ -48,14 +47,8 @@ export function MobileTabBar() {
             aria-current={active ? "page" : undefined}
             className={cn("flex flex-col items-center gap-1 py-2 text-[11px] font-medium", active ? "text-accent" : "text-fg-subtle")}
           >
-            {isCreate ? (
-              <span className="nova-gradient -mt-5 flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-card">
-                <Icon className="h-5 w-5" />
-              </span>
-            ) : (
-              <Icon className="h-5 w-5" />
-            )}
-            {isCreate ? "Create" : item.label.replace("My ", "")}
+            <Icon className="h-5 w-5" />
+            {item.short ?? item.label}
           </Link>
         );
       })}

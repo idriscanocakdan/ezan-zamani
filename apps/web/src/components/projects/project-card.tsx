@@ -2,11 +2,11 @@ import Link from "next/link";
 import { Globe, Layers, Smartphone } from "lucide-react";
 import type { Project } from "@/lib/data";
 import { timeAgo } from "@/lib/utils";
-import { StatusBadge } from "./status-badge";
+import { StageBadge } from "./status-badge";
 
 const PLATFORM_ICON = { web: Globe, mobile: Smartphone, universal: Layers } as const;
 
-/** Deterministic gradient thumbnail until real preview screenshots exist (Phase 3). */
+/** Deterministic gradient thumbnail until a real preview screenshot exists. */
 function hue(id: string) {
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 360;
@@ -43,9 +43,9 @@ export function ProjectCard({ project }: { project: Project }) {
       <div className="space-y-1.5 px-1.5 pb-1 pt-3">
         <div className="flex items-start justify-between gap-2">
           <h3 className="truncate text-sm font-semibold">{project.name}</h3>
-          <StatusBadge status={project.status} />
+          <StageBadge project={project} />
         </div>
-        <p className="text-xs text-fg-subtle">Edited {timeAgo(project.updated_at)}</p>
+        <p className="text-xs text-fg-subtle">{timeAgo(project.updated_at)} güncellendi</p>
       </div>
     </Link>
   );

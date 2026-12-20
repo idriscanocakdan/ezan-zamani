@@ -34,7 +34,7 @@ describe("safeRedirectPath", () => {
 
 describe("route guards", () => {
   it("protects app routes", () => {
-    for (const p of ["/dashboard", "/projects", "/projects/abc", "/settings", "/onboarding", "/credits"]) {
+    for (const p of ["/dashboard", "/projects", "/projects/abc", "/settings", "/start", "/credits"]) {
       expect(isProtectedPath(p)).toBe(true);
     }
   });

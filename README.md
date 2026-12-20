@@ -1,14 +1,21 @@
 # NOVA AI
 
-Build real applications by describing them. NOVA plans, writes, runs and fixes
-web and mobile apps from natural language.
+**Fikrini yaz → Uygulaman hazır olsun → Yayınla.**
 
-> **Status:** Phase 1 (foundation) is complete: auth, database with row-level
-> security, credits ledger, plans, project management and the dashboard.
-> AI generation, sandboxed preview and mobile builds are in progress — see
+Describe an app idea in plain words. NOVA plans it, builds a real app (code,
+database, auth), runs it, repairs and tests it, packages native iOS/Android
+builds and takes it through App Store and Google Play publishing. The user
+never needs technical knowledge.
+
+> **Status:** Foundation and the idea→publish skeleton are done: single-CTA
+> idea entry (works before signup too), auth, the 8-stage pipeline data model
+> with database-enforced "no evidence, no success" rules, the workspace and the
+> publish screen (store identity, listing, verified asset uploads, readiness).
+> The AI planning/build agent, sandboxed preview and EAS builds are next — see
 > [docs/ROADMAP.md](docs/ROADMAP.md). Nothing in the UI simulates features that
 > don't exist yet.
 
+- Product strategy (TR): [docs/PRODUCT_STRATEGY.md](docs/PRODUCT_STRATEGY.md)
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Auth & OAuth setup: [docs/AUTH.md](docs/AUTH.md)
 - Deployment: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)

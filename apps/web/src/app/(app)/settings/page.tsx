@@ -8,31 +8,31 @@ import { buttonClasses } from "@/components/ui/button";
 import { signOut } from "@/app/(auth)/actions";
 import { ProfileForm } from "./profile-form";
 
-export const metadata: Metadata = { title: "Settings" };
+export const metadata: Metadata = { title: "Ayarlar" };
 
 export default async function SettingsPage() {
   const profile = await getProfile();
   return (
     <div className="max-w-2xl space-y-6">
-      <PageHeader title="Settings" />
+      <PageHeader title="Ayarlar" />
       <Card>
-        <CardHeader><CardTitle>Profile</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Profil</CardTitle></CardHeader>
         <CardContent><ProfileForm fullName={profile.full_name ?? ""} email={profile.email} /></CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>Appearance</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Görünüm</CardTitle></CardHeader>
         <CardContent className="flex items-center justify-between gap-4">
-          <p className="text-sm text-fg-muted">Choose light, dark, or follow your system.</p>
+          <p className="text-sm text-fg-muted">Açık, koyu ya da sistem ayarını seç.</p>
           <ThemeToggle />
         </CardContent>
       </Card>
       <Card>
-        <CardHeader><CardTitle>Security</CardTitle></CardHeader>
+        <CardHeader><CardTitle>Güvenlik</CardTitle></CardHeader>
         <CardContent className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-sm text-fg-muted">Change your password via a secure email link.</p>
+          <p className="text-sm text-fg-muted">Şifreni güvenli bir e-posta bağlantısıyla değiştir.</p>
           <div className="flex gap-2">
-            <Link href="/forgot-password" className={buttonClasses("outline")}>Reset password</Link>
-            <form action={signOut}><button className={buttonClasses("secondary")}>Sign out</button></form>
+            <Link href="/forgot-password" className={buttonClasses("outline")}>Şifreyi sıfırla</Link>
+            <form action={signOut}><button className={buttonClasses("secondary")}>Çıkış yap</button></form>
           </div>
         </CardContent>
       </Card>

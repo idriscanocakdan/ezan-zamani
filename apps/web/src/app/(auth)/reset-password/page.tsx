@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ResetForm } from "./reset-form";
 
-export const metadata: Metadata = { title: "Choose a new password" };
+export const metadata: Metadata = { title: "Yeni şifre belirle" };
 
 export default async function ResetPasswordPage() {
   const supabase = await createClient();
@@ -15,8 +15,8 @@ export default async function ResetPasswordPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-1.5">
-        <h1 className="font-display text-2xl font-semibold tracking-tight">Choose a new password</h1>
-        <p className="text-sm text-fg-muted">For {user.email}</p>
+        <h1 className="font-display text-2xl font-semibold tracking-tight">Yeni şifreni belirle</h1>
+        <p className="text-sm text-fg-muted">{user.email} için</p>
       </div>
       <ResetForm />
     </div>

@@ -67,7 +67,11 @@ Sections marked **(planned)** are designed but not yet implemented — see
 - All `?next=` redirects pass through `safeRedirectPath` (blocks open redirects).
 - New users are bootstrapped by the `on_auth_user_created` trigger: profile,
   Free subscription, credit account and a signup credit grant — atomically.
-- First sign-in goes through `/onboarding` (sets `profiles.onboarded_at`).
+- There is no onboarding screen. An idea typed before signing up is kept in an
+  httpOnly cookie **and** in `user_metadata.pending_idea` (so verifying the email
+  on another device still works). `consumePendingIdea()` (`src/lib/projects.ts`)
+  turns it into the first project exactly once, from `/start` (after email
+  verification / OAuth) or directly inside the login action.
 
 ## Data model
 
@@ -78,10 +82,51 @@ Sections marked **(planned)** are designed but not yet implemented — see
 | `subscriptions` | Plan + provider status per user | service role (payment webhooks) |
 | `credit_accounts` | Current balance (never negative) | `apply_credit_change()` only |
 | `credit_transactions` | Immutable ledger of every credit change | `apply_credit_change()` only |
-| `projects` | App projects; status, platform, prompt | owner |
+| `projects` | Apps; name, idea (`prompt`), `stage`, `archived_at` | owner (name/description/archive only) |
 | `project_files` | Current working tree (path → content) | owner |
 | `project_versions` | Immutable snapshots for history/restore | owner (insert only) |
 | `audit_logs` | Security-sensitive events | definer triggers only; admins read |
+| `project_messages` | The conversation with NOVA (seeded with the idea) | owner: `role='user'` only; AI replies: service role |
+| `project_plans` | The PLAN stage output (screens, features, data model) | service role; owner approves via `approve_project_plan()` |
+| `pipeline_runs` | One row per stage attempt (idea → publish) with status, logs and **evidence** | service role only |
+| `app_configs` | Store identity + listing (name, bundle/package ids, texts, URLs, signing state) | owner (user fields only); signing/build number: service role |
+| `store_assets` | Icon, screenshots, feature graphic (verified dimensions) | service role after header check; owner may delete |
+| `store_connections` | Apple / Google developer account links (secret id never readable) | service role |
+| `mobile_builds` | EAS/native build records (IPA / AAB) | service role |
+| `store_submissions` | App Store / Google Play submission tracking | service role |
+
+## The idea → publish pipeline
+
+The product promise is *Fikrini yaz → Uygulaman hazır olsun → Yayınla*. Every
+project moves through 8 stages: `idea, plan, build, preview, repair, test,
+package, publish` (`pipeline_stage` enum, `projects.stage`). The rule is
+**"no evidence, no success"**, and it is enforced by the database, not the UI:
+
+- Clients cannot set `projects.stage`, `status` or `current_version`
+  (`pipeline_state_is_server_managed`); new projects always start at `idea/draft`.
+- `pipeline_runs` is written only by the service role (the future agent/runner).
+  A `succeeded` run must carry `finished_at` and non-empty `evidence`
+  (e.g. preview URL + health check, test report, build id); `failed` needs an error.
+- The UI derives stage states from runs only (`computeStageStates`), so a stage
+  is shown as done only when a succeeded run exists.
+- A preview is shown only from the evidence of a succeeded `preview` run, and
+  only if it is an `https://` URL (its own origin, never the app server).
+- `store_connections.status='verified'` requires `verified_at`.
+- `mobile_builds.status='finished'` requires a build id, artifact URL and `finished_at`.
+- `store_submissions` beyond `preparing` require an external submission id;
+  `live` additionally requires `verified_at`, `store_url` and `status_checked_at`,
+  and a submission must reference a **finished** build of the same project,
+  platform and track.
+- Publish readiness (`publishReadiness()` in `src/lib/publish.ts`) is computed
+  from these records only. The "Mağazalara gönder" action stays disabled until
+  all 9 items are verified.
+- Store assets are uploaded to the user's own storage folder; the server then
+  re-reads the file, parses the real PNG/JPEG header and checks store rules
+  (icon 1024×1024 PNG, App Store / Google Play screenshot sizes) before
+  recording it. Rejected files are deleted.
+
+Covered by `supabase/tests/database/pipeline.test.sql`. Product rationale:
+[PRODUCT_STRATEGY.md](./PRODUCT_STRATEGY.md).
 
 ### Security rules enforced in the database
 
@@ -107,6 +152,11 @@ All of the above is covered by `supabase/tests/database/rls.test.sql`.
 - Design system in `src/components/ui` driven by CSS variables in `globals.css`
   (light + dark), exposed to Tailwind v4 via `@theme inline`.
 - Responsive shell: sidebar on desktop; header + drawer + bottom tab bar on mobile.
+- UI language is Turkish (`<html lang="tr">`, `tr-TR` number/date formats).
+- Screens follow the promise: home = one idea box + one CTA
+  ("Hayalindeki uygulamayı oluştur"); workspace = stage tracker, conversation,
+  preview/code/versions; publish = readiness, accounts, identity & signing,
+  store assets, listing, builds, submissions.
 - Security headers configured in `next.config.ts`.
 
 ## Planned subsystems

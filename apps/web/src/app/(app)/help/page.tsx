@@ -2,21 +2,23 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/app/page-header";
 import { Card } from "@/components/ui/card";
 
-export const metadata: Metadata = { title: "Help Center" };
+export const metadata: Metadata = { title: "Yardım" };
 
 const FAQ = [
-  { q: "How do I create an app?", a: "Open Create App (or use the prompt on Home), describe what you want, choose Web, Mobile or both, and press Build. NOVA saves a project with your request." },
-  { q: "What are credits?", a: "Credits measure AI usage. Generating code, chatting with NOVA and running mobile builds consume credits. Your balance and every transaction are listed on the Credits page." },
-  { q: "How many projects can I have?", a: "Each plan has a limit on active projects (Free: 3). Archived projects don't count — archive one from My Projects to free a slot." },
-  { q: "Is my project private?", a: "Yes. Every project is protected by database row-level security: only your account can read or change it." },
-  { q: "Can I publish to the App Store and Google Play?", a: "Mobile builds use Expo EAS with your own Apple and Google developer accounts. NOVA never claims a submission succeeded unless the build and upload actually did." },
-  { q: "Can I export my code?", a: "Code export and GitHub sync are included in Pro and Business plans once the generation workspace ships." },
+  { q: "Nasıl uygulama oluştururum?", a: "Ana sayfadaki alana fikrini kendi cümlelerinle yaz ve “Hayalindeki uygulamayı oluştur”a bas. Platform, teknoloji ya da veritabanı seçmen gerekmez; bunlara NOVA karar verir, gerekirse sana birkaç kısa soru sorar." },
+  { q: "Fikirden yayına hangi adımlar var?", a: "Fikir → Plan → Geliştirme → Önizleme → Onarım → Test → Paketleme → Yayın. Uygulamanın çalışma alanındaki ilerleme çubuğu her adımın gerçek durumunu gösterir. Bir adım ancak sunucu tarafından doğrulandığında “Tamamlandı” olur." },
+  { q: "Kod yazmam gerekiyor mu?", a: "Hayır. NOVA ile konuşarak değişiklik istersin. Yine de uygulamanın gerçek kaynak kodu, veritabanı ve sürüm geçmişi her zaman çalışma alanında erişilebilir." },
+  { q: "Uygulamam App Store ve Google Play'de nasıl yayınlanır?", a: "Yayınla ekranında Apple ve Google geliştirici hesaplarını bağlar, mağaza görsellerini ve bilgilerini tamamlarsın. Native build'ler senin hesaplarınla hazırlanır. Mağaza uygulamanı gerçekten yayınladığını doğrulamadan NOVA hiçbir zaman “Yayında” göstermez." },
+  { q: "Neden kendi geliştirici hesabım gerekiyor?", a: "Apple ve Google, uygulamaların geliştiricinin kendi hesabından yayınlanmasını şart koşar. Uygulama senin adına ve senin mülkiyetinde yayınlanır." },
+  { q: "Krediler nedir?", a: "Krediler AI kullanımını ölçer. Planlama, geliştirme, sohbet ve native build işlemleri kredi harcar. Bakiyen ve tüm hareketler Krediler sayfasında görünür." },
+  { q: "Kaç uygulamam olabilir?", a: "Her planın bir aktif uygulama sınırı vardır (Ücretsiz: 3). Arşivdeki uygulamalar sayılmaz." },
+  { q: "Uygulamam gizli mi?", a: "Evet. Her uygulama veritabanı seviyesindeki erişim kurallarıyla korunur; yalnızca senin hesabın görebilir ve değiştirebilir." },
 ];
 
 export default function HelpPage() {
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Help Center" description="Answers to common questions." />
+      <PageHeader title="Yardım" description="Sık sorulan sorular." />
       <div className="space-y-3">
         {FAQ.map((item) => (
           <Card key={item.q} className="p-0">

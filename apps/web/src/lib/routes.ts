@@ -10,7 +10,7 @@ export const PROTECTED_PREFIXES = [
   "/subscription",
   "/settings",
   "/help",
-  "/onboarding",
+  "/start",
 ] as const;
 
 export const AUTH_PAGES = ["/login", "/signup", "/forgot-password"] as const;

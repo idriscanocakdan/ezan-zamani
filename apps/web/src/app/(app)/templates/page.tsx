@@ -4,19 +4,19 @@ import { PageHeader } from "@/components/app/page-header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
-export const metadata: Metadata = { title: "Templates" };
+export const metadata: Metadata = { title: "Şablonlar" };
 
-const PLANNED = ["E-commerce", "Real estate", "Social media", "Booking", "Restaurant", "Education", "Finance dashboard", "Fitness", "Productivity", "AI chatbot", "CRM", "Portfolio"];
+const PLANNED = ["E-ticaret", "Emlak", "Sosyal medya", "Randevu", "Restoran", "Eğitim", "Finans paneli", "Spor & fitness", "Verimlilik", "AI sohbet botu", "CRM", "Portfolyo"];
 
 export default function TemplatesPage() {
   return (
     <div>
-      <PageHeader title="Templates" description="Runnable starter projects you can customize with AI." />
+      <PageHeader title="Şablonlar" description="Fikrini daha da hızlı hayata geçiren, çalışır durumda başlangıç uygulamaları." />
       <Card className="mb-6 flex items-start gap-4 p-5">
         <LayoutTemplate className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
         <p className="text-sm text-fg-muted">
-          Templates are real starter codebases, so they ship together with the code generation and preview engine.
-          Until then, describe any of these in <strong className="text-fg">Create App</strong> to start a project.
+          Şablonlar gerçek, çalışan başlangıç projeleridir; bu yüzden geliştirme ve önizleme motoruyla birlikte
+          yayına girecekler. O zamana kadar bunlardan birini ana sayfada kendi cümlelerinle anlatman yeterli.
         </p>
       </Card>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -24,7 +24,7 @@ export default function TemplatesPage() {
           <li key={name}>
             <Card className="flex items-center justify-between p-4">
               <span className="text-sm font-medium">{name}</span>
-              <Badge>Planned</Badge>
+              <Badge>Yakında</Badge>
             </Card>
           </li>
         ))}

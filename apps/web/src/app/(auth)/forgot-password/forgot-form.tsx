@@ -14,12 +14,12 @@ export function ForgotForm() {
     <form action={action} className="space-y-4" noValidate>
       {state.error && <Alert>{state.error}</Alert>}
       <div>
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">E-posta</Label>
         <Input id="email" name="email" type="email" autoComplete="email" required aria-invalid={!!state.fieldErrors?.email} />
         <FieldError messages={state.fieldErrors?.email} />
       </div>
-      <SubmitButton size="lg" className="w-full" pendingText="Sending…">
-        Send reset link
+      <SubmitButton size="lg" className="w-full" pendingText="Gönderiliyor…">
+        Sıfırlama bağlantısı gönder
       </SubmitButton>
     </form>
   );

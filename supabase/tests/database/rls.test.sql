@@ -32,10 +32,10 @@ select is((public.get_dashboard_stats() ->> 'active_projects')::int, 1, 'dashboa
 -- Project quota: free plan allows 3 active projects
 insert into public.projects (owner_id, name) values ('11111111-1111-1111-1111-111111111111', 'P2'), ('11111111-1111-1111-1111-111111111111', 'P3');
 select throws_ok($$ insert into public.projects (owner_id, name) values ('11111111-1111-1111-1111-111111111111', 'P4') $$, 'P0001', 'project_limit_reached', 'active project quota enforced');
-update public.projects set status = 'archived' where name = 'P3';
-select isnt((select archived_at from public.projects where name = 'P3'), null, 'archiving sets archived_at');
+update public.projects set archived_at = now() where name = 'P3';
+select is((select status::text from public.projects where name = 'P3'), 'draft', 'archiving keeps pipeline status');
 select lives_ok($$ insert into public.projects (owner_id, name) values ('11111111-1111-1111-1111-111111111111', 'P4') $$, 'archiving frees a slot');
-select throws_ok($$ update public.projects set status = 'draft' where name = 'P3' $$, 'P0001', 'project_limit_reached', 'unarchive respects quota');
+select throws_ok($$ update public.projects set archived_at = null where name = 'P3' $$, 'P0001', 'project_limit_reached', 'unarchive respects quota');
 
 -- Act as Bob
 select set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);

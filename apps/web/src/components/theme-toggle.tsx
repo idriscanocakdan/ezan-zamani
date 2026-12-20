@@ -6,9 +6,9 @@ import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
 const options = [
-  { value: "light", label: "Light", Icon: Sun },
-  { value: "dark", label: "Dark", Icon: Moon },
-  { value: "system", label: "System", Icon: Monitor },
+  { value: "light", label: "Açık", Icon: Sun },
+  { value: "dark", label: "Koyu", Icon: Moon },
+  { value: "system", label: "Sistem", Icon: Monitor },
 ] as const;
 
 const subscribe = () => () => {};
@@ -17,7 +17,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   return (
-    <div role="radiogroup" aria-label="Theme" className={cn("inline-flex rounded-xl bg-bg-subtle p-1", className)}>
+    <div role="radiogroup" aria-label="Tema" className={cn("inline-flex rounded-xl bg-bg-subtle p-1", className)}>
       {options.map(({ value, label, Icon }) => {
         const active = mounted && theme === value;
         return (

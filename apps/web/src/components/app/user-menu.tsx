@@ -14,8 +14,8 @@ export function UserMenu({ user }: { user: ShellUser }) {
       <form action={signOut}>
         <button
           type="submit"
-          aria-label="Sign out"
-          title="Sign out"
+          aria-label="Çıkış yap"
+          title="Çıkış yap"
           className="flex h-8 w-8 items-center justify-center rounded-lg text-fg-subtle hover:bg-bg-elevated hover:text-fg"
         >
           <LogOut className="h-4 w-4" />

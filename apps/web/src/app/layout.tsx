@@ -7,8 +7,8 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 const display = Space_Grotesk({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "NOVA AI — Build apps by describing them", template: "%s · NOVA AI" },
-  description: "Describe the app you want. NOVA plans, writes, runs and fixes it — web and mobile.",
+  title: { default: "NOVA AI — Fikrini yaz, uygulaman hazır olsun, yayınla", template: "%s · NOVA AI" },
+  description: "Fikrini anlat; NOVA çalışan bir uygulama üretsin, test etsin ve App Store ile Google Play'e hazırlasın.",
 };
 
 export const viewport: Viewport = {
@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="tr" suppressHydrationWarning>
       <body className={`${inter.variable} ${display.variable} font-sans`}>
         <ThemeProvider>{children}</ThemeProvider>
       </body>

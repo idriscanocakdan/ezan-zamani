@@ -21,8 +21,8 @@ function AppleIcon() {
 export function OAuthButtons({ next }: { next?: string }) {
   const env = publicEnv();
   const providers = [
-    env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === "true" && { id: "google", label: "Continue with Google", Icon: GoogleIcon },
-    env.NEXT_PUBLIC_AUTH_APPLE_ENABLED === "true" && { id: "apple", label: "Continue with Apple", Icon: AppleIcon },
+    env.NEXT_PUBLIC_AUTH_GOOGLE_ENABLED === "true" && { id: "google", label: "Google ile devam et", Icon: GoogleIcon },
+    env.NEXT_PUBLIC_AUTH_APPLE_ENABLED === "true" && { id: "apple", label: "Apple ile devam et", Icon: AppleIcon },
   ].filter(Boolean) as { id: string; label: string; Icon: () => React.JSX.Element }[];
 
   if (providers.length === 0) return null;
@@ -31,7 +31,7 @@ export function OAuthButtons({ next }: { next?: string }) {
       {providers.map(({ id, label, Icon }) => (
         <form key={id} action={signInWithProvider}>
           <input type="hidden" name="provider" value={id} />
-          <input type="hidden" name="next" value={next ?? "/dashboard"} />
+          <input type="hidden" name="next" value={next ?? "/start"} />
           <button type="submit" className={buttonClasses("outline", "lg", "w-full")}>
             <Icon />
             {label}
@@ -39,7 +39,7 @@ export function OAuthButtons({ next }: { next?: string }) {
         </form>
       ))}
       <div className="flex items-center gap-3 py-2 text-xs text-fg-subtle">
-        <span className="h-px flex-1 bg-border" /> or <span className="h-px flex-1 bg-border" />
+        <span className="h-px flex-1 bg-border" /> veya <span className="h-px flex-1 bg-border" />
       </div>
     </div>
   );

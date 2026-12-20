@@ -1,12 +1,13 @@
-/** Map database / PostgREST errors to user-facing messages without leaking internals. */
+/** Map database / PostgREST errors to user-facing Turkish messages without leaking internals. */
 export function friendlyDbError(error: { message?: string; code?: string; hint?: string } | null | undefined): string {
-  if (!error) return "Something went wrong.";
+  if (!error) return "Bir şeyler ters gitti.";
   const msg = error.message ?? "";
   if (msg.includes("project_limit_reached")) {
-    return "You've reached your plan's active project limit. Archive a project or upgrade your plan.";
+    return "Planındaki aktif uygulama sınırına ulaştın. Bir uygulamayı arşivle ya da planını yükselt.";
   }
-  if (msg.includes("insufficient_credits")) return "You don't have enough credits for this action.";
-  if (error.code === "42501") return "You don't have permission to do that.";
-  if (error.code === "23514") return "Some of the values you entered are not allowed.";
-  return "Something went wrong. Please try again.";
+  if (msg.includes("insufficient_credits")) return "Bu işlem için yeterli kredin yok.";
+  if (msg.includes("pipeline_state_is_server_managed")) return "Uygulamanın durumu yalnızca NOVA tarafından güncellenebilir.";
+  if (error.code === "42501") return "Bunu yapma yetkin yok.";
+  if (error.code === "23514") return "Girdiğin değerlerden bazıları geçerli değil.";
+  return "Bir şeyler ters gitti. Lütfen tekrar dene.";
 }

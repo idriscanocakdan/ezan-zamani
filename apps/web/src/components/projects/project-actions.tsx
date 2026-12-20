@@ -37,7 +37,7 @@ export function ProjectActions({
   project,
   redirectAfterDelete,
 }: {
-  project: { id: string; name: string; status: string };
+  project: { id: string; name: string; archived_at: string | null };
   redirectAfterDelete?: boolean;
 }) {
   const [mode, setMode] = useState<Mode>(null);
@@ -45,7 +45,7 @@ export function ProjectActions({
   const [renameState, renameAction] = useActionState<ActionState, FormData>(renameProject, {});
   const [dupState, dupAction] = useActionState<ActionState, FormData>(duplicateProject, {});
   const [archState, archAction] = useActionState<ActionState, FormData>(
-    project.status === "archived" ? unarchiveProject : archiveProject,
+    project.archived_at ? unarchiveProject : archiveProject,
     {},
   );
   const [delState, delAction] = useActionState<ActionState, FormData>(deleteProject, {});
@@ -74,7 +74,7 @@ export function ProjectActions({
     <div ref={ref} className="relative">
       <button
         type="button"
-        aria-label={`Actions for ${project.name}`}
+        aria-label={`${project.name} için işlemler`}
         aria-haspopup="menu"
         aria-expanded={mode !== null}
         onClick={() => setMode(mode ? null : "menu")}
@@ -88,28 +88,28 @@ export function ProjectActions({
           {mode === "menu" && (
             <>
               <MenuItem type="button" onClick={() => setMode("rename")}>
-                <Pencil className="h-4 w-4" /> Rename
+                <Pencil className="h-4 w-4" /> Yeniden adlandır
               </MenuItem>
               <form action={dupAction}>
                 <input type="hidden" name="id" value={project.id} />
                 <MenuItem>
-                  <Copy className="h-4 w-4" /> Duplicate
+                  <Copy className="h-4 w-4" /> Kopyasını oluştur
                 </MenuItem>
               </form>
               <form action={archAction}>
                 <input type="hidden" name="id" value={project.id} />
-                {project.status === "archived" ? (
+                {project.archived_at ? (
                   <MenuItem>
-                    <ArchiveRestore className="h-4 w-4" /> Restore from archive
+                    <ArchiveRestore className="h-4 w-4" /> Arşivden çıkar
                   </MenuItem>
                 ) : (
                   <MenuItem>
-                    <Archive className="h-4 w-4" /> Archive
+                    <Archive className="h-4 w-4" /> Arşivle
                   </MenuItem>
                 )}
               </form>
               <MenuItem type="button" danger onClick={() => setMode("delete")}>
-                <Trash2 className="h-4 w-4" /> Delete
+                <Trash2 className="h-4 w-4" /> Sil
               </MenuItem>
             </>
           )}
@@ -117,11 +117,11 @@ export function ProjectActions({
           {mode === "rename" && (
             <form action={renameAction} className="space-y-2 p-1.5">
               <input type="hidden" name="id" value={project.id} />
-              <label htmlFor={`rename-${project.id}`} className="text-xs font-medium text-fg-muted">Project name</label>
+              <label htmlFor={`rename-${project.id}`} className="text-xs font-medium text-fg-muted">Uygulama adı</label>
               <Input id={`rename-${project.id}`} name="name" defaultValue={project.name} maxLength={80} autoFocus className="h-9" />
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setMode(null)}>Cancel</Button>
-                <SubmitButton size="sm">Save</SubmitButton>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setMode(null)}>Vazgeç</Button>
+                <SubmitButton size="sm">Kaydet</SubmitButton>
               </div>
             </form>
           )}
@@ -132,11 +132,11 @@ export function ProjectActions({
               <input type="hidden" name="confirm" value="delete" />
               {redirectAfterDelete && <input type="hidden" name="redirect" value="list" />}
               <p className="text-sm">
-                Delete <strong>{project.name}</strong>? Its files and versions will be permanently removed.
+                <strong>{project.name}</strong> silinsin mi? Kodu, veritabanı kayıtları ve tüm sürümleri kalıcı olarak silinir.
               </p>
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setMode(null)}>Cancel</Button>
-                <SubmitButton size="sm" variant="danger">Delete</SubmitButton>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setMode(null)}>Vazgeç</Button>
+                <SubmitButton size="sm" variant="danger">Kalıcı olarak sil</SubmitButton>
               </div>
             </form>
           )}

@@ -1,75 +1,69 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Bot, FileCode2, MonitorSmartphone } from "lucide-react";
+import { ArrowLeft, Rocket } from "lucide-react";
 import { z } from "zod";
-import { getProject } from "@/lib/data";
+import { getProfile, getProject, getWorkspace } from "@/lib/data";
+import { aiEngineStatus } from "@/lib/ai-engine";
+import { computeStageStates, currentStage } from "@/lib/pipeline";
 import { ProjectActions } from "@/components/projects/project-actions";
-import { StatusBadge } from "@/components/projects/status-badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { timeAgo } from "@/lib/utils";
+import { StageBadge } from "@/components/projects/status-badge";
+import { StageTracker } from "@/components/workspace/stage-tracker";
+import { Conversation } from "@/components/workspace/conversation";
+import { SidePanel } from "@/components/workspace/side-panel";
+import { buttonClasses } from "@/components/ui/button";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  if (!z.uuid().safeParse(id).success) return { title: "Project" };
+  if (!z.uuid().safeParse(id).success) return { title: "Uygulama" };
   const project = await getProject(id);
-  return { title: project?.name ?? "Project" };
+  return { title: project?.name ?? "Uygulama" };
 }
 
-const PLATFORM_LABEL = { web: "Web", mobile: "iOS & Android", universal: "Web + Mobile" } as const;
-
-export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function WorkspacePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
-  const project = await getProject(id); // RLS: returns null for projects you don't own
+  const project = await getProject(id); // RLS: null for projects you don't own
   if (!project) notFound();
 
-  return (
-    <div className="space-y-6">
-      <Link href="/projects" className="inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg">
-        <ArrowLeft className="h-4 w-4" /> My Projects
-      </Link>
+  const [ws, profile] = await Promise.all([getWorkspace(id), getProfile()]);
+  const states = computeStageStates(ws.runs);
+  const current = currentStage(states);
+  const previewRun = [...ws.runs].reverse().find((r) => r.stage === "preview" && r.status === "succeeded");
+  // Evidence is written only by the server; previews must live on their own https origin.
+  const rawPreview = (previewRun?.evidence as { preview_url?: string } | undefined)?.preview_url;
+  const previewUrl = rawPreview && /^https:\/\//.test(rawPreview) ? rawPreview : null;
 
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-2">
-          <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl" data-testid="project-name">
-            {project.name}
-          </h1>
-          <div className="flex flex-wrap items-center gap-2 text-sm text-fg-muted">
-            <StatusBadge status={project.status} />
-            <Badge>{PLATFORM_LABEL[project.platform]}</Badge>
-            <span>Created {timeAgo(project.created_at)}</span>
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href="/projects" aria-label="Uygulamalarım" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-bg-subtle">
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+          <div className="min-w-0">
+            <h1 className="truncate font-display text-xl font-semibold tracking-tight sm:text-2xl" data-testid="project-name">{project.name}</h1>
+            <StageBadge project={project} />
           </div>
         </div>
-        <ProjectActions project={project} redirectAfterDelete />
+        <div className="flex items-center gap-2">
+          <Link href={`/projects/${project.id}/publish`} className={buttonClasses("outline", "sm")}>
+            <Rocket className="h-4 w-4" /> Yayınla
+          </Link>
+          <ProjectActions project={project} redirectAfterDelete />
+        </div>
       </div>
 
-      <Card>
-        <CardContent className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-fg-subtle">Your request</p>
-          <p className="whitespace-pre-wrap text-fg" data-testid="project-prompt">{project.prompt || "—"}</p>
-        </CardContent>
-      </Card>
+      <StageTracker states={states} current={current} />
 
-      <div className="grid gap-4 md:grid-cols-3">
-        {[
-          { Icon: Bot, title: "AI workspace", body: "Chat with NOVA to plan, generate and refine this app with streaming responses." },
-          { Icon: FileCode2, title: "Files & versions", body: "Browse generated source, edit files and restore any previous version." },
-          { Icon: MonitorSmartphone, title: "Live preview", body: "Run the app in an isolated sandbox with desktop and mobile previews." },
-        ].map(({ Icon, title, body }) => (
-          <Card key={title} className="p-5">
-            <Icon className="h-5 w-5 text-accent" />
-            <p className="mt-3 text-sm font-semibold">{title}</p>
-            <p className="mt-1 text-sm text-fg-muted">{body}</p>
-            <Badge className="mt-3">In development</Badge>
-          </Card>
-        ))}
+      <div className="grid gap-4 lg:h-[calc(100dvh-15rem)] lg:min-h-[560px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+        <section aria-label="NOVA ile konuşma" className="min-h-[420px] overflow-hidden rounded-2xl border border-border bg-bg-elevated shadow-card">
+          <Conversation messages={ws.messages} plan={ws.plan} userName={profile.full_name || profile.email} engine={aiEngineStatus()} />
+        </section>
+        <section aria-label="Önizleme ve proje dosyaları" className="min-h-[420px] overflow-hidden rounded-2xl border border-border bg-bg-elevated shadow-card">
+          <SidePanel files={ws.files} versions={ws.versions} previewUrl={previewUrl} />
+        </section>
       </div>
-      <p className="text-sm text-fg-subtle">
-        Your project and request are saved. The AI generation workspace is being built next; this project will open
-        in it automatically once it ships.
-      </p>
     </div>
   );
 }

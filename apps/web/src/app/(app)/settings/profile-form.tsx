@@ -14,15 +14,15 @@ export function ProfileForm({ fullName, email }: { fullName: string; email: stri
       {state.error && <Alert>{state.error}</Alert>}
       {state.ok && <Alert tone="success">{state.message}</Alert>}
       <div>
-        <Label htmlFor="fullName">Full name</Label>
+        <Label htmlFor="fullName">Ad soyad</Label>
         <Input id="fullName" name="fullName" defaultValue={fullName} maxLength={120} aria-invalid={!!state.fieldErrors?.fullName} />
         <FieldError messages={state.fieldErrors?.fullName} />
       </div>
       <div>
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">E-posta</Label>
         <Input id="email" value={email} disabled readOnly />
       </div>
-      <SubmitButton pendingText="Saving…">Save changes</SubmitButton>
+      <SubmitButton pendingText="Kaydediliyor…">Değişiklikleri kaydet</SubmitButton>
     </form>
   );
 }

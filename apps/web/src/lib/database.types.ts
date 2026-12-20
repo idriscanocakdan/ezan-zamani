@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_logs": {
+            "app_configs": {
+                  Row: {
+                    "android_package": string | null,"android_signing_status": string,"app_name": string,"build_number": number,"category": string | null,"description": string | null,"ios_bundle_id": string | null,"ios_signing_status": string,"keywords": string | null,"privacy_policy_url": string | null,"project_id": string,"promotional_text": string | null,"release_notes": string | null,"short_description": string | null,"subtitle": string | null,"support_url": string | null,"updated_at": string,"version_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "android_package"?: string | null,"android_signing_status"?: string,"app_name"?: string,"build_number"?: number,"category"?: string | null,"description"?: string | null,"ios_bundle_id"?: string | null,"ios_signing_status"?: string,"keywords"?: string | null,"privacy_policy_url"?: string | null,"project_id": string,"promotional_text"?: string | null,"release_notes"?: string | null,"short_description"?: string | null,"subtitle"?: string | null,"support_url"?: string | null,"updated_at"?: string,"version_name"?: string
+                  }
+                  Update: {
+                    "android_package"?: string | null,"android_signing_status"?: string,"app_name"?: string,"build_number"?: number,"category"?: string | null,"description"?: string | null,"ios_bundle_id"?: string | null,"ios_signing_status"?: string,"keywords"?: string | null,"privacy_policy_url"?: string | null,"project_id"?: string,"promotional_text"?: string | null,"release_notes"?: string | null,"short_description"?: string | null,"subtitle"?: string | null,"support_url"?: string | null,"updated_at"?: string,"version_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "app_configs_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: true
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"audit_logs": {
                   Row: {
                     "action": string,"actor_id": string | null,"created_at": string,"id": number,"metadata": NonNullable<Json>,"target_id": string | null,"target_type": string | null
                   }
@@ -83,6 +103,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"mobile_builds": {
+                  Row: {
+                    "artifact_url": string | null,"build_number": number,"created_at": string,"error": string | null,"external_build_id": string | null,"finished_at": string | null,"id": string,"logs_url": string | null,"platform": Database["public"]['Enums']["build_platform"],"project_id": string,"provider": string,"started_at": string | null,"status": Database["public"]['Enums']["build_status"],"version_name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "artifact_url"?: string | null,"build_number": number,"created_at"?: string,"error"?: string | null,"external_build_id"?: string | null,"finished_at"?: string | null,"id"?: string,"logs_url"?: string | null,"platform": Database["public"]['Enums']["build_platform"],"project_id": string,"provider"?: string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["build_status"],"version_name": string
+                  }
+                  Update: {
+                    "artifact_url"?: string | null,"build_number"?: number,"created_at"?: string,"error"?: string | null,"external_build_id"?: string | null,"finished_at"?: string | null,"id"?: string,"logs_url"?: string | null,"platform"?: Database["public"]['Enums']["build_platform"],"project_id"?: string,"provider"?: string,"started_at"?: string | null,"status"?: Database["public"]['Enums']["build_status"],"version_name"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mobile_builds_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pipeline_runs": {
+                  Row: {
+                    "attempt": number,"created_at": string,"error": string | null,"evidence": NonNullable<Json>,"finished_at": string | null,"id": string,"project_id": string,"stage": Database["public"]['Enums']["pipeline_stage"],"started_at": string | null,"status": Database["public"]['Enums']["run_status"],"summary": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "attempt"?: number,"created_at"?: string,"error"?: string | null,"evidence"?: NonNullable<Json>,"finished_at"?: string | null,"id"?: string,"project_id": string,"stage": Database["public"]['Enums']["pipeline_stage"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["run_status"],"summary"?: string
+                  }
+                  Update: {
+                    "attempt"?: number,"created_at"?: string,"error"?: string | null,"evidence"?: NonNullable<Json>,"finished_at"?: string | null,"id"?: string,"project_id"?: string,"stage"?: Database["public"]['Enums']["pipeline_stage"],"started_at"?: string | null,"status"?: Database["public"]['Enums']["run_status"],"summary"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pipeline_runs_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"plans": {
                   Row: {
                     "created_at": string,"description": string,"features": NonNullable<Json>,"id": string,"is_active": boolean,"max_active_projects": number,"monthly_credits": number,"name": string,"price_monthly_cents": number,"sort_order": number,"updated_at": string
@@ -131,6 +191,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"project_messages": {
+                  Row: {
+                    "content": string,"created_at": string,"id": string,"metadata": NonNullable<Json>,"project_id": string,"role": Database["public"]['Enums']["message_role"],"stage": Database["public"]['Enums']["pipeline_stage"] | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content": string,"created_at"?: string,"id"?: string,"metadata"?: NonNullable<Json>,"project_id": string,"role": Database["public"]['Enums']["message_role"],"stage"?: Database["public"]['Enums']["pipeline_stage"] | null
+                  }
+                  Update: {
+                    "content"?: string,"created_at"?: string,"id"?: string,"metadata"?: NonNullable<Json>,"project_id"?: string,"role"?: Database["public"]['Enums']["message_role"],"stage"?: Database["public"]['Enums']["pipeline_stage"] | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "project_messages_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"project_plans": {
+                  Row: {
+                    "approved_at": string | null,"created_at": string,"id": string,"project_id": string,"questions": NonNullable<Json>,"spec": NonNullable<Json>,"summary": string,"version": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string | null,"created_at"?: string,"id"?: string,"project_id": string,"questions"?: NonNullable<Json>,"spec"?: NonNullable<Json>,"summary"?: string,"version": number
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"created_at"?: string,"id"?: string,"project_id"?: string,"questions"?: NonNullable<Json>,"spec"?: NonNullable<Json>,"summary"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "project_plans_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"project_versions": {
                   Row: {
                     "created_at": string,"created_by": string | null,"files": NonNullable<Json>,"id": string,"message": string,"project_id": string,"version": number
@@ -159,14 +259,14 @@ isOneToOne: false
                   ]
                 },"projects": {
                   Row: {
-                    "archived_at": string | null,"created_at": string,"current_version": number,"description": string,"id": string,"name": string,"owner_id": string,"platform": Database["public"]['Enums']["project_platform"],"prompt": string,"status": Database["public"]['Enums']["project_status"],"template_id": string | null,"thumbnail_path": string | null,"updated_at": string
+                    "archived_at": string | null,"created_at": string,"current_version": number,"description": string,"id": string,"name": string,"owner_id": string,"platform": Database["public"]['Enums']["project_platform"],"prompt": string,"stage": Database["public"]['Enums']["pipeline_stage"],"status": Database["public"]['Enums']["project_status"],"template_id": string | null,"thumbnail_path": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"created_at"?: string,"current_version"?: number,"description"?: string,"id"?: string,"name": string,"owner_id": string,"platform"?: Database["public"]['Enums']["project_platform"],"prompt"?: string,"status"?: Database["public"]['Enums']["project_status"],"template_id"?: string | null,"thumbnail_path"?: string | null,"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"current_version"?: number,"description"?: string,"id"?: string,"name": string,"owner_id": string,"platform"?: Database["public"]['Enums']["project_platform"],"prompt"?: string,"stage"?: Database["public"]['Enums']["pipeline_stage"],"status"?: Database["public"]['Enums']["project_status"],"template_id"?: string | null,"thumbnail_path"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "archived_at"?: string | null,"created_at"?: string,"current_version"?: number,"description"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"platform"?: Database["public"]['Enums']["project_platform"],"prompt"?: string,"status"?: Database["public"]['Enums']["project_status"],"template_id"?: string | null,"thumbnail_path"?: string | null,"updated_at"?: string
+                    "archived_at"?: string | null,"created_at"?: string,"current_version"?: number,"description"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"platform"?: Database["public"]['Enums']["project_platform"],"prompt"?: string,"stage"?: Database["public"]['Enums']["pipeline_stage"],"status"?: Database["public"]['Enums']["project_status"],"template_id"?: string | null,"thumbnail_path"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -174,6 +274,72 @@ isOneToOne: false
       columns: ["owner_id"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_assets": {
+                  Row: {
+                    "content_type": string,"created_at": string,"height": number,"id": string,"kind": Database["public"]['Enums']["asset_kind"],"project_id": string,"storage_path": string,"width": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content_type": string,"created_at"?: string,"height": number,"id"?: string,"kind": Database["public"]['Enums']["asset_kind"],"project_id": string,"storage_path": string,"width": number
+                  }
+                  Update: {
+                    "content_type"?: string,"created_at"?: string,"height"?: number,"id"?: string,"kind"?: Database["public"]['Enums']["asset_kind"],"project_id"?: string,"storage_path"?: string,"width"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_assets_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_connections": {
+                  Row: {
+                    "account_id": string | null,"account_label": string | null,"created_at": string,"credential_secret_id": string | null,"id": string,"last_error": string | null,"owner_id": string,"provider": Database["public"]['Enums']["store_provider"],"status": Database["public"]['Enums']["connection_status"],"updated_at": string,"verified_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id"?: string | null,"account_label"?: string | null,"created_at"?: string,"credential_secret_id"?: string | null,"id"?: string,"last_error"?: string | null,"owner_id": string,"provider": Database["public"]['Enums']["store_provider"],"status"?: Database["public"]['Enums']["connection_status"],"updated_at"?: string,"verified_at"?: string | null
+                  }
+                  Update: {
+                    "account_id"?: string | null,"account_label"?: string | null,"created_at"?: string,"credential_secret_id"?: string | null,"id"?: string,"last_error"?: string | null,"owner_id"?: string,"provider"?: Database["public"]['Enums']["store_provider"],"status"?: Database["public"]['Enums']["connection_status"],"updated_at"?: string,"verified_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_connections_owner_id_fkey"
+      columns: ["owner_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"store_submissions": {
+                  Row: {
+                    "build_id": string,"created_at": string,"error": string | null,"external_submission_id": string | null,"id": string,"last_status_raw": Json | null,"project_id": string,"status": Database["public"]['Enums']["submission_status"],"status_checked_at": string | null,"store": Database["public"]['Enums']["store_provider"],"store_url": string | null,"track": string,"updated_at": string,"verified_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "build_id": string,"created_at"?: string,"error"?: string | null,"external_submission_id"?: string | null,"id"?: string,"last_status_raw"?: Json | null,"project_id": string,"status"?: Database["public"]['Enums']["submission_status"],"status_checked_at"?: string | null,"store": Database["public"]['Enums']["store_provider"],"store_url"?: string | null,"track": string,"updated_at"?: string,"verified_at"?: string | null
+                  }
+                  Update: {
+                    "build_id"?: string,"created_at"?: string,"error"?: string | null,"external_submission_id"?: string | null,"id"?: string,"last_status_raw"?: Json | null,"project_id"?: string,"status"?: Database["public"]['Enums']["submission_status"],"status_checked_at"?: string | null,"store"?: Database["public"]['Enums']["store_provider"],"store_url"?: string | null,"track"?: string,"updated_at"?: string,"verified_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_submissions_build_id_fkey"
+      columns: ["build_id"]
+isOneToOne: false
+      referencedRelation: "mobile_builds"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_submissions_project_id_fkey"
+      columns: ["project_id"]
+isOneToOne: false
+      referencedRelation: "projects"
       referencedColumns: ["id"]
     }
                   ]
@@ -212,6 +378,9 @@ isOneToOne: true
             "apply_credit_change":
 { Args: { "p_amount": number,"p_metadata"?: Json,"p_reason": Database["public"]['Enums']["credit_reason"],"p_reference"?: string,"p_user_id": string }; Returns: number
                            },
+"approve_project_plan":
+{ Args: { "p_plan_id": string }; Returns: string
+                           },
 "get_dashboard_stats":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -223,7 +392,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "credit_reason": "signup_bonus"|"monthly_grant"|"purchase"|"ai_generation"|"ai_chat"|"build"|"refund"|"admin_adjustment","project_platform": "web"|"mobile"|"universal","project_status": "draft"|"generating"|"building"|"ready"|"error"|"archived","subscription_status": "active"|"trialing"|"past_due"|"canceled"|"incomplete","user_role": "user"|"admin"
+            "asset_kind": "icon"|"phone_screenshot"|"tablet_screenshot"|"feature_graphic","build_platform": "ios"|"android","build_status": "queued"|"in_progress"|"finished"|"errored"|"canceled","connection_status": "pending_verification"|"verified"|"invalid"|"revoked","credit_reason": "signup_bonus"|"monthly_grant"|"purchase"|"ai_generation"|"ai_chat"|"build"|"refund"|"admin_adjustment","message_role": "user"|"assistant"|"system","pipeline_stage": "idea"|"plan"|"build"|"preview"|"repair"|"test"|"package"|"publish","project_platform": "web"|"mobile"|"universal","project_status": "draft"|"generating"|"building"|"ready"|"error"|"archived","run_status": "queued"|"running"|"waiting_for_user"|"succeeded"|"failed"|"canceled","store_provider": "apple"|"google","submission_status": "preparing"|"submitted"|"in_review"|"approved"|"rejected"|"live"|"failed","subscription_status": "active"|"trialing"|"past_due"|"canceled"|"incomplete","user_role": "user"|"admin"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -343,7 +512,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "credit_reason": ["signup_bonus", "monthly_grant", "purchase", "ai_generation", "ai_chat", "build", "refund", "admin_adjustment"],"project_platform": ["web", "mobile", "universal"],"project_status": ["draft", "generating", "building", "ready", "error", "archived"],"subscription_status": ["active", "trialing", "past_due", "canceled", "incomplete"],"user_role": ["user", "admin"]
+            "asset_kind": ["icon", "phone_screenshot", "tablet_screenshot", "feature_graphic"],"build_platform": ["ios", "android"],"build_status": ["queued", "in_progress", "finished", "errored", "canceled"],"connection_status": ["pending_verification", "verified", "invalid", "revoked"],"credit_reason": ["signup_bonus", "monthly_grant", "purchase", "ai_generation", "ai_chat", "build", "refund", "admin_adjustment"],"message_role": ["user", "assistant", "system"],"pipeline_stage": ["idea", "plan", "build", "preview", "repair", "test", "package", "publish"],"project_platform": ["web", "mobile", "universal"],"project_status": ["draft", "generating", "building", "ready", "error", "archived"],"run_status": ["queued", "running", "waiting_for_user", "succeeded", "failed", "canceled"],"store_provider": ["apple", "google"],"submission_status": ["preparing", "submitted", "in_review", "approved", "rejected", "live", "failed"],"subscription_status": ["active", "trialing", "past_due", "canceled", "incomplete"],"user_role": ["user", "admin"]
           }
         }
 } as const

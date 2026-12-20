@@ -13,17 +13,17 @@ export function ResetForm() {
     <form action={action} className="space-y-4" noValidate>
       {state.error && <Alert>{state.error}</Alert>}
       <div>
-        <Label htmlFor="password">New password</Label>
+        <Label htmlFor="password">Yeni şifre</Label>
         <Input id="password" name="password" type="password" autoComplete="new-password" required aria-invalid={!!state.fieldErrors?.password} />
         <FieldError messages={state.fieldErrors?.password} />
       </div>
       <div>
-        <Label htmlFor="confirm">Confirm new password</Label>
+        <Label htmlFor="confirm">Yeni şifre (tekrar)</Label>
         <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required aria-invalid={!!state.fieldErrors?.confirm} />
         <FieldError messages={state.fieldErrors?.confirm} />
       </div>
-      <SubmitButton size="lg" className="w-full" pendingText="Saving…">
-        Update password
+      <SubmitButton size="lg" className="w-full" pendingText="Kaydediliyor…">
+        Şifreyi güncelle
       </SubmitButton>
     </form>
   );

@@ -15,24 +15,24 @@ export function LoginForm({ next }: { next?: string }) {
       {state.error && <Alert>{state.error}</Alert>}
       <input type="hidden" name="next" value={next ?? "/dashboard"} />
       <div>
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email">E-posta</Label>
         <Input id="email" name="email" type="email" autoComplete="email" required
           aria-invalid={!!state.fieldErrors?.email} aria-describedby="email-error" />
         <FieldError id="email-error" messages={state.fieldErrors?.email} />
       </div>
       <div>
         <div className="flex items-center justify-between">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">Şifre</Label>
           <Link href="/forgot-password" className="mb-1.5 text-xs text-accent hover:underline">
-            Forgot password?
+            Şifremi unuttum
           </Link>
         </div>
         <Input id="password" name="password" type="password" autoComplete="current-password" required
           aria-invalid={!!state.fieldErrors?.password} aria-describedby="password-error" />
         <FieldError id="password-error" messages={state.fieldErrors?.password} />
       </div>
-      <SubmitButton size="lg" className="w-full" pendingText="Signing in…">
-        Sign in
+      <SubmitButton size="lg" className="w-full" pendingText="Giriş yapılıyor…">
+        Giriş yap
       </SubmitButton>
     </form>
   );
