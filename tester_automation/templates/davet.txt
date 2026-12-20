@@ -1,0 +1,20 @@
+Selam @{username} 👋
+
+Instagram'dan bıraktığın mail adresini {app_name} test grubuna ekledik. Uygulamayı herkesten önce deneyecek ekibe hoş geldin!
+
+Uygulamayı indirmek için 3 adım:
+
+{group_step}
+2) Aşağıdaki linke gir ve "Test kullanıcısı ol" butonuna bas:
+{optin_url}
+
+3) Ardından Google Play'den uygulamayı indir:
+{store_url}
+
+Not: Telefonunda Google Play'e bu mail adresiyle ({email}) giriş yapmış olman gerekiyor. Link "uygulama bulunamadı" derse birkaç dakika bekleyip tekrar dene.
+
+Önemli: Lütfen uygulamayı en az 14 gün silme ve test programından çıkma; Google, uygulamanın yayına girmesi için bunu şart koşuyor.
+
+Geri bildirimlerini Instagram'dan bana yazarsan çok sevinirim 🙏
+
+İdriscan

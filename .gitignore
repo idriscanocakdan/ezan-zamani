@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.env
+tester_state.json
+tester_state.json.tmp
+service-account*.json
