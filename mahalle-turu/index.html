@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Mahalle Turu</title>
+<meta name="claude:search" content="Tarayıcıda çalışan 3B araba sürme oyunu. Bir mahalle ya da sokak seçilir, OpenStreetMap yolları ve binalarıyla kurulur ve beyaz sedanla gezilir. Dokunmatik pedallar, mini harita, gece modu, trafik ve korna var. Açık dünya sürüş simülasyonu, driving game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#123a8c">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body class="menu">
+<canvas id="view" aria-label="Oyun görüntüsü"></canvas>
+
+<main id="menu">
+  <h1>Mahalle Turu</h1>
+  <p class="lead">Mahalleni yaz, arabaya atla.</p>
+  <form id="search" role="search">
+    <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Mahalle, sokak veya semt" aria-label="Mahalle, sokak veya semt">
+    <button type="submit">Bul</button>
+  </form>
+  <div id="results" aria-live="polite"></div>
+  <div id="places"></div>
+  <div class="paint"><span id="paintLabel">Araba rengi</span><div id="paints" role="group" aria-labelledby="paintLabel"></div></div>
+</main>
+
+<div id="hud">
+  <button id="mini" aria-label="Haritayı büyüt"><canvas id="minimap" width="260" height="260"></canvas></button>
+  <div id="plate" aria-live="polite"><b id="street"></b><span id="area"></span></div>
+  <div id="tools">
+    <button data-do="cam" aria-label="Bakış"><svg><use href="#i-cam"/></svg><span>Bakış</span></button>
+    <button data-do="light" aria-label="Far"><svg><use href="#i-light"/></svg><span>Far</span></button>
+    <button data-do="night" aria-label="Gece"><svg><use href="#i-night"/></svg><span>Gece</span></button>
+    <button data-do="sound" aria-label="Ses" class="on"><svg><use href="#i-sound"/></svg><span>Ses</span></button>
+    <button data-do="exit" aria-label="Mahalle seç"><svg><use href="#i-exit"/></svg><span>Çıkış</span></button>
+  </div>
+  <div id="dash"><button data-do="sigL" aria-label="Sol sinyal"><svg><use href="#i-l"/></svg></button><div><b id="kmh">0</b><span>km/sa</span></div><button data-do="sigR" aria-label="Sağ sinyal"><svg><use href="#i-r"/></svg></button></div>
+  <div id="steer"><button data-hold="left" aria-label="Sola"><svg><use href="#i-l"/></svg></button><button data-hold="right" aria-label="Sağa"><svg><use href="#i-r"/></svg></button></div>
+  <div id="pedals">
+    <div class="small"><button data-hold="horn">Korna</button><button data-hold="drift">Drift</button><button data-do="hand" aria-label="El freni">P</button></div>
+    <button class="ped brake" data-hold="brake">Fren</button><button class="ped gas" data-hold="gas">Gaz</button>
+  </div>
+</div>
+
+<section id="map" hidden aria-label="Harita">
+  <canvas id="bigmap"></canvas>
+  <p>Bir yola dokun, araban oraya gitsin.</p>
+  <div><button data-do="zin" aria-label="Yakınlaş">+</button><button data-do="zout" aria-label="Uzaklaş">−</button><button data-do="mapx">Kapat</button></div>
+</section>
+<div id="load" hidden><b id="loadName"></b><span id="loadText"></span><i></i><button id="cancel">Vazgeç</button></div>
+<div id="toast" role="status"></div>
+<a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıda bulunanlar</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>
+<symbol id="i-light" viewBox="0 0 24 24"><path d="M11 5c-9 0-9 14 0 14zM15 6h6M15 10h6M15 14h6M15 18h6"/></symbol>
+<symbol id="i-night" viewBox="0 0 24 24"><path d="M20 14A8.5 8.5 0 0 1 10 4a8.500 8.500 0 1 0 10 10z"/></symbol>
+<symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9v6h4l6 5V4L8 9zM17.500 8.500a5 5 0 0 1 0 7"/></symbol>
+<symbol id="i-exit" viewBox="0 0 24 24"><path d="M12 21s7-6.500 7-12A7 7 0 0 0 5 9c0 5.500 7 12 7 12z"/><circle cx="12" cy="9" r="2.500"/></symbol>
+<symbol id="i-l" viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></symbol>
+<symbol id="i-r" viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></symbol>
+</defs></svg>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
