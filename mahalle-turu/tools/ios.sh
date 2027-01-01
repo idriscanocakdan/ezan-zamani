@@ -38,7 +38,11 @@ dene)
   mkdir -p cikti/dene; echo '*' > cikti/dene/.gdignore; K=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$A/Products/Applications/$AD.app/Info.plist")
   /usr/libexec/PlistBuddy -c "Delete :UIRequiredDeviceCapabilities" "$PL" 2>/dev/null || true
   # Godot 4.8 sanal iPhone kitaplığı yalnızca x86_64 içerir (etiketi arm64 dese de); Rosetta'lı iOS gerekir
-  xc build -project "$C/$AD.xcodeproj" -scheme $AD -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$GECICI/sim" ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO
+  # AccessKit'te ise x86_64 yok: eksik işlevler yalnızca bu deneme için boş vekille doldurulur
+  L=$(ls "$C"/*.xcframework/ios-arm64_x86_64-simulator/libgodot.a "$C"/*/*.xcframework/ios-arm64_x86_64-simulator/libgodot.a 2>/dev/null | head -1); [ -n "$L" ] || hata "libgodot.a bulunamadı"
+  nm -u "$L" 2>/dev/null | grep -oE '_accesskit_[A-Za-z0-9_]+' | sort -u | sed 's/^_//; s/.*/void *&(void) { return 0; }/' > "$GECICI/vekil.c" || true
+  wc -l "$GECICI/vekil.c"; xcrun -sdk iphonesimulator clang -target x86_64-apple-ios15.0-simulator -c "$GECICI/vekil.c" -o "$GECICI/vekil.o"
+  xc build -project "$C/$AD.xcodeproj" -scheme $AD -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$GECICI/sim" ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO OTHER_LDFLAGS="\$(inherited) $GECICI/vekil.o" CODE_SIGNING_ALLOWED=NO
   sec() { xcrun simctl list -j | python3 -c 'import json,sys
 d=json.load(sys.stdin);r=[x["identifier"] for x in d["runtimes"] if x.get("isAvailable") and "iOS" in x["identifier"] and "x86_64" in x.get("supportedArchitectures",[])]
 l=[x for k in r for x in d["devices"].get(k,[]) if x["name"].startswith("iPhone") and x.get("isAvailable")]
@@ -56,8 +60,8 @@ for x in json.load(sys.stdin)["runtimes"]: print(x["name"],x.get("supportedArchi
     cat "cikti/dene/$ad.log" "cikti/dene/$ad.hata" | tail -25
     xcrun simctl spawn "$T" launchctl list | grep -q "$K" || hata "Oyun sanal iPhone'da kapandı ($ad)"
     if grep -hE "SCRIPT ERROR|Parse Error" "cikti/dene/$ad.log" "cikti/dene/$ad.hata"; then hata "Oyunda hata ($ad)"; fi; }
-  calis giris 60 --rendering-method gl_compatibility
-  calis oyun 110 --rendering-method gl_compatibility -- "--yer=41.13098,37.28632,Cumhuriyet Meydanı" --hikayesiz=1 --sunucu= --saat=13 --hava=acik ;;
+  calis giris 60 --accessibility disabled --rendering-method gl_compatibility
+  calis oyun 110 --accessibility disabled --rendering-method gl_compatibility -- "--yer=41.13098,37.28632,Cumhuriyet Meydanı" --hikayesiz=1 --sunucu= --saat=13 --hava=acik ;;
 yukle)
   cat > "$GECICI/ver.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>

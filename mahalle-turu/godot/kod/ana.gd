@@ -669,7 +669,7 @@ func _resimler() -> void:
 	if DisplayServer.get_name() == "headless": print("iş ", gorev.rol, " kredi ", gorev.kredi, " aranma ", gorev.aranma, " ileti ", ui.ileti, " yer ", araba.p, " canli ", canli.liste().size()); get_tree().quit(); return
 	RenderingServer.render_loop_enabled = true
 	if arg.has("meslek") or arg.has("suclu"): print("iş ", gorev.rol, " kredi ", gorev.kredi, " satır ", gorev.satir(), " ileti ", ui.ileti)
-	for k in 5: await get_tree().process_frame
+	for k in arg.get("kare", "5").to_int(): await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_png(arg.resim)
 	print("resim ", araba.p, " ", ui.sokak, " canli=", canli.liste().size(), " fps=", Engine.get_frames_per_second(), " ucgen=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " cagri=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	get_tree().quit()

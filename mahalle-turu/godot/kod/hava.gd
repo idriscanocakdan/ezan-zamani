@@ -14,6 +14,8 @@ var _gok_t := 0.0
 var web := RenderingServer.get_current_rendering_method() == "gl_compatibility" # bu çizici gölgeyi daha koyu verir
 const GOK := "shader_type sky;
 uniform vec3 g = vec3(0,1,0); uniform float bulut = 0.3; uniform float gece = 0.0; uniform float zaman = 0.0;
+uniform sampler2D acik : filter_linear, repeat_enable; uniform sampler2D parcali : filter_linear, repeat_enable; uniform sampler2D kapali : filter_linear, repeat_enable; // gerçek gökyüzü fotoğrafları, karekökle sıkıştırılmış
+vec3 foto(sampler2D t, vec3 d, float don){ vec2 u = vec2(atan(d.x, d.z) / TAU + don, acos(clamp(d.y, 0.0, 1.0)) / PI * 2.0 * 0.985); vec3 k = textureLod(t, u, 0.0).rgb; return k * k * 4.0; }
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+7.1; a*=0.5; } return s; }
@@ -35,6 +37,13 @@ void sky(){
 	bk = mix(bk, vec3(1.0,0.60,0.42)*max(gun,0.35), al*yk*0.7);
 	c += vec3(1.0,0.93,0.8)*(pow(a,1400.0)*9.0 + pow(a,60.0)*0.25)*gun*(1.0-m*0.95);
 	c = mix(c, bk, m*0.94); COLOR = mix(c, vec3(0.50,0.54,0.58)*mix(0.05,1.0,gun), smoothstep(0.8,1.0,bulut)*0.55);
+	if (gun > 0.01) { // gündüz: gerçek gökyüzü, güneş fotoğraftakiyle aynı yöne döndürülür
+		float don = 0.5 - atan(g.x, g.z) / TAU;
+		vec3 fo = mix(foto(acik, d, don) * vec3(0.92, 1.0, 1.10), foto(parcali, d, don), smoothstep(0.12, 0.38, bulut)); fo = mix(fo, foto(kapali, d, don) * 1.15, smoothstep(0.55, 0.9, bulut));
+		fo = mix(fo, uf * 0.95, exp(-y * 16.0) * 0.55); // ufuk pusu
+		fo = mix(fo, fo * mix(vec3(0.75, 0.62, 0.72), vec3(1.25, 0.72, 0.42), yk) + uf * 0.25, al * 0.85);
+		COLOR = mix(COLOR, fo, gun);
+	}
 	if (d.y < 0.0) COLOR = uf*0.75;
 	if (AT_CUBEMAP_PASS) { // yansımalarda ufukta evler, altta sıcak tonlu sokak görünür
 		float evler = 0.06 + 0.16 * h(vec2(floor(atan(d.x, d.z) * 9.0), 3.0));
@@ -48,10 +57,11 @@ func _ready() -> void:
 	gunes.directional_shadow_max_distance = 130; gunes.directional_shadow_split_1 = 0.22; gunes.shadow_bias = 0.04; gunes.shadow_normal_bias = 1.4; gunes.shadow_blur = 1.4
 	gunes.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(gunes)
 	var s := Shader.new(); s.code = GOK; gok.shader = s
+	for ad: String in ["acik", "parcali", "kapali"]: gok.set_shader_parameter(ad, load("res://gorsel/gok_%s.jpg" % ad))
 	var k := Sky.new(); k.sky_material = gok; k.radiance_size = Sky.RADIANCE_SIZE_128; k.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.background_mode = Environment.BG_SKY; env.sky = k; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.fog_enabled = true; env.fog_aerial_perspective = 0.7; env.fog_sun_scatter = 0.15; env.fog_sky_affect = 0.0
-	env.adjustment_enabled = true; env.adjustment_saturation = 1.08; env.adjustment_contrast = 1.0; env.tonemap_agx_contrast = 1.1 if web else 1.35; if web: env.adjustment_saturation = 0.94
+	env.adjustment_enabled = true; env.adjustment_saturation = 1.08; env.adjustment_contrast = 1.0; env.tonemap_agx_contrast = 1.1 if web else 1.45; if web: env.adjustment_saturation = 0.94
 	env.glow_enabled = true; env.glow_intensity = 0.35; env.glow_bloom = 0.02
 	var w := WorldEnvironment.new(); w.environment = env; add_child(w)
 	yagis.amount = 1400; yagis.lifetime = 1.1; yagis.visibility_aabb = AABB(Vector3(-20, -16, -20), Vector3(40, 32, 40)); yagis.emitting = false
@@ -87,16 +97,16 @@ func guncelle(dt: float, la: float, lo: float, nerede: Vector3, hemen := false) 
 	_yon = g if g.y > 0.015 else ay
 	gunes.look_at_from_position(Vector3.ZERO, -_yon, Vector3.UP if absf(_yon.y) < 0.99 else Vector3.RIGHT)
 	gunes.light_color = Color(1.0, 0.50, 0.24).lerp(Color(1.0, 0.94, 0.85), smoothstep(0.0, 0.38, g.y)) if g.y > 0.015 else Color(0.72, 0.78, 0.95)
-	gunes.light_energy = lerpf(0.25, 2.7 if not web else 2.3, smoothstep(0.01, 0.3, g.y)) * (1.0 - kapali * 0.82) if g.y > 0.015 else 0.20 * (1.0 - kapali * 0.5)
+	gunes.light_energy = lerpf(0.25, 4.3 if not web else 2.3, smoothstep(0.01, 0.3, g.y)) * (1.0 - kapali * 0.82) if g.y > 0.015 else 0.20 * (1.0 - kapali * 0.5)
 	var alcak := smoothstep(0.03, 0.14, g.y) * (1.0 - smoothstep(0.38, 0.75, g.y)) * (1.0 - kapali) # alçak güneş: pus ve ışık huzmesi
 	Malzeme.gunes(_yon, alcak, 0.085); Malzeme.m.pus = 0.10 + 0.12 * clampf(_h.yagis + _h.sis * 2.0, 0.0, 1.0)
 	gunes.light_specular = lerpf(0.5, 0.04, gece) * (1.0 - kapali * 0.6)
 	gunes.shadow_opacity = 1.0 - kapali * 0.5
-	env.ambient_light_energy = lerpf(1.55, 2.05, gun); env.ambient_light_sky_contribution = lerpf(0.55, 0.22, gece); env.glow_enabled = gece > 0.3 or alcak > 0.25
+	env.ambient_light_energy = lerpf(1.55, 1.25 if web else 1.05, gun); env.ambient_light_sky_contribution = lerpf(0.55, 0.22, gece); env.glow_enabled = gece > 0.3 or alcak > 0.25
 	env.ambient_light_color = Color(0.27, 0.285, 0.36).lerp(Color(0.70, 0.63, 0.55), gun)
-	env.tonemap_exposure = lerpf(2.3, 1.2, gun) if web else lerpf(1.45, 1.25, gun)
+	env.tonemap_exposure = lerpf(2.3, 1.05, gun) if web else lerpf(2.1, 1.0, gun)
 	env.fog_sun_scatter = 0.12 + 0.30 * alcak
 	env.fog_density = 0.0013 + _h.sis * 0.022 + clampf(_h.yagis, 0.0, 3.0) * 0.0014
 	env.fog_light_color = Color(0.075, 0.08, 0.12).lerp(Color(0.66, 0.75, 0.84), gun).lerp(Color(0.72, 0.52, 0.42), smoothstep(-0.1, 0.0, g.y) * (1.0 - smoothstep(0.04, 0.25, g.y)) * 0.6)
-	Malzeme.m.cephe.set_shader_parameter("gunes_yon", _yon); Malzeme.m.cephe.set_shader_parameter("gunes_guc", gunes.light_energy / 2.7 * gun)
+	Malzeme.m.cephe.set_shader_parameter("gunes_yon", _yon); Malzeme.m.cephe.set_shader_parameter("gunes_guc", gunes.light_energy / (2.3 if web else 4.3) * gun)
 	Malzeme.gece(gece); yagis.global_position = nerede + Vector3(0, 9, 0)
