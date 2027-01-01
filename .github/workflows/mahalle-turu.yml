@@ -42,8 +42,13 @@ jobs:
           ln -s ~/godot/sablon ~/.local/share/godot/export_templates/$SABLON
           keytool -genkeypair -keyalg RSA -keysize 2048 -validity 10000 -alias androiddebugkey -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US" -keystore ~/godot/debug.keystore 2>/dev/null || true
           printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME/godot/debug.keystore" > ~/.config/godot/editor_settings-4.8.tres
+          git clone -q https://github.com/godot-sdk-integrations/godot-google-play-billing /tmp/odeme
+          git -C /tmp/odeme checkout -q e494f370ee591fa11823ad2749a070ed1149de99
+          (cd /tmp/odeme && ./gradlew -q assemble)
+          cp -r /tmp/odeme/addons/GodotGooglePlayBilling/bin godot/addons/GodotGooglePlayBilling/
           ~/godot/godot --headless --path godot --import
-          ~/godot/godot --headless --path godot --export-debug Android cikti/mahalle-turu.apk
+          ls godot/addons/admob/android/bin godot/addons/GodotGooglePlayBilling/bin/*
+          ~/godot/godot --headless --path godot --install-android-build-template --export-debug Android cikti/mahalle-turu.apk
           ls -la godot/cikti && test -s godot/cikti/mahalle-turu.apk
       - uses: actions/upload-artifact@v4
         with: { name: mahalle-turu-android-deneme, path: mahalle-turu/godot/cikti/mahalle-turu.apk }

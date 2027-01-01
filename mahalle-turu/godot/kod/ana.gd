@@ -38,12 +38,13 @@ func _ready() -> void:
 	gorev.d = dunya; gorev.canli = canli; gorev.rota = rota; ui.gorev = gorev; k.add_child(gorev); gorev.soyle.connect(soyle); gorev.kapandi.connect(func() -> void: ui.show())
 	trafik.ihlal.connect(func(ne: String, c: int, agir: bool) -> void:
 		if gorev.ceza(ne, c, agir): ui.flas = 0.4; ses.deklansor())
+	Kayit.yaz("acilis", int(Kayit.al("acilis", 0)) + 1); reklam.magaza = magaza
 	add_child(magaza); add_child(reklam); magaza.ileti.connect(soyle); ui.yakit = Kayit.al("yakit", 1.0)
 	garaj.ar = araba; garaj.gorev = gorev; garaj.magaza = magaza; k.add_child(garaj); garaj.kapandi.connect(func() -> void: ui.show()); garaj.kur()
 	garaj.degisti.connect(func() -> void: canli.gorunum("#" + araba.boya.albedo_color.to_html(false), araba.arac))
 	sirala.canli = canli; k.add_child(sirala); sirala.kapandi.connect(func() -> void: ui.show())
 	sirala.degisti.connect(func() -> void: canli.gorunum("#" + araba.boya.albedo_color.to_html(false), araba.arac))
-	yakitci.magaza = magaza; k.add_child(yakitci); yakitci.kapandi.connect(func() -> void: ui.show()); yakitci.secildi.connect(_yakit)
+	yakitci.magaza = magaza; yakitci.reklam = reklam; k.add_child(yakitci); yakitci.kapandi.connect(func() -> void: ui.show()); yakitci.secildi.connect(_yakit)
 	menu.d = dunya; k.add_child(menu); menu.hide(); menu.basla.connect(git)
 	menu.hedef.connect(func(a: float, b: float, s: String) -> void: ui.show(); rota.kur(araba.p, Vector2(a, b), s))
 	menu.kapandi.connect(func() -> void: ui.show())
@@ -52,7 +53,10 @@ func _ready() -> void:
 	kam.current = true; kam.far = 900; kam.near = 0.15
 	canli.baglan()
 	if not arg.has("yer") and not arg.has("resim") or arg.has("menu"):
-		ui.hide(); menu.ac(false)
+		ui.hide()
+		var ort := ColorRect.new(); ort.color = Color("#123a8c"); ort.set_anchors_preset(Control.PRESET_FULL_RECT); k.add_child(ort) # yükleme ekranı
+		var yz := Label.new(); yz.text = "Mahalle Turu\nHarita hazırlanıyor"; yz.add_theme_font_size_override("font_size", 34); yz.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; yz.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; yz.set_anchors_preset(Control.PRESET_FULL_RECT); ort.add_child(yz)
+		await reklam.giris(); ort.queue_free(); menu.ac(false)
 		if arg.has("menu"): _menu_dene()
 		return
 	var y: PackedStringArray = arg.get("yer", "41.1262,37.2854,Ünye").split(",")
@@ -111,6 +115,8 @@ func _dugme(ad: String) -> void:
 	if ad == "yer": ui.hide(); menu.ac(false)
 
 func _yakit(ne: String) -> void:
+	if ne == "yonet": magaza.yonet()
+	if ne == "gizlilik": reklam.ayar_ac()
 	if ne == "doldur": ui.yakit = 1.0
 	if ne == "reklam":
 		if await reklam.odullu(): ui.yakit = 1.0; soyle("Depo doldu")

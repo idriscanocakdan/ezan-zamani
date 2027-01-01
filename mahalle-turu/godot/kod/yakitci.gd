@@ -2,6 +2,7 @@ class_name Yakitci
 extends Control
 # Yakıt ekranı: ücretsiz çekici her zaman var, reklam ve sınırsız yakıt isteğe bağlı.
 var magaza: Magaza
+var reklam: Reklam
 var _kutu := PanelContainer.new()
 var _l := VBoxContainer.new()
 signal secildi(ne: String)
@@ -22,6 +23,9 @@ func ac(yakit: float) -> void:
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); _l.add_child(h)
 	for u: Array in [["yakit_hafta", "Haftalık"], ["yakit_ay", "Aylık"], ["yakit_yil", "Yıllık"]]:
 		var d := Button.new(); d.text = "%s\n%s" % [u[1], magaza.yazi(u[0])]; d.custom_minimum_size = Vector2(190, 72); Menu.dugme_yap(d, Color("#ffc71f"), Color("#101828"), 17); d.pressed.connect(func() -> void: magaza.al(u[0])); h.add_child(d)
+	var n := Label.new(); n.text = "Abonelik, iptal edene kadar her dönem otomatik yenilenir. Mağazadan dilediğin an iptal edebilirsin."; n.custom_minimum_size.x = 580; n.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; n.add_theme_font_size_override("font_size", 15); n.add_theme_color_override("font_color", Color("#475067")); _l.add_child(n)
+	_ekle("Aboneliği yönet", Color("#e6eaf3"), func() -> void: _sec("yonet"), Color("#1d2a44"))
+	if reklam.ayar_gerekli(): _ekle("Reklam gizlilik ayarları", Color("#e6eaf3"), func() -> void: _sec("gizlilik"), Color("#1d2a44"))
 	_ekle("Kapat", Color("#e6eaf3"), func() -> void: _sec(""), Color("#1d2a44"))
 	_kutu.reset_size.call_deferred()
 func _ekle(t: String, c: Color, f: Callable, y := Color.WHITE) -> void:

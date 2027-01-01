@@ -24,11 +24,18 @@ $GODOT_HEAD_INCLUDE
 <script>
 {
   const ayar = $GODOT_CONFIG; ayar.ensureCrossOriginIsolationHeaders = false;
+  // Motor ve oyun dosyası sıkıştırılmış gelir, tarayıcı açar: indirme üçte birine iner.
+  const asil = window.fetch.bind(window);
+  window.fetch = async (u, o) => {
+    const ad = String(u && u.url || u); if (!/index\.(wasm|pck)$/.test(ad)) return asil(u, o);
+    const r = await asil(ad + '.gz', o); if (!r.ok) return asil(u, o);
+    return new Response(r.body.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': ad.endsWith('wasm') ? 'application/wasm' : 'application/octet-stream' } });
+  };
   const yazi = document.getElementById('yazi'), cubuk = document.querySelector('#cubuk i');
   const hata = e => { yazi.textContent = 'Oyun açılamadı: ' + (e && e.message || e); };
   new Engine(ayar).startGame({ onProgress: (o, t) => {
     if (!t) return; cubuk.style.width = Math.min(100, o / t * 100) + '%';
-    yazi.textContent = o < t ? `İniyor: ${Math.round(o / 1e6)} / ${Math.round(t / 1e6)} MB` : 'Açılıyor, birkaç saniye sürer';
+    yazi.textContent = o < t ? `İniyor: %${Math.round(o / t * 100)}` : 'Açılıyor, birkaç saniye sürer';
   } }).then(() => document.getElementById('bekle').remove(), hata);
 }
 </script>
