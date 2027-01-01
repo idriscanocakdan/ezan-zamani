@@ -43,6 +43,13 @@ var _kat := PanelContainer.new()
 var _kat_d := Button.new()
 var _kat_n := 0
 var _kat_t := 0.0
+var _kom := PanelContainer.new() # aynı işi yapan komşu esnafın takılması
+var _kom_y := Label.new()
+var _kom_m := []
+var _kom_t := 0.0
+var _son_tur := ""
+var _son_yer := Vector2.INF
+const SAKA := ["%s: \"Bize de bekleriz!\"", "%s seni gördü: \"Komşuya gittin de bize niye uğramadın?\"", "%s el sallıyor: \"Bir dahakine bizdesin, söz mü?\""]
 signal soyle(s: String)
 signal kapandi
 
@@ -54,10 +61,33 @@ func _ready() -> void:
 	puan = Kayit.al("puan", 0); gun = Kayit.al("gun", {}); seri = Kayit.al("seri", 0)
 	gorev.teslim.connect(_teslim)
 func kur_kat(k: CanvasLayer) -> void: # teslimattan sonra, oyuncu isterse
+	_kur_komsu(k)
 	_kat.add_theme_stylebox_override("panel", Menu.kutu_stil(Color("#fffdf7"), 14)); _kat.hide(); k.add_child(_kat)
 	Menu.dugme_yap(_kat_d, Color("#0b6b4f"), Color.WHITE, 21); _kat_d.custom_minimum_size = Vector2(430, 54); _kat.add_child(_kat_d)
 	_kat.set_anchors_and_offsets_preset(PRESET_CENTER); _kat_d.pressed.connect(_katla)
 
+func _kur_komsu(k: CanvasLayer) -> void:
+	_kom.add_theme_stylebox_override("panel", Menu.kutu_stil(Color("#fffdf7"), 14)); _kom.hide(); k.add_child(_kom)
+	var v := VBoxContainer.new(); _kom.add_child(v); _kom_y.add_theme_font_size_override("font_size", 20); _kom_y.add_theme_color_override("font_color", Color("#1d2a44")); _kom_y.custom_minimum_size.x = 400; _kom_y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(_kom_y)
+	var a := Button.new(); a.text = "Uğra, +15 kredi"; Menu.dugme_yap(a, Color("#0b6b4f"), Color.WHITE, 20); a.pressed.connect(_komsuya); v.add_child(a)
+	var b := Button.new(); b.text = "Başka zaman"; Menu.dugme_yap(b, Color("#e6eaf3"), Color("#1d2a44"), 18); b.pressed.connect(_kom.hide); v.add_child(b)
+func _komsu_bul(tur: String) -> void: # uğramamak cezasız, uğramak küçük ikramiye; günde en çok üç kez
+	if int(gun.get("komsu", 0)) >= 3 or not (tur in YEMEK or tur in ESNAF or tur in ["Eczane", "Market"]): return
+	var b := []
+	for k: Karo in d.karolar.values():
+		if not k: continue
+		for m: Array in k.mekan:
+			var u: float = m[0].distance_to(_son_yer)
+			if m[1] == tur and u > 15.0 and u < 350.0 and (b.is_empty() or u < b[3]) and d.yol(m[0], 60.0).d < INF: b = [m[0], tur, "", u]
+	if b.is_empty(): return
+	_kom_m = b; _kom_t = 14.0; _kom_y.text = SAKA.pick_random() % ("Öteki " + tur.to_lower()); _kom.show(); _kom.reset_size.call_deferred()
+func _komsuya() -> void:
+	_kom.hide(); gorev.birak(); _son_yer = _kom_m[0]; gorev.rol = "hayat"; gorev.is_ = {"id": "komsu", "yuk": "Komşu esnafa uğra", "odul": 15}
+	rota.kur(konum, d.c.ll(_kom_m[0]), _kom_m[1])
+func parketti(yer: Vector2) -> void: # her otopark günde bir kez kazandırır
+	_yenile_gun(); var ad := "%d,%d" % [yer.x, yer.y]; var l: Array = gun.get_or_add("park", [])
+	if ad in l: soyle.emit("Düzgün park ettin"); return
+	l.append(ad); kazan(10); _yaz(); soyle.emit("Otoparka düzgün park ettin. +10 kredi")
 static func seviye(p: int) -> int: return 1 + floori((sqrt(1.0 + p / 25.0) - 1.0) / 2.0) # 1→2 için 200, sonra 400, 600 ...
 static func esik(s: int) -> int: return 100 * (s - 1) * s
 func unvan() -> String: return UNVAN[mini((seviye(puan) - 1) / 2, UNVAN.size() - 1)]
@@ -132,6 +162,9 @@ func guncelle(dt: float, p: Vector2, hiz: float, s: float, bos: bool) -> void:
 	if _kat.visible:
 		_kat_t -= dt; _kat.position = Vector2((size.x - _kat.size.x) / 2, size.y * 0.36)
 		if _kat_t <= 0.0 or not bos_ekran: _kat.hide()
+	if _kom.visible:
+		_kom_t -= dt; _kom.position = Vector2((size.x - _kom.size.x) / 2, size.y * 0.3)
+		if _kom_t <= 0.0 or not bos_ekran or gorev.rol: _kom.hide()
 	_dur = _dur + dt if absf(hiz) < 0.6 else 0.0
 	if _bekle < 40.0 or not bos or gorev.rol or rota.hedef != Vector2.INF: return
 	for id: String in ISLER:
@@ -169,9 +202,13 @@ func ac() -> void:
 	_dugme("Kapat", Color("#e6eaf3"), _kapat, Color("#1d2a44")); _kutu.reset_size.call_deferred()
 func _git(id: String, m: Array) -> void:
 	_kapat(); gorev.birak(); gorev.rol = "hayat"; gorev.is_ = {"id": id, "yuk": ISLER[id][0], "odul": ISLER[id][5]}
+	_son_yer = m[0]; _son_tur = m[1]
 	rota.kur(konum, d.c.ll(m[0]), m[1])
 func vardi() -> void:
-	var id: String = gorev.is_.id; gorev.birak(); gun.bitti.append(id)
+	var id: String = gorev.is_.id; gorev.birak()
+	if id == "komsu": gun.komsu = int(gun.get("komsu", 0)) + 1; kazan(15); _yaz(); soyle.emit("Komşu esnafın gönlünü aldın. +15 kredi"); return
+	gun.bitti.append(id)
 	soyle.emit("%s. +%d kredi" % [ISLER[id][8], ISLER[id][5]]); kazan(ISLER[id][5]); say("hayat")
 	if id in ["kahvalti", "ogle", "aksam"]: say("yemek")
 	if id == "cay": say("cay")
+	_komsu_bul(_son_tur)

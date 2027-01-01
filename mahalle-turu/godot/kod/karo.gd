@@ -22,6 +22,7 @@ var binalar := Izgara.new()
 var direk := Izgara.new()
 var istasyon := []
 var sanayi := []
+var otopark := [] # [merkez, alan çokgeni ya da boş]
 var mekan := [] # [nokta, tür]: günlük hayat işlerinin gidilecek yerleri
 var agir := [] # [düğüm üretici verileri]
 var parca := [] # [mesh, menzil, gölge]
@@ -111,8 +112,9 @@ func oku(el: Array) -> void:
 			if t.get("highway") == "crossing": _gecit[str(e.id)] = p
 			elif t.get("natural") == "tree": _agac.append([p, _sayi(t.get("height")), t.has("anit")])
 			elif t.get("amenity") == "fuel": istasyon.append(p)
+			elif t.has("otopark"): otopark.append([p, PackedVector2Array()])
 			elif KURUM.has(t.get("amenity", "")): _kurum.append([p, KURUM[t.amenity]]); mekan.append([p, KURUM[t.amenity]])
-			elif DUKKAN.has(t.get("shop", "")): _poi.append([p, DUKKAN[t.shop]]); mekan.append([p, DUKKAN[t.shop]])
+			elif DUKKAN.has(t.get("shop", "")) and not Unye.cikti(c, p, DUKKAN[t.shop]): _poi.append([p, DUKKAN[t.shop]]); mekan.append([p, DUKKAN[t.shop]])
 			elif t.get("amenity") == "bench": _esya.append([p, "bank"])
 		elif e.type == "relation":
 			if t.has("building"):
@@ -131,6 +133,10 @@ func oku(el: Array) -> void:
 				var tek: bool = t.get("oneway") in ["yes", "-1"]
 				if t.get("oneway") == "-1": g.reverse()
 				yollar.append({"p": g, "en": w, "tur": t.highway, "yaya": t.highway in YAYA, "ad": t.get("name", ""), "tek": tek, "no": int(e.id) % 1000000007, "dugum": e.get("nodes", [])})
+			elif t.has("otopark"):
+				var ho := _halka(g); var om := Vector2.ZERO
+				for q in ho: om += q / ho.size()
+				if ho.size() > 2: otopark.append([om, ho])
 			elif t.get("place") == "square": _meydan.append(_halka(g))
 			elif t.get("natural") == "water": _su.append([_halka(g), t.get("su", "gol")])
 			elif t.has("waterway"): _dere.append([g, {"river": 9.0, "canal": 7.0}.get(t.waterway, 2.6)])
@@ -198,6 +204,31 @@ static func _yan(p: PackedVector2Array, k: int) -> Vector2: # köşede iki parç
 	var d := (d0 + d1).normalized()
 	if d == Vector2.ZERO: d = d1 if d1 != Vector2.ZERO else (d0 if d0 != Vector2.ZERO else Vector2.RIGHT)
 	return Vector2(-d.y, d.x) / maxf(0.55, absf(d.dot(d1 if d1 != Vector2.ZERO else d0)))
+
+static func _uzun(r: PackedVector2Array) -> Vector2: # çokgenin en uzun kenarının yönü
+	var b := Vector2.RIGHT; var en := 0.0
+	for k in r.size():
+		var v := r[(k + 1) % r.size()] - r[k]
+		if v.length() > en: en = v.length(); b = v.normalized()
+	return b
+func _park_yerleri(r: PackedVector2Array) -> Array: # [merkez, yön]: iki sıra araba, arada yol
+	var o := []; var x := _uzun(r); var n := Vector2(-x.y, x.x); var a := Vector2(INF, INF); var b := -a
+	for p in r: var q := Vector2(p.dot(x), p.dot(n)); a = a.min(q); b = b.max(q)
+	var v := a.y + 2.8; var sira := 0
+	while v < b.y - 2.4:
+		var u := a.x + 1.5
+		while u < b.x - 1.2:
+			var m := x * u + n * v; var tam := true
+			for c2: Vector2 in [x * 1.2 + n * 2.3, x * 1.2 - n * 2.3, -x * 1.2 + n * 2.3, -x * 1.2 - n * 2.3]: tam = tam and Geometry2D.is_point_in_polygon(m + c2, r)
+			if tam and not _icinde(m) and _yola_uzak(m, 16.0).d > 2.2: o.append([m, n if sira % 2 else -n])
+			u += 2.6
+		v += 11.0 if sira % 2 == 0 else 5.0
+		sira += 1
+	return o
+func _park_cizgi(ci: Yigin, r: PackedVector2Array) -> void:
+	for z: Array in _park_yerleri(r):
+		var x := Vector2(-z[1].y, z[1].x)
+		for s: float in [-1.3, 1.3]: _serit(ci, PackedVector2Array([z[0] + x * s - z[1] * 2.3, z[0] + x * s + z[1] * 2.3]), 0.11)
 
 const KAL_EN := 2.2
 const KAL_Y := 0.11
@@ -399,6 +430,8 @@ func _zemin() -> void:
 				_serit(ci, PackedVector2Array([q[0], q[0] + q[1] * 3.0]), 0.13)
 			if yo.tur in ["primary", "secondary", "trunk"]:
 				for s: float in [-1.0, 1.0]: _serit(ci, p, 0.13, s * (yo.en / 2.0 - 0.35))
+	for o: Array in otopark:
+		if not o[1].is_empty(): _alan(asf, o[1]); _park_cizgi(ci, o[1])
 	_trafik(ci, say)
 	# yaya geçitleri
 	for yo: Dictionary in yollar:
@@ -757,6 +790,19 @@ func _binalar() -> void:
 				var ek: float = 0.0 if yk.d < 40.0 and (yk.q - m).dot(Vector2(d.y, -d.x)) > 0.0 else 30.0
 				if u + ek < en: en = u + ek; se = [m, Vector3(s.a.x, y(m), s.a.y), Vector3(d.x, 0, d.y), Vector3(d.y, 0, -d.x), l]
 		if not se.is_empty(): _tabela(ta, se, p[1], 3.6, 5.4)
+	for o: Array in otopark: # direk üstünde "Otopark" levhası, yola bakar
+		var g := o[0] as Vector2; var yk := _yola_uzak(g, 60.0)
+		if yk.d == INF: continue
+		var bk := (yk.q - g) as Vector2; bk = bk.normalized() if bk.length() > 0.5 else Vector2.RIGHT
+		var dp: Vector2 = g
+		for _a in 40: # yolun hemen kıyısına kadar yaklaş
+			if _yola_uzak(dp, 60.0).d < 2.0 or _icinde(dp + bk * 1.5): break
+			dp += bk
+		if _icinde(dp): continue
+		var t := Vector3(-bk.y, 0, bk.x); var nn := Vector3(bk.x, 0, bk.y); var to := Vector3(dp.x, y(dp), dp.y)
+		for s: float in [-1.1, 1.1]: es.kutu(to + t * s + Vector3(0, 1.5, 0), t, nn, Vector3(0.09, 3.0, 0.09), Color("#6d7378"))
+		es.kutu(to + Vector3(0, 2.75, 0), t, nn, Vector3(2.6, 0.62, 0.08), Color("#1a56b0"), true)
+		_tabela(ta, [dp, to - t * 1.3, t, nn, 2.6], "Otopark", 2.75, 2.5); _dik(dp, 0.2)
 	_koy(ce, Malzeme.m.cephe, true, 0.0, true); _koy(ca, Malzeme.m.kiremit, true, 0.0, true); _koy(es, Malzeme.m.esya, true); _koy(ba, Malzeme.m.esya, true, 190.0); _koy(de, Malzeme.m.esya, false, 85.0); _koy(ts, Malzeme.m.tas, true, 0.0, true); _koy(go, Malzeme.m.golge, false, 150.0); _koy(ta, Malzeme.m.tabela, false, 260.0)
 
 const TIP := {"okul": ["#edc27a", "#b5482e"], "hastane": ["#eef4f5", "#1f8fa8"], "polis": ["#e6ebf2", "#1d4f9e"], "itfaiye": ["#e9dfd2", "#b3261e"], "resmi": ["#ddd0b6", "#8b6f47"], "sanayi": ["#b4bfc4", "#56707e"], "stadyum": ["#cfd3d3", "#2f6f55"]}
@@ -1066,6 +1112,14 @@ func _esyalar() -> void:
 			var s := Vector2(-q[1].y, q[1].x)
 			if not Geometry2D.is_point_in_polygon(q[0] + s * 2.2, m): s = -s
 			if Geometry2D.is_point_in_polygon(q[0] + s * 2.2, m) and _bos(q[0] + s * 2.2, 1.0): koy.call("bank", q[0] + s * 2.2, atan2(s.x, s.y), 1.0); _dik(q[0] + s * 2.2, 0.6)
+	for o: Array in otopark:
+		if o[1].is_empty(): continue
+		R.seed = int(absf(o[0].x * 7.0 + o[0].y * 13.0))
+		for z: Array in _park_yerleri(o[1]):
+			if R.randf() > 0.45 or absf(z[0].x - i * 600.0) > 300.0 or absf(z[0].y - j * 600.0) > 300.0: continue
+			var rk := ["#f2f2ef", "#c9ccce", "#8b9094", "#23262a", "#7d1a1e", "#24406e"]
+			koy.call("oto", z[0], atan2(z[1].x, z[1].y), R.randf_range(0.96, 1.03), Color(rk[R.randi() % rk.size()]), true)
+			for s: float in [-1.25, 0.0, 1.25]: _dik(z[0] + z[1] * s, 0.85)
 	for e: Array in _esya:
 		if _bos(e[0], 0.8): koy.call("bank", e[0], R.randf() * TAU, 1.0); _dik(e[0], 0.6)
 	for yo: Dictionary in yollar:

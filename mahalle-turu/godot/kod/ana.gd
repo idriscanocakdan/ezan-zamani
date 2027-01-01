@@ -39,6 +39,7 @@ func _ready() -> void:
 	for n: Node in [dunya, hava, araba, canli, rota, ses, kam]: add_child(n)
 	var k := CanvasLayer.new(); add_child(k); ui.d = dunya; ui.ar = araba; ui.canli = canli; ui.rota = rota; k.add_child(ui); ui.dugme.connect(_dugme)
 	gorev.d = dunya; gorev.canli = canli; gorev.rota = rota; ui.gorev = gorev; k.add_child(gorev); gorev.soyle.connect(soyle); gorev.kapandi.connect(func() -> void: ui.show())
+	trafik.uyari.connect(soyle); trafik.duzgun.connect(hayat.parketti)
 	trafik.ihlal.connect(func(ne: String, c: int, agir: bool) -> void:
 		if gorev.ceza(ne, c, agir): ui.flas = 0.4; ses.deklansor())
 	Kayit.yaz("acilis", int(Kayit.al("acilis", 0)) + 1); reklam.magaza = magaza
@@ -206,6 +207,7 @@ func _process(dt: float) -> void:
 	ses.guncelle(dt, araba, g, hava.durum.yagis if not hava.durum.kar else 0.0)
 	gorev.konum = dunya.c.ll(araba.p); ui.flas -= dt; araba.tepe.visible = gorev.rol == "polis" or (Profil.su_an() == "ambulans" and gorev.rol in ["kargo", "alis"])
 	trafik.guncelle(dt, araba, hava.simdi()); Malzeme.m.trafik_m.set_shader_parameter("saat", fposmod(hava.simdi(), 40.0))
+	if ui.visible and not menu.visible: trafik.park(dt, araba, g.el)
 	canli.guncelle(dt, araba, farlar); rota.guncelle(dt, araba.p, araba.a)
 	var ykn := dunya.c.ll(araba.p); tarih.guncelle(dt, ykn.x, ykn.y, ui.visible and not menu.visible)
 	hava.guncelle(dt, nokta.x, nokta.y, kam.position)
@@ -307,6 +309,36 @@ func _resimler() -> void:
 		print("yak varış ", ui.ileti, " rol=", gorev.rol, " kredi ", gorev.kredi, " puan ", hayat.puan, " gün ", hayat.gun)
 		gorev._teslim(100, 25); print("yak katla ", hayat._kat.visible, " ", hayat._kat_d.text, " sv ", hayat.seviye(hayat.puan)); await hayat._katla(); print("yak son kredi ", gorev.kredi, " gün ", hayat.gun, " ", ui.ileti)
 		print("yak seviye ", [0, 199, 200, 599, 600, 1200].map(func(q: int) -> int: return Hayat.seviye(q)))
+	if arg.has("cikar"): print("yak haritadaki eczane=", dunya.karolar.values().filter(func(k: Variant) -> bool: return k != null).map(func(k: Karo) -> int: return k.mekan.filter(func(m: Array) -> bool: return m[1] == "Eczane").size()))
+	if arg.has("rotadene"):
+		var top := 0; var bos := 0; var uz := 0; var t0 := Time.get_ticks_msec()
+		for k: Karo in dunya.karolar.values():
+			if not k: continue
+			for m: Array in k.mekan:
+				if top >= 300: break
+				top += 1; var r := Yerel.rota(dunya, araba.p, m[0])
+				if r.is_empty(): bos += 1
+				elif dunya.c.xz(r.yol[-1][0], r.yol[-1][1]).distance_to(m[0]) > 90.0: uz += 1
+		print("yak rota denemesi: ", top, " yer, yolsuz ", bos, ", yol 90 m'den uzakta bitiyor ", uz, ", ms/rota ", (Time.get_ticks_msec() - t0) / maxi(top, 1))
+	if arg.has("park"):
+		var ot := dunya.otopark(araba.p); print("yak otopark ", ot, " uzaklık ", ot[0].distance_to(araba.p)); araba.hiz = 0.0; araba.p = ot[0]
+		for _n in 4: trafik.park(1.0, araba, true)
+		print("yak düzgün: ", ui.ileti, " kredi ", gorev.kredi); trafik.park(1.0, araba, false)
+		for _n in 4: trafik.park(1.0, araba, true)
+		print("yak ikinci kez kredi ", gorev.kredi); trafik.park(1.0, araba, false)
+		for k: Karo in dunya.karolar.values():
+			if not k: continue
+			for yo: Dictionary in k.yollar:
+				if yo.tur in ["primary", "secondary"]: araba.p = yo.p[yo.p.size() / 2]
+		for _n in 3: trafik.park(1.0, araba, true)
+		print("yak uyarı: ", ui.ileti)
+		for _n in 20: trafik.park(1.0, araba, true)
+		print("yak ceza: ", ui.ileti, " kredi ", gorev.kredi)
+		for id: String in ["ilac", "ekmek", "cay"]:
+			var iy: Array = hayat._yerler(id, 1); if iy.is_empty(): continue
+			hayat._git(id, iy[0]); await get_tree().create_timer(0.5).timeout; araba.p = dunya.yol(iy[0][0], 90.0).q; await get_tree().create_timer(1.5).timeout
+			print("yak ", id, " ", iy[0][1], " -> ", ui.ileti, " komşu açık ", hayat._kom.visible, " ", hayat._kom_y.text, " kredi ", gorev.kredi)
+			if hayat._kom.visible: hayat._komsuya(); await get_tree().create_timer(0.5).timeout; araba.p = dunya.yol(hayat._son_yer, 90.0).q; await get_tree().create_timer(1.5).timeout; print("yak komşu sonrası ", ui.ileti, " kredi ", gorev.kredi, " ", hayat._kom.visible)
 	if arg.has("bakim"):
 		km = BAKIM; _bakim(0.0); var bs := dunya.sanayi(araba.p); print("yak bakim: sanayi ", bs, " istasyon ", dunya.istasyon(araba.p), " bakımsız ", araba.bakimsiz)
 		if bs == Vector2.INF: bs = dunya.istasyon(araba.p)

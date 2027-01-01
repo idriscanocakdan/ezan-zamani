@@ -157,6 +157,14 @@ func yerler(p: Vector2, r := 260.0) -> Array: # doğma adayları, yakından uza�
 			if bos: o.append([z, atan2(q[1].x, q[1].y), z.distance_to(p) + (120.0 if s.yol.tur == "service" else 0.0)])
 	o.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
 	return o.slice(0, 40)
+func otopark(p: Vector2) -> Array: # [en yakın otoparkın merkezi, içinde miyiz]
+	var b := Vector2.INF
+	for k: Karo in karolar.values():
+		if not k: continue
+		for o: Array in k.otopark:
+			if o[0].distance_to(p) < 16.0 if o[1].is_empty() else not Geometry2D.offset_polygon(o[1], 2.5).filter(func(r: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(p, r)).is_empty(): return [o[0], true]
+			if o[0].distance_to(p) < b.distance_to(p): b = o[0]
+	return [b, false]
 func istasyon(p: Vector2) -> Vector2: return _en_yakin(p, "istasyon")
 func sanayi(p: Vector2) -> Vector2: # Ünye'de gerçek sanayi sitesi, başka yerde yüklenen karolardaki en yakını
 	var s := c.xz(Unye.SANAYI[0], Unye.SANAYI[1])

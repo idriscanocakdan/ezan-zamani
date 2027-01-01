@@ -47,7 +47,7 @@ Yayından önce:
 
 Yokuşlar yaklaşık 30 m aralıklı açık yükseklik verisinden gelir ve yumuşatılır; kısa rampalar görünmez. Köprüler yer seviyesindedir, alt geçitler atlanır. Kat sayısı haritada yoksa tahmin edilir, cepheler temsilîdir. Binası eksik sokaklar tahminî binalarla doldurulur (`World.infill`). Haritada adı olmayan sokak aramada çıkmaz; ilçe açılıp haritadan dokunulur ya da koordinat / Google Haritalar bağlantısı yapıştırılır.
 
-Tabelalarda işletme adı ve logo bilerek kullanılmaz; yalnızca tür yazar (Market, Eczane, Hastane).
+Tabelalarda işletme adı ve logo bilerek kullanılmaz; yalnızca tür yazar (Market, Eczane, Hastane). Sahibi istemezse dükkân `godot/kod/unye.gd` içindeki `CIKAR` listesine eklenir; tabelası ve görevleri kalkar.
 
 Harita verisi © OpenStreetMap katkıda bulunanlar, Overture Maps Foundation (ODbL). Ağaçlar: Meta ve World Resources Institute (CC BY 4.0). Arazi örtüsü: ESA WorldCover (CC BY 4.0). Yükseklik: AWS Terrain Tiles / Mapzen (SRTM, EU-DEM, ETOPO1; kaynak listesi: https://github.com/tilezen/joerd/blob/master/docs/attribution.md). `vendor/` içindeki three.js MIT lisanslıdır.
 

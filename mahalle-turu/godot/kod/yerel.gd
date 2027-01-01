@@ -57,6 +57,25 @@ static func rota(d: Dunya, a: Vector2, b: Vector2) -> Dictionary:
 				ad[Vector2i(son, no[k])] = y.ad; ad[Vector2i(no[k], son)] = y.ad
 			son = no[k]
 	if no.is_empty(): return {}
+	var kume := {}; var buyuk := [] # ana yol ağından kopuk parçalar elenir: hedef en yakın ulaşılır yola bağlanır
+	var kom := {}
+	for z: Vector2i in ad: kom.get_or_add(z.x, []).append(z.y)
+	for n: int in no.values():
+		if kume.has(n): continue
+		kume[n] = true; var l := [n]; var s := 0
+		while s < l.size():
+			for w: int in kom.get(l[s], []):
+				if not kume.has(w): kume[w] = true; l.append(w)
+			s += 1
+		if l.size() > buyuk.size(): buyuk = l
+	var ana := {}
+	for n: int in buyuk: ana[n] = true
+	for n: int in no.values():
+		if not ana.has(n): A.remove_point(n)
+	tek = tek.filter(func(t: Vector2i) -> bool: return ana.has(t.x))
+	if A.get_closest_point(a) == A.get_closest_point(b): # hedef zaten yanı başında
+		var g1 := d.c.ll(a); var g2 := d.c.ll(A.get_point_position(A.get_closest_point(b))); var u := a.distance_to(A.get_point_position(A.get_closest_point(b)))
+		return {"metre": roundi(u), "yol": [[g1.x, g1.y], [g2.x, g2.y]], "donus": []}
 	var i := A.get_id_path(A.get_closest_point(a), A.get_closest_point(b))
 	if i.size() < 2: # paket sınırında tek yönlü sokak çıkmaza düşebilir, o zaman yönü yok say
 		for t: Vector2i in tek: A.connect_points(t.x, t.y, true)

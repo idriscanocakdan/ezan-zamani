@@ -130,6 +130,10 @@ export async function buildTile(s, w, n, e) {
   for (const a of altyapi) {
     if (KIND[a.class]) areaOf(a.geometry, KIND[a.class], a.id);
     const c = mid(a.bbox); if (!inBox(c)) continue;
+    if (a.class === 'parking') { // otopark bölünmeden, merkezinin düştüğü karoda durur
+      const alan = /Polygon/.test(a.geometry.type);
+      el.push({ type: alan ? 'way' : 'node', id: id('oto' + a.id), ...(alan ? { geometry: polys(a.geometry)[0][0].map(pt) } : pt(c)), tags: { otopark: 'yes' } });
+    }
     if (a.class === 'crossing') { // geçidi üstünden geçtiği yolun köşesine bağla
       let q = null, d = 3e-4; for (const l of roads) for (const v of l) { const z = Math.hypot((v[0] - c[0]) * .76, v[1] - c[1]); if (z < d) { d = z; q = v; } }
       if (q) el.push({ type: 'node', id: node(q), ...pt(q), tags: { highway: 'crossing' } });

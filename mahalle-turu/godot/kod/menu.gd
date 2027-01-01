@@ -22,7 +22,7 @@ Yazı tipi: Overpass, SIL Open Font License 1.1.
 
 Oyunda kullanılan harita veri tabanının kopyasını isteyen herkese ODbL kapsamında veririz.
 
-Bu oyun bağımsız bir eğlence ürünüdür. Ünye Belediyesi'nin ya da başka bir resmi kurumun uygulaması değildir. Binaların görünüşü temsilîdir, dükkân tabelaları yalnızca tür gösterir. Gerçek trafikte yön bulmak için kullanılmaz."""
+Bu oyun bağımsız bir eğlence ürünüdür. Ünye Belediyesi'nin ya da başka bir resmi kurumun uygulaması değildir. Binaların görünüşü temsilîdir, dükkân tabelaları yalnızca tür gösterir, işletme adı ve logosu kullanılmaz. Dükkânının tabelasının kaldırılmasını istersen mağaza sayfasındaki iletişim adresine yaz. Gerçek trafikte yön bulmak için kullanılmaz."""
 var d: Dunya
 var hedef_modu := false
 var konum := Vector2(41.1262, 37.2854)

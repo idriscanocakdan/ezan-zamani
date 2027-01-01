@@ -12,6 +12,11 @@ const KURUM := [["Hükümet Konağı", 41.13107, 37.28556], ["Belediye", 41.1304
 	["İtfaiye", 41.11622, 37.30999], ["Otogar", 41.11595, 37.31017], ["Halk Eğitim", 41.12971, 37.28645], ["SGK", 41.12489, 37.28121], ["Müze", 41.13068, 37.28339],
 	["Kültür Merkezi", 41.13525, 37.2878], ["Sanayi Sitesi", 41.11749, 37.26539], ["Hamam", 41.1303, 37.2859]]
 
+const CIKAR := [] # sahibi istemediği için tabelası kaldırılan dükkânlar: [enlem, boylam, "Eczane"]
+static func cikti(c: Cografya, p: Vector2, tur: String) -> bool:
+	for z: Array in CIKAR:
+		if z[2] == tur and c.xz(z[0], z[1]).distance_to(p) < 20.0: return true
+	return false
 static func bolge(c: Cografya, l: Array, p: Vector2) -> bool:
 	return l.any(func(z: Array) -> bool: return c.xz(z[0], z[1]).distance_to(p) < z[2])
 

@@ -7,6 +7,10 @@ var eds_m := -1.0 # öndeki kameraya metre
 var eds_limit := 50
 var _son := Vector2.INF
 var _sus := 0.0
+var _park := 0.0
+var _kesti := false # bu park için ceza yazıldı ya da ödül verildi
+signal uyari(s: String)
+signal duzgun(yer: Vector2)
 signal ihlal(ne: String, ceza: int, agir: bool)
 
 func _init(pd: Dunya) -> void: d = pd
@@ -35,6 +39,19 @@ func guncelle(dt: float, ar: Araba, unix: float) -> void:
 				var c := eds_ceza(kmh, _sinir(z.p, z.limit))
 				if c and _sus <= 0.0: _sus = 4.0; ihlal.emit("EDS: %d km/sa, sınır %d" % [roundi(kmh), _sinir(z.p, z.limit)], c, c >= 100)
 	_son = p
+# El freni çekilip bırakılan araba: otoparkta ödül, işlek caddede önce uyarı, 15 saniye sonra ceza.
+func park(dt: float, ar: Araba, el: bool) -> void:
+	if not el or absf(ar.hiz) > 0.3: _park = 0.0; _kesti = false; return
+	var once := _park; _park += dt
+	if _kesti or floori(once) == floori(_park): return
+	var o := d.otopark(ar.p)
+	if o[1]:
+		if _park >= 2.0: _kesti = true; duzgun.emit(o[0])
+		return
+	var y := d.yol(ar.p, 12.0)
+	if y.d == INF or y.d > y.yol.en / 2.0 + 0.5 or not y.yol.tur in ["trunk", "primary", "secondary", "tertiary"]: return
+	if once < 2.0 and _park >= 2.0: uyari.emit("Burada park yasak." + (" Otopark %s ileride." % Arayuz._uz(o[0].distance_to(ar.p)) if o[0].distance_to(ar.p) < 1500.0 else " 15 saniye içinde çek."))
+	elif _park >= 15.0: _kesti = true; ihlal.emit("Yasak yere park", 20, false)
 func _gecti(z: Dictionary, p: Vector2, f: Vector2) -> bool:
 	return (_son - z.p).dot(z.yon) < 0.0 and (p - z.p).dot(z.yon) >= 0.0 and f.dot(z.yon) > 0.4 and absf((p - z.p).cross(z.yon)) < z.en / 2.0 + 1.5
 func _sinir(_p: Vector2, l: int) -> int: return l
