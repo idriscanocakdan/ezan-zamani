@@ -4,10 +4,14 @@ extends Control
 const YER := [
 	["Kadılar Yokuşu", 41.1302, 37.2849, "Adını Osmanlı döneminde burada yetişen kadılardan alır. Taş döşeli yolu ve eski konaklarıyla bilinir."],
 	["Süleyman Paşa Sarayı Surları", 41.1321, 37.2862, "1800'lerin başında yapılan saraydan deniz tarafındaki bu moloz taş duvar kaldı. Yüksekliği 7-8 metreyi bulur."],
-	["Cumhuriyet Meydanı", 41.13123, 37.2863, "Ünye'nin kalbi. Yaşlı çınarı, Saray Camii ve iskele hemen yanı başında."],
+	["Cumhuriyet Meydanı", 41.13123, 37.2863, "Ünye'nin kalbi. Saray Camii, çınar ve iskele hemen yanı başında."],
+	["Tarihi Çınar", 41.1314225, 37.2859453, "Yaklaşık 30 metre boyunda, gövdesinin çevresi 9 metre. Anlatıya göre Fatih, 1461'de Trabzon seferinden dönerken dikmiş."],
+	["Ünye İskelesi", 41.13138, 37.28735, "Denize doğru uzanan, fenerli uzun iskele. Gün batımı izlemek için en güzel yerlerden."],
+	["Yalı Kilisesi", 41.13525, 37.2878, "19. yüzyılın ikinci yarısında yapıldı. 2015'te onarıldı, bugün kültür ve sanat merkezi."],
+	["Yaşayan Kültürel Miras Müzesi", 41.13068, 37.28339, "19. yüzyıldan kalma bir Osmanlı evi. 2013'te onarıldı ve müze oldu."],
 	["Saray Camii", 41.1314, 37.2856, "Kitabesine göre 1719-1720'de kesme taştan yapıldı. Bugün de ibadete açık."],
 	["Çifte Hamam", 41.1294, 37.2858, "Moloz ve kesme taştan yapıldı, sıcaklık bölümlerini iki kubbe örter. Bugün kullanılmıyor."],
-	["Eski Hamam", 41.1303, 37.2859, "Kaledere Mahallesi'nin tarihi hamamı. Bugün de hamam olarak çalışıyor."],
+	["Eski Hamam", 41.1303, 37.2859, "16. yüzyıldan kaldığı düşünülüyor. Bugün de hamam olarak çalışıyor."],
 	["Bakırcılar Sokağı", 41.1299, 37.2860, "Bir zamanlar çekiç sesleriyle dolan eski bakırcılar çarşısı."]]
 var _kart := PanelContainer.new()
 var _ad := Label.new()

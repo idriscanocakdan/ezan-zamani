@@ -11,6 +11,7 @@ uniform float soluk = 0.0;
 uniform bool catlakli = false;
 uniform sampler2D catlak : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool karisik = false;
+uniform bool desenli = false; // meydan: gri taş içinde kırmızı kuşaklar
 uniform sampler2D renk2 : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 varying vec3 dunya;
 void vertex() {
@@ -27,6 +28,10 @@ void fragment() {
 	r = mix(r, vec3(dot(r, vec3(0.35, 0.5, 0.15))), soluk) * ton;
 	if (catlakli) { float cz = texture(catlak, u * 0.55).r * 2.0; r *= mix(1.0, cz, 0.75); r *= mix(0.80, 1.05, smoothstep(0.42, 0.5, texture(catlak, u * 0.021 + 0.3).r + (buyuk - 0.5) * 0.5)); }
 	if (karisik) { float k = smoothstep(0.35, 0.65, COLOR.a + (buyuk - 0.35) * 0.9); r = mix(r, texture(renk2, u * 1.6).rgb * vec3(0.92, 0.98, 0.78), k); }
+	if (desenli) {
+		vec2 b = abs(fract(dunya.xz / 14.0) - 0.5) * 14.0; float ku = max(smoothstep(6.0, 6.05, b.x), smoothstep(6.0, 6.05, b.y));
+		r = mix(r, r * vec3(1.02, 0.56, 0.47), ku);
+	}
 	ALBEDO = r * COLOR.rgb * mix(0.82, 1.16, buyuk);
 	NORMAL_MAP = texture(normal_d, u).rgb;
 	NORMAL_MAP_DEPTH = 0.8;

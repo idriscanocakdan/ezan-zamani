@@ -22,7 +22,7 @@ static func hazirla() -> void:
 	m.zemin = yer("asfalt", 0.0, 5.0, Color(1.35, 1.32, 1.25)); m.zemin.set_shader_parameter("soluk", 0.7); m.zemin.set_shader_parameter("karisik", true); m.zemin.set_shader_parameter("renk2", load("res://gorsel/cim_renk.jpg"))
 	m.cim = yer("cim", 1.0, 3.0, Color(0.72, 0.95, 0.70))
 	m.cim_acik = yer("cim", 1.5, 3.0, Color(0.8, 1.0, 0.72))
-	m.meydan = yer("meydan", 2.0, 3.0, Color(1.0, 0.96, 0.88))
+	m.meydan = yer("meydan", 2.0, 3.0, Color(1.5, 1.46, 1.38)); m.meydan.set_shader_parameter("soluk", 0.85); m.meydan.set_shader_parameter("desenli", true)
 	m.kaldirim = yer("kaldirim", 3.0, 1.5, Color(1.25, 1.23, 1.18)); m.kaldirim.set_shader_parameter("soluk", 0.8)
 	m.asfalt = yer("asfalt", 4.0, 4.0, Color(0.86, 0.87, 0.90), 0.85)
 	m.asfalt.set_shader_parameter("catlakli", true); m.asfalt.set_shader_parameter("catlak", load("res://gorsel/catlak.jpg"))
@@ -32,7 +32,7 @@ static func hazirla() -> void:
 	m.cam = StandardMaterial3D.new(); m.cam.albedo_color = Color(0.13, 0.16, 0.18); m.cam.metallic = 0.6; m.cam.roughness = 0.04; m.cam.metallic_specular = 0.9
 	m.cizgi = yer("asfalt", 5.0, 5.0, Color(1.5, 1.5, 1.45), 0.7)
 	m.su = ShaderMaterial.new(); m.su.shader = load("res://golgelendirici/su.gdshader"); m.su.set_shader_parameter("dalga", load("res://gorsel/dalga.png"))
-	m.kum = yer("zemin", 1.4, 6.0, Color(1.35, 1.12, 0.78))
+	m.kum = yer("zemin", 1.4, 6.0, Color(0.80, 0.84, 0.90)); m.kum.set_shader_parameter("soluk", 0.6)
 	m.trafik_m = ShaderMaterial.new(); m.trafik_m.shader = load("res://golgelendirici/trafik.gdshader")
 	m.tepe_m = ShaderMaterial.new(); m.tepe_m.shader = load("res://golgelendirici/tepe.gdshader")
 	m.cephe = ShaderMaterial.new(); m.cephe.shader = load("res://golgelendirici/cephe.gdshader")
@@ -46,7 +46,7 @@ static func hazirla() -> void:
 	m.boya = duz(0.28, 0.25); m.boya.clearcoat_enabled = true; m.boya.clearcoat = 0.8; m.boya.clearcoat_roughness = 0.08
 	m.aksam = duz(0.35, 0.1)
 	m.lamba_isik = StandardMaterial3D.new(); m.lamba_isik.albedo_color = Color(0.9, 0.88, 0.8); m.lamba_isik.emission_enabled = true; m.lamba_isik.emission = Color(1, 0.78, 0.45); m.lamba_isik.emission_energy_multiplier = 0.0
-	m.agac = agac(11, 6.5, 2.4, 64); m.agac2 = agac(23, 7.5, 2.0, 58); m.cinar = agac(5, 17.0, 7.5, 200)
+	m.agac = agac(11, 6.5, 2.4, 64); m.agac2 = agac(23, 7.5, 2.0, 58); m.cinar = agac(5, 17.0, 7.5, 200); m.ulu = agac(8, 30.0, 12.0, 620); m.fistik = fistik()
 	m.isik_m = ShaderMaterial.new(); m.isik_m.shader = load("res://golgelendirici/isik.gdshader"); m.isik = leke(m.isik_m, 9.0, 9.0)
 	m.far_m = m.isik_m.duplicate(); m.far_m.set_shader_parameter("renk", Color(1, 0.95, 0.82)); m.far = leke(m.far_m, 5.5, 13.0)
 	_trafik()
@@ -71,12 +71,28 @@ static func _silindir(y: Yigin, a: Vector3, b: Vector3, r0: float, r1: float, co
 		var n1 := x * cos(t1) + z * sin(t1)
 		y.dort(a + n0 * r0, b + n0 * r1, b + n1 * r1, a + n1 * r0, (n0 + n1).normalized(), col)
 
+static func fistik() -> ArrayMesh: # fıstık çamı: uzun çıplak gövde, şemsiye taç
+	var r := RandomNumberGenerator.new(); r.seed = 3
+	var g := Yigin.new(); var l := Yigin.new(); var gov := Color("#7a5a45")
+	_silindir(g, Vector3(0, -0.4, 0), Vector3(0.35, 8.6, 0.1), 0.34, 0.2, gov, 8)
+	for i in 7:
+		var t := TAU * i / 7.0 + r.randf() * 0.4
+		_silindir(g, Vector3(0.3, r.randf_range(7.2, 8.6), 0.1), Vector3(cos(t) * 3.0, r.randf_range(10.2, 11.2), sin(t) * 3.0), 0.13, 0.04, gov, 5)
+	for i in 190:
+		var t := r.randf() * TAU; var u := sqrt(r.randf())
+		var p := Vector3(cos(t) * u * 4.1, 10.2 + (1.0 - u * u) * 2.4 * r.randf_range(0.35, 1.0), sin(t) * u * 4.1)
+		var nr := Vector3(p.x * 0.16, 1.0 if p.y > 10.7 else -0.3, p.z * 0.16).normalized()
+		var yz := Vector3(r.randfn(), r.randfn() + 1.0, r.randfn()).normalized()
+		var x := yz.cross(Vector3.RIGHT).normalized() * r.randf_range(0.7, 1.05); var q := x.cross(yz).normalized() * x.length()
+		l.dort(p - x - q, p + x - q, p + x + q, p - x + q, nr, Color(0.52, 0.62, 0.50) * lerpf(0.6, 1.05, clampf((p.y - 10.0) / 2.4, 0.0, 1.0)), Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0))
+	var me := ArrayMesh.new(); g.ekle(me, m.esya); l.ekle(me, m.yaprak); return me
 static func agac(tohum: int, boy: float, tac: float, kart: int) -> ArrayMesh:
 	var r := RandomNumberGenerator.new(); r.seed = tohum
 	var g := Yigin.new()
 	var l := Yigin.new()
 	var kalin := boy * 0.022 + 0.05
 	if boy > 12.0: kalin = 0.75
+	if boy > 25.0: kalin = 1.1
 	var gov := Color("#6e5b48") if boy < 12.0 else Color("#a3967f")
 	var ust := Vector3(0, boy * 0.42, 0)
 	_silindir(g, Vector3(0, -0.4, 0), ust, kalin * 1.35, kalin * 0.8, gov, 9)

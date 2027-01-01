@@ -158,7 +158,9 @@ func yerler(p: Vector2, r := 260.0) -> Array: # doğma adayları, yakından uza�
 	o.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
 	return o.slice(0, 40)
 func istasyon(p: Vector2) -> Vector2: return _en_yakin(p, "istasyon")
-func sanayi(p: Vector2) -> Vector2: return _en_yakin(p, "sanayi")
+func sanayi(p: Vector2) -> Vector2: # Ünye'de gerçek sanayi sitesi, başka yerde yüklenen karolardaki en yakını
+	var s := c.xz(Unye.SANAYI[0], Unye.SANAYI[1])
+	return s if s.distance_to(p) < 9000.0 else _en_yakin(p, "sanayi")
 func _en_yakin(p: Vector2, ne: String) -> Vector2:
 	var b := Vector2.INF
 	for k: Karo in karolar.values():

@@ -9,6 +9,20 @@ var baslik := Label.new()
 var not_ := Label.new()
 var tamam := Button.new()
 var geri := Button.new()
+var kaynak := Button.new()
+const KAYNAK := """Harita verisi: © OpenStreetMap katkıda bulunanlar, Overture Maps Foundation. Açık Veritabanı Lisansı (ODbL 1.0).
+openstreetmap.org/copyright   overturemaps.org
+
+Ağaçların yeri ve boyu: Meta ve World Resources Institute, CC BY 4.0.
+Arazi örtüsü: ESA WorldCover (Copernicus Sentinel verisi içerir), CC BY 4.0. Veriler oyuna uyarlandı.
+Yükseklik: Terrain Tiles (Mapzen), SRTM, EU-DEM, ETOPO1. github.com/tilezen/joerd
+Yüzey dokuları: Poly Haven, CC0.
+Oyun motoru: Godot Engine, MIT lisansı. godotengine.org/license
+Yazı tipi: Overpass, SIL Open Font License 1.1.
+
+Oyunda kullanılan harita veri tabanının kopyasını isteyen herkese ODbL kapsamında veririz.
+
+Bu oyun bağımsız bir eğlence ürünüdür. Ünye Belediyesi'nin ya da başka bir resmi kurumun uygulaması değildir. Binaların görünüşü temsilîdir, dükkân tabelaları yalnızca tür gösterir. Gerçek trafikte yön bulmak için kullanılmaz."""
 var d: Dunya
 var hedef_modu := false
 var konum := Vector2(41.1262, 37.2854)
@@ -38,10 +52,18 @@ func _ready() -> void:
 	liste.add_theme_constant_override("separation", 6)
 	dugme_yap(tamam, Arayuz.MAVI, Color.WHITE, 26); dugme_yap(geri, Color("#e6eaf3"), Color("#1d2a44"), 20); geri.text = "Kapat"
 	for n: Control in [baslik, not_, kutu, liste, tamam, geri]: v.add_child(n)
+	dugme_yap(kaynak, Color("#fffdf7"), Color("#33415c"), 15); kaynak.text = "© OpenStreetMap, Overture. Kaynaklar"; v.add_child(kaynak); kaynak.pressed.connect(_kaynak)
 	kutu.text_changed.connect(_yazildi); kutu.text_submitted.connect(func(_t: String) -> void: kutu.release_focus())
 	tamam.pressed.connect(_tamam); geri.pressed.connect(func() -> void: hide(); kapandi.emit()); harita.secildi.connect(sec)
 	resized.connect(_yerles); _yerles()
 
+func _kaynak() -> void:
+	var o := ColorRect.new(); o.color = Color("#fffdf7"); add_child(o); o.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	var v := VBoxContainer.new(); o.add_child(v); v.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 28); v.add_theme_constant_override("separation", 12)
+	var b := Label.new(); b.text = "Kaynaklar ve lisanslar"; b.add_theme_font_size_override("font_size", 28); b.add_theme_color_override("font_color", Arayuz.MAVI); v.add_child(b)
+	var s := ScrollContainer.new(); s.size_flags_vertical = SIZE_EXPAND_FILL; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(s)
+	var t := Label.new(); t.text = KAYNAK; t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; t.size_flags_horizontal = SIZE_EXPAND_FILL; t.add_theme_font_size_override("font_size", 18); t.add_theme_color_override("font_color", Color("#1d2a44")); s.add_child(t)
+	var g := Button.new(); g.text = "Kapat"; dugme_yap(g, Arayuz.MAVI, Color.WHITE, 22); v.add_child(g); g.pressed.connect(o.queue_free)
 func _yerles() -> void:
 	panel.position = Vector2(24, 24); panel.size = Vector2(420, 0)
 func ac(hedefe: bool) -> void:

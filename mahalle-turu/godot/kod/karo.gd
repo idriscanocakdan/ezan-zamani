@@ -575,7 +575,14 @@ func _binalar() -> void:
 	var ba := Yigin.new() # balkon ve tente: uzakta çizilmez
 	var ts := Yigin.new() # taş yapılar
 	var go := Yigin.new() # duvar dibi gölgesi
-	_sur(ts)
+	_sur(ts); Unye.iskele(self, es); Unye.anit(self, es)
+	for z: Array in Unye.KURUM:
+		var q := c.xz(z[1], z[2])
+		if absf(q.x - i * 600.0) > 300.0 or absf(q.y - j * 600.0) > 300.0: continue
+		_kurum = _kurum.filter(func(w: Array) -> bool: return w[1] != z[0] or w[0].distance_to(q) > 150.0)
+		mekan = mekan.filter(func(w: Array) -> bool: return w[1] != z[0] or w[0].distance_to(q) > 150.0)
+		_kurum.append([q, z[0], true]); mekan.append([q, z[0]])
+		if z[0] == "Sanayi Sitesi": sanayi.append(q)
 	var ham := []
 	for z: Array in HAMAM:
 		var hu := 22.0; var hb := -1
@@ -593,7 +600,9 @@ func _binalar() -> void:
 	for b: Dictionary in _bina:
 		R.seed = b.no
 		var r: PackedVector2Array = b.r
-		var cami: bool = b.tur == "mosque"
+		var saray: bool = c.xz(Unye.TASCAMI[0], Unye.TASCAMI[1]).distance_to(b.m) < 12.0 and b.tur == "mosque"
+		var kilise: bool = c.xz(Unye.KILISE[0], Unye.KILISE[1]).distance_to(b.m) < 12.0 and b.tur == "church"
+		var cami: bool = b.tur == "mosque" or kilise
 		var k: float = b.k if b.k > 0.0 else (b.h / 3.1 if b.h > 3.0 else 0.0)
 		var km: String = b.kamu
 		if km == "sanayi": sanayi.append(b.m)
@@ -605,15 +614,16 @@ func _binalar() -> void:
 		if ham.has(b.no): _hamam(ts, es, b); continue
 		k = clampf(roundf(k), 1.0, 30.0)
 		var boy := 3.5 + (k - 1.0) * 3.0 + 0.45
-		if cami: boy = maxf(7.0, sqrt(b.alan) * 0.42)
+		if cami: boy = 5.2 if saray else (8.2 if kilise else maxf(7.0, sqrt(b.alan) * 0.42))
 		var tab0 := INF
 		var tab1 := -INF
 		for p in r: tab0 = minf(tab0, y(p)); tab1 = maxf(tab1, y(p))
 		var taban := lerpf(tab0, tab1, 0.35)
 		var renk := Color(b.renk) if b.renk != "" else Color(SIVA[R.randi() % SIVA.size()])
 		if cami: renk = Color("#d9d2c2")
+		if saray or kilise: b.bicim = "hipped"
 		if km and b.renk == "": renk = Color(TIP[km][0])
-		if eski: renk = Color(["#f4f0e6", "#efe8d8", "#f0e2c4", "#e9dcc8"][R.randi() % 4])
+		if eski: renk = Color(["#f6f3ea", "#f4efe3", "#f1eadb", "#f7f4ee"][R.randi() % 4])
 		var r2 := r.duplicate() # üst katlar: yola bakan cephe öne çıkar
 		var cik := {}
 		if km == "" and not cami and k > 1.0 and b.alan > 60.0 and R.randf() < (0.9 if eski else 0.72):
@@ -720,7 +730,8 @@ func _binalar() -> void:
 							for c in 4: de.kutu(o + nr * 1.2 + D3 * (w * (c / 4.0 - 0.36)) + Vector3(0, 0.62, 0), D3, nr, Vector3(0.42, 0.55 + 0.2 * (c % 2), 0.02), Color(["#f2f2ee", "#8fa9c9", "#c96f5f", "#e6d7a4"][(c + b.no) % 4]))
 						if R.randf() < 0.12: de.kutu(o + nr * 1.25 + D3 * (w * 0.35) + Vector3(0, 1.25, 0), D3, (nr + Vector3.UP * 0.4).normalized(), Vector3(0.62, 0.62, 0.05), Color("#d9d9d4")) # çanak
 		binalar.ekle({"no": _sira(), "r": r}, _ek(r, false), _ek(r, true))
-		_cati(ca, es, r2, taban + boy, b, cami)
+		_cati(ca, es, r2, taban + boy, b, cami and not saray and not kilise)
+		if saray: _minare(es, r[0], taban + boy)
 		if gir: _giris(es, ta, b, km, gir, taban, boy)
 	# dükkân tabelaları: her işletme en yakın boş cepheye
 	var dolu := {}
@@ -733,7 +744,7 @@ func _binalar() -> void:
 			if u < en: en = u; se = t
 		if se >= 0: dolu[se] = true; _tabela(ta, tab[se], p[1], 3.06, minf(tab[se][4] - 0.5, 4.2))
 	for p: Array in _kurum:
-		if _bayrak.any(func(q: Vector2) -> bool: return q.distance_to(p[0]) < 90.0): continue
+		if p.size() < 3 and _bayrak.any(func(q: Vector2) -> bool: return q.distance_to(p[0]) < 90.0): continue
 		var en := 60.0
 		var se := []
 		for s: Dictionary in duvarlar.yakin(p[0], 60.0):
@@ -896,8 +907,8 @@ func _ek(r: PackedVector2Array, b: bool) -> Vector2:
 func _tabela(Y: Yigin, t: Array, ad: String, yuk: float, en: float) -> void:
 	var n: int = Malzeme.m.tabela_ad.find(ad)
 	if n < 0: return
-	var u0 := Vector2((n % 2) * 0.5, (n / 2) * 102.0 / 2048.0)
-	var u1 := u0 + Vector2(0.5, 102.0 / 2048.0)
+	var u0 := Vector2((n % 2) * 0.5, (n / 2) * 102.0 / 2754.0)
+	var u1 := u0 + Vector2(0.5, 102.0 / 2754.0)
 	var o: Vector3 = t[1] + t[2] * (t[4] * 0.5) + t[3] * 0.14 + Vector3(0, yuk, 0)
 	var x: Vector3 = t[2] * (en * 0.5)
 	var h := Vector3(0, en * 0.1, 0)
@@ -963,7 +974,7 @@ func _cati(Y: Yigin, es: Yigin, r: PackedVector2Array, h: float, b: Dictionary, 
 		Y.dort(A, B, C, D, n3, col, f.call(A), f.call(B), f.call(C), f.call(D))
 		var ps := Vector3(r[a].x, h - 0.02, r[a].y)
 		var pt := Vector3(r[s].x, h - 0.02, r[s].y)
-		es.dort(A, B, pt, ps, Vector3.DOWN, Color("#d8d2c4"))
+		es.dort(A, B, pt, ps, Vector3.DOWN, Color("#4a3222") if _eski(b.m) else Color("#d8d2c4"))
 	# tepe: köşe sayısı dörtse mahyaya kapanır
 	if n == 4:
 		var l0 := ic[0].distance_to(ic[1]); var l1 := ic[1].distance_to(ic[2])
@@ -1017,7 +1028,7 @@ func _bos(p: Vector2, r: float, yol := 0.4) -> bool:
 func _dik(p: Vector2, r: float) -> void: direk.ekle({"no": _sira(), "p": p, "r": r}, p, p)
 
 func _esyalar() -> void:
-	var K := {"agac": [[], []], "agac2": [[], []], "cinar": [[], []], "lamba": [[], []], "isik": [[], []], "trafik": [[], []], "trafik_i": [[], []], "eds": [[], []], "bank": [[], []], "oto": [[], []]}
+	var K := {"agac": [[], []], "agac2": [[], []], "cinar": [[], []], "ulu": [[], []], "fistik": [[], []], "lamba": [[], []], "isik": [[], []], "trafik": [[], []], "trafik_i": [[], []], "eds": [[], []], "bank": [[], []], "oto": [[], []]}
 	var koy := func(ad: String, p: Vector2, a: float, s: float, col := Color.WHITE, egik := false) -> void:
 		var bz := Basis(Vector3.UP, a)
 		if egik:
@@ -1034,8 +1045,14 @@ func _esyalar() -> void:
 		var q: Vector2 = z.p + Vector2(-z.yon.y, z.yon.x) * (z.en / 2.0 + 0.8)
 		if _icinde(q): continue
 		koy.call("eds", q, atan2(-z.yon.x, -z.yon.y), 1.0); _dik(q, 0.15); etiket.append([ust(q, 2.75) - Vector3(z.yon.x, 0, z.yon.y) * 0.08, str(z.limit), atan2(-z.yon.x, -z.yon.y)])
+	var ce := c.xz(Unye.CINAR[0], Unye.CINAR[1]); var tasi := Yigin.new()
+	if absf(ce.x - i * 600.0) < 300.0 and absf(ce.y - j * 600.0) < 300.0: koy.call("ulu", ce, 0.7, 1.0); Unye.cinar_dibi(self, ce, tasi); _koy(tasi, Malzeme.m.esya, true)
 	for a: Array in _agac:
 		var p: Vector2 = a[0]
+		if p.distance_to(ce) < 15.0: continue
+		if Unye.bolge(c, Unye.CAMLIK, p):
+			if not _suda(p) and _bos(p, 1.2, 0.5): koy.call("fistik", p, R.randf() * TAU, clampf(a[1] / 13.0, 0.75, 1.3)); _dik(p, 0.35)
+			continue
 		if _suda(p): continue
 		var buyuk: bool = a[2] or a[1] >= 17.0
 		if not _bos(p, 2.2 if buyuk else 1.2, 0.5): continue
@@ -1074,7 +1091,7 @@ func _esyalar() -> void:
 			if not uygun: continue
 			koy.call("oto", p, atan2(q[1].x, q[1].y), R.randf_range(0.96, 1.03), Color(renk[R.randi() % renk.size()]), true)
 			for o: float in [-1.25, 0.0, 1.25]: _dik(p + q[1] * o, 0.85)
-	for f: Array in [["agac", 0.0, true], ["agac2", 0.0, true], ["cinar", 0.0, true], ["lamba", 260.0, true], ["bank", 120.0, false], ["isik", 230.0, false], ["trafik", 230.0, true], ["trafik_i", 260.0, false], ["eds", 200.0, true]]: _bol(Malzeme.m[f[0]], K[f[0]], f[1], f[2])
+	for f: Array in [["agac", 0.0, true], ["agac2", 0.0, true], ["cinar", 0.0, true], ["ulu", 0.0, true], ["fistik", 0.0, true], ["lamba", 260.0, true], ["bank", 120.0, false], ["isik", 230.0, false], ["trafik", 230.0, true], ["trafik_i", 260.0, false], ["eds", 200.0, true]]: _bol(Malzeme.m[f[0]], K[f[0]], f[1], f[2])
 	_bol(Malzeme.m.govde[0], K.oto, 220.0, true); _bol(Malzeme.m.parca[0], [K.oto[0], []], 220.0, false)
 	var tk := []
 	for t: Transform3D in K.oto[0]:

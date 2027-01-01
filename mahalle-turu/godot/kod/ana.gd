@@ -72,6 +72,7 @@ func _ready() -> void:
 		ui.hide()
 		var ort := ColorRect.new(); ort.color = Color("#123a8c"); ort.set_anchors_preset(Control.PRESET_FULL_RECT); k.add_child(ort) # yükleme ekranı
 		var yz := Label.new(); yz.text = "Mahalle Turu\nHarita hazırlanıyor"; yz.add_theme_font_size_override("font_size", 34); yz.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; yz.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; yz.set_anchors_preset(Control.PRESET_FULL_RECT); ort.add_child(yz)
+		var hk := Label.new(); hk.text = "Harita: © OpenStreetMap katkıda bulunanlar, Overture Maps Foundation"; hk.add_theme_font_size_override("font_size", 16); hk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ort.add_child(hk); hk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 20)
 		await reklam.giris(); ort.queue_free()
 		if not Profil.secildi() and not arg.has("menu"): profil.ac(); await profil.bitti; ui.hide()
 		menu.ac(false)

@@ -48,7 +48,8 @@ jobs:
           cp -r /tmp/odeme/addons/GodotGooglePlayBilling/bin godot/addons/GodotGooglePlayBilling/
           ~/godot/godot --headless --path godot --import
           ls godot/addons/admob/android/bin godot/addons/GodotGooglePlayBilling/bin/*
-          ~/godot/godot --headless --path godot --install-android-build-template --export-debug Android cikti/mahalle-turu.apk
+          mkdir -p godot/cikti
+          ~/godot/godot --headless --path godot --install-android-build-template --export-debug Android "$PWD/godot/cikti/mahalle-turu.apk"
           ls -la godot/cikti && test -s godot/cikti/mahalle-turu.apk
       - uses: actions/upload-artifact@v4
         with: { name: mahalle-turu-android-deneme, path: mahalle-turu/godot/cikti/mahalle-turu.apk }

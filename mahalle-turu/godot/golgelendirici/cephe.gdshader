@@ -40,11 +40,16 @@ void fragment() {
 		float bet = max(step(mod(UV.y - altk + 3.0, 3.0), 0.45), step(abs(fract(UV.x / 4.2) - 0.5), 0.05));
 		duvar = mix(mix(tug, vec3(0.40, 0.38, 0.35), derz), vec3(0.42, 0.41, 0.385) * (0.6 + doku.r * 0.7), bet); pr = 0.97;
 	}
+	if (eski) { // ahşap çatkı: köşe dikmeleri, kat ve saçak kuşakları
+		float kx = min(UV.x, UV2.x - UV.x), ah = max(step(kx, 0.17), max(step(abs(UV.y - altk), 0.11), step(UV2.y - 0.6, UV.y)));
+		if (kat > 1.5) ah = max(ah, step(p.y, 0.11));
+		duvar = mix(duvar, vec3(0.13, 0.068, 0.045) * (0.7 + doku.r * 0.6), ah);
+	}
 	if (eski && UV.y < 3.3 && h(tohum.zz + 23.0) < 0.55) duvar = texture(tas, UV / 2.4).rgb * 0.95;
 	if (!ust && !sagir && UV2.x > 1.8) {
 		float w, a, b = 2.35, derinlik = eski ? 0.10 : 0.17;
 		if (dukkan) { w = gen * 0.5 - 0.14; a = 0.28; b = 2.62; derinlik = 0.22; duvar = mix(duvar, vec3(0.30, 0.29, 0.28) * (0.7 + doku.r * 0.5), 0.75); }
-		else if (eski) { w = 0.46; a = kat < 0.5 ? 1.2 : 0.72; cerr = vec3(0.70, 0.67, 0.60); }
+		else if (eski) { w = 0.46; a = kat < 0.5 ? 1.2 : 0.72; cerr = vec3(0.115, 0.06, 0.04); }
 		else {
 			w = hb < 0.5 ? min(0.92, gen * 0.5 - 0.25) : (hb < 0.82 ? 0.64 : 0.30); a = hb < 0.5 ? 0.82 : (hb < 0.82 ? 0.95 : 1.45);
 			if (hb > 0.62 && hb < 0.74) a = 0.12; // balkon kapısı
