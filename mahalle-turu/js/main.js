@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { World, PAINTS } from './world.js';
+import { World, walk } from './world.js';
 import { Car } from './car.js';
 import { Traffic } from './traffic.js';
 import { Sound } from './sound.js';
-import { Projection, fetchOverpass, searchPlace, tileBox, TILE } from './geo.js';
+import { Live } from './live.js';
+import { Projection, snapOrigin, fetchOverpass, searchPlace, tileBox, TILE } from './geo.js';
 import { DEMO, demoData } from './demo.js';
 import { PLACES } from './places.js';
 import { sky } from './textures.js';
@@ -31,9 +32,6 @@ base.receiveShadow = true; base.renderOrder = 0; scene.add(base);
 let place = null;
 async function loadTile(proj, i, j) {
   if (place.demo) return i || j ? { elements: [] } : demoData(proj);
-  if (place.tiles && Math.abs(i) <= place.tiles && Math.abs(j) <= place.tiles) {
-    const r = await fetch(`data/${place.slug}/${i}_${j}.json`); if (r.ok) return r.json();
-  }
   return fetchOverpass(tileBox(proj, i, j));
 }
 const world = new World(scene, loadTile), car = new Car(scene), traffic = new Traffic(scene, world), sound = new Sound();
@@ -61,26 +59,45 @@ let toastT;
 function toast(s, ms = 3200) { $('toast').textContent = s; $('toast').classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => $('toast').classList.remove('show'), ms); }
 
 // ---------- yer değiştirme
+// Noktanın çevresindeki doğma yerleri, yakından uzağa. Canlıda sunucu boş olan ilkini verir.
+function spots(x, z, r = 260, from = 0) {
+  const seen = new Set(), l = [];
+  for (const s of world.roads.near(x, z, r)) if (!s.road.walk && !seen.has(s.road)) {
+    seen.add(s.road);
+    const len = s.road.pts.slice(1).reduce((t, p, i) => t + Math.hypot(p[0] - s.road.pts[i][0], p[1] - s.road.pts[i][1]), 0);
+    const o = s.road.oneway ? 0 : s.road.width * .22, cost = s.road.kind === 'service' ? 120 : 0;
+    walk(s.road.pts, 16, Math.min(8, len / 2), (px, pz, ux, uz) => { const d = Math.hypot(px - x, pz - z); if (d < r && d >= from) l.push({ x: px - uz * o, z: pz + ux * o, a: Math.atan2(ux, uz), d: d + cost }); });
+  }
+  return l.sort((a, b) => a.d - b.d).slice(0, 40);
+}
+function put(s) { car.place(s.x, s.z, s.a); camA = s.a; }
 function spawn(x, z) {
-  const ok = r => !r.walk;
-  const n = world.nearestRoad(x, z, 60, r => ok(r) && r.kind !== 'service') || world.nearestRoad(x, z, 420, ok);
-  if (!n) return false;
+  const n = world.nearestRoad(x, z, 60, r => !r.walk); if (!n) return false;
   const s = n.seg, l = Math.hypot(s.bx - s.ax, s.bz - s.az), ux = (s.bx - s.ax) / l, uz = (s.bz - s.az) / l, o = n.road.oneway ? 0 : n.road.width * .22;
-  car.place(n.px - uz * o, n.pz + ux * o, Math.atan2(ux, uz)); camA = car.a;
-  return true;
+  put({ x: n.px - uz * o, z: n.pz + ux * o, a: Math.atan2(ux, uz) }); return true;
 }
 
-let trip = 0;
+let trip = 0, areaName = '', online = 0;
+function showArea() { $('area').textContent = areaName + (online > 1 ? ` · ${online} kişi` : ''); }
+const live = new Live(scene, world, n => { if (n !== online) { online = n; showArea(); } });
 async function go(p) {
   const mine = ++trip;
   place = p; st.ready = false; st.mode = 'load';
   $('results').replaceChildren(); document.activeElement?.blur();
   $('loadName').textContent = p.name; $('loadText').textContent = 'Sokaklar ve binalar indiriliyor. Kalabalık semtlerde yarım dakika sürebilir.'; $('load').hidden = false;
-  world.reset(new Projection(p.lat, p.lon)); traffic.clear();
+  const proj = p.demo ? new Projection(p.lat, p.lon) : snapOrigin(p.lat, p.lon), [x, z] = proj.xz(p.lat, p.lon);
+  world.reset(proj); traffic.clear(); live.leave();
+  let t;
   try {
-    await world.request(0, 0);
+    const i = Math.round(x / TILE), j = Math.round(z / TILE);
+    await world.request(i, j); t = world.tiles.get(world.key(i, j));
     if (mine !== trip) return;
-    if (!spawn(0, 0)) throw new Error('yol yok');
+    // Gerçek konumdan başlayan oyuncu, evinin önünde değil biraz ötede doğar.
+    let l = spots(x, z, 260, p.gps ? 120 : 0); if (!l.length) l = spots(x, z, 600, p.gps ? 120 : 0);
+    if (!l.length) throw new Error('yol yok');
+    const k = p.demo ? 0 : await live.join(proj, '#' + car.paint.color.getHexString(), l);
+    if (mine !== trip) return;
+    put(l[k] || l[0]);
   } catch (e) {
     if (mine !== trip) return;
     console.warn(e);
@@ -88,16 +105,18 @@ async function go(p) {
     toast(e.message === 'yol yok' ? 'Burada araba yolu bulunamadı. Yakındaki bir sokağı dene.' : 'Harita indirilemedi. Bağlantını kontrol edip tekrar dene ya da Deneme Mahallesi ile başla.', 6000);
     return;
   }
-  if (!p.demo) { store.set('son', JSON.stringify({ name: p.name, detail: p.detail, lat: p.lat, lon: p.lon, slug: p.slug, tiles: p.tiles })); }
+  if (!p.demo && !p.gps) store.set('son', JSON.stringify({ name: p.name, detail: p.detail, lat: p.lat, lon: p.lon }));
+  areaName = p.name; showArea();
   Object.assign(inp, { hand: false }); st.sig = '';
-  $('area').textContent = p.name; $('street').textContent = '';
+  $('street').textContent = '';
   $('load').hidden = true; document.body.classList.remove('menu');
   st.mode = 'drive'; st.ready = true; paintTools(); names();
+  if (t && t.guess > t.real * .25) toast('Bu mahallenin haritasında binalar eksik. Boşluklar tahminî binalarla dolduruldu.', 6500);
 }
 async function menu() {
   const mine = ++trip;
   st.mode = 'menu'; st.ready = false; document.body.classList.add('menu'); $('load').hidden = true; $('map').hidden = true; sound.idle();
-  place = DEMO; world.reset(new Projection(DEMO.lat, DEMO.lon)); traffic.clear(); drawPlaces();
+  place = DEMO; world.reset(new Projection(DEMO.lat, DEMO.lon)); traffic.clear(); live.leave(); drawPlaces();
   await world.request(0, 0).catch(() => {});
   if (mine !== trip) return;
   spawn(2, 34); car.a += Math.PI * (Math.cos(car.a) > 0 ? 0 : 1); st.ready = true;
@@ -116,7 +135,7 @@ function drawPlaces() {
 function locate() {
   if (!navigator.geolocation) return toast('Bu tarayıcı konum vermiyor. Mahallenin adını yaz.');
   toast('Konumun alınıyor');
-  navigator.geolocation.getCurrentPosition(p => go({ name: 'Bulunduğun yer', detail: '', lat: p.coords.latitude, lon: p.coords.longitude }),
+  navigator.geolocation.getCurrentPosition(p => go({ name: 'Bulunduğun yer', detail: '', gps: true, lat: p.coords.latitude, lon: p.coords.longitude }),
     () => toast('Konum alınamadı. Mahallenin adını yaz.'), { enableHighAccuracy: true, timeout: 12000 });
 }
 $('search').onsubmit = async e => {
@@ -125,9 +144,10 @@ $('search').onsubmit = async e => {
   if (!q) return $('q').focus();
   say('Aranıyor');
   try {
-    const l = await searchPlace(q);
-    if (!l.length) return say('Bulunamadı. İlçe ya da şehir adını da ekle: "Çekirge, Bursa" gibi.');
-    box.replaceChildren(...l.map(p => { const b = button('', '', () => go(p)), n = document.createElement('b'), d = document.createElement('span'); n.textContent = p.name; d.textContent = p.detail; b.append(n, d); return b; }));
+    const { exact, list } = await searchPlace(q);
+    if (!list.length) return say('Bulunamadı. İlçe ya da şehir adını da ekle: "Çekirge, Bursa" gibi.');
+    if (exact) box.replaceChildren(); else say('Bu ad haritada kayıtlı değil. İlçeyi aç, haritadan sokağına dokun. Google Haritalar bağlantısını da yapıştırabilirsin.');
+    box.append(...list.map(p => { const b = button('', '', () => go(p)), n = document.createElement('b'), d = document.createElement('span'); n.textContent = p.name; d.textContent = p.detail; b.append(n, d); return b; }));
   } catch { say('Arama servisine ulaşılamadı. Bağlantını kontrol edip tekrar dene.'); }
 };
 $('cancel').onclick = () => menu();
@@ -164,7 +184,7 @@ addEventListener('blur', release);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { release(); sound.idle(); } });
 
 // ---------- haritalar
-function drawMap(g, w, h, cx, cz, k, rot) {
+function drawMap(g, w, h, cx, cz, k, rot, labels = 0) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#e4e1da'; g.fillRect(0, 0, w, h);
   g.translate(w / 2, h / 2); g.rotate(rot); g.scale(k, k); g.translate(-cx, -cz); g.lineJoin = g.lineCap = 'round';
   const P = [...world.tiles.values()].filter(t => t.path).map(t => t.path), m = 1 / k;
@@ -172,18 +192,36 @@ function drawMap(g, w, h, cx, cz, k, rot) {
   const line = (key, c, lw) => { g.strokeStyle = c; g.lineWidth = lw; P.forEach(p => g.stroke(p[key])); };
   fill('green', '#b9d29a'); fill('water', '#9cc7e0'); fill('house', '#c9c1b4');
   line('walk', '#f3efe6', Math.max(2, 1.5 * m)); line('minor', '#ffffff', Math.max(6, 3 * m)); line('major', '#ffc71f', Math.max(9, 5 * m));
+  if (labels) {
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${14 * labels / k}px Overpass, Arial, sans-serif`; const used = [], done = new Set();
+    for (const t of world.tiles.values()) for (const r of t.path ? t.data.roads : []) {
+      if (!r.name || r.walk || done.has(r.name)) continue;
+      const i = r.pts.length >> 1, a = r.pts[i - 1] || r.pts[0], b = r.pts[i], x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2;
+      if (used.some(u => Math.hypot(u[0] - x, (u[1] - z) * 2) < 90 * labels / k)) continue;
+      used.push([x, z]); done.add(r.name); let q = Math.atan2(b[1] - a[1], b[0] - a[0]); if (Math.abs(q) > Math.PI / 2) q += Math.PI;
+      g.save(); g.translate(x, z); g.rotate(q); g.lineWidth = 4 * labels / k; g.strokeStyle = '#fff'; g.fillStyle = '#101828'; g.strokeText(r.name, 0, 0); g.fillText(r.name, 0, 0); g.restore();
+    }
+  }
+  for (const p of live.players.values()) if (p.ready) { g.beginPath(); g.arc(p.x, p.z, 9 * m, 0, 7); g.fillStyle = '#123a8c'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3 * m; g.stroke(); }
   g.save(); g.translate(car.x, car.z); g.rotate(Math.PI - car.a); g.scale(m, m);
   g.beginPath(); g.moveTo(0, -17); g.lineTo(12, 13); g.lineTo(0, 7); g.lineTo(-12, 13); g.closePath(); g.fillStyle = '#d3202a'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.fill(); g.restore();
 }
 const mini = $('minimap').getContext('2d'), big = { x: 0, z: 0, k: 1 };
-function drawBig() { const c = $('bigmap'), d = Math.min(2, devicePixelRatio); c.width = c.clientWidth * d; c.height = c.clientHeight * d; drawMap(c.getContext('2d'), c.width, c.height, big.x, big.z, big.k * d, 0); }
+function drawBig() { const c = $('bigmap'), d = Math.min(2, devicePixelRatio); c.width = c.clientWidth * d; c.height = c.clientHeight * d; drawMap(c.getContext('2d'), c.width, c.height, big.x, big.z, big.k * d, 0, d); }
+// Haritada gezilen yerin karolarını da indirir; kapatınca araba çevresine dönülür.
+const mapLoad = () => world.update(big.x, big.z, s => { onTile(s); if (!$('map').hidden) drawBig(); });
 $('mini').onclick = () => { release(); $('map').hidden = false; st.mode = 'map'; sound.idle(); Object.assign(big, { x: car.x, z: car.z, k: Math.max(.6, innerWidth / 900) }); drawBig(); };
-function closeMap() { $('map').hidden = true; st.mode = 'drive'; }
+function closeMap() {
+  $('map').hidden = true; st.mode = 'drive';
+  const t = world.tiles.get(world.key(Math.round(car.x / TILE), Math.round(car.z / TILE)));
+  if (!t) world.update(car.x, car.z, onTile);
+}
 let drag = null;
 $('bigmap').onpointerdown = e => { drag = { x: e.clientX, y: e.clientY, bx: big.x, bz: big.z, far: false }; $('bigmap').setPointerCapture?.(e.pointerId); };
 $('bigmap').onpointermove = e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 8) drag.far = true; if (drag.far) { big.x = drag.bx - dx / big.k; big.z = drag.bz - dy / big.k; drawBig(); } };
 $('bigmap').onpointerup = e => {
   if (drag && !drag.far) { const x = big.x + (e.clientX - innerWidth / 2) / big.k, z = big.z + (e.clientY - innerHeight / 2) / big.k; const n = world.nearestRoad(x, z, 60, r => !r.walk); if (n) { spawn(n.px, n.pz); closeMap(); } else toast('Orada yol yok, bir sokağa dokun.'); }
+  else if (drag && !place.demo) mapLoad();
   drag = null;
 };
 $('bigmap').onpointercancel = () => { drag = null; };
@@ -237,7 +275,7 @@ function tickGame(dt) {
   st.t += dt; tick += dt;
   if (st.mode === 'drive' && st.ready) {
     car.step(dt, inp, world, traffic.cars);
-    traffic.update(dt, car, inp.horn);
+    traffic.update(dt, car, inp.horn); live.update(dt, car, 0);
     sound.update(car, inp);
     const blink = st.t % .8 < .4;
     car.lights({ stop: inp.brake || inp.hand, head: st.light, left: blink && st.sig === 'L', right: blink && st.sig === 'R', night: st.night });
@@ -253,12 +291,13 @@ function tickGame(dt) {
 }
 renderer.setAnimationLoop(now => {
   const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
-  if (st.mode === 'map' || st.mode === 'load') return;
+  if (st.mode === 'map') { live.update(Math.min(.2, raw), car, 0); return; }
+  if (st.mode === 'load') return;
   tickGame(dt);
   renderer.render(scene, camera);
   // Telefon zorlanıyorsa çözünürlüğü kademeli düşür.
   if (st.mode === 'drive' && raw < .3) { slow = raw > .03 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90 && ratio > .9) { slow = 0; ratio *= .82; renderer.setPixelRatio(ratio); resize(); } }
 });
 
-window.mahalle = { car, world, traffic, st, inp, go, tickGame, renderer, TILE }; // testler için
+window.mahalle = { render: () => renderer.render(scene, camera), live, drawBig, big, car, world, traffic, st, inp, go, tickGame, renderer, TILE }; // testler için
 setNight(false); menu();

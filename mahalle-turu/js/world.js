@@ -146,7 +146,7 @@ export class World {
   }
 
   async build(t, json, epoch) {
-    const D = parseOSM(json, this.proj, this.seen);
+    const all = parseOSM(json, this.proj), D = parseOSM(json, this.proj, this.seen);
     t.ids = D.ids; t.data = D;
     // --- yol ağı
     for (const r of D.roads) {
@@ -156,17 +156,50 @@ export class World {
         if (i) { const [a, b] = [r.pts[i - 1], r.pts[i]]; this.roads.add({ owner: t, road: r, i: i - 1, ax: a[0], az: a[1], bx: b[0], bz: b[1] }, a[0], a[1], b[0], b[1]); }
       }
     }
-    for (const b of D.buildings) {
-      b.owner = t;
-      const xs = b.outer.map(p => p[0]), zs = b.outer.map(p => p[1]);
-      this.shapes.add(b, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs));
-    }
+    for (const b of D.buildings) this.addShape(t, b);
+    this.infill(t, D, all);
     this.buildGround(t, D);
     await yieldFrame(); if (epoch !== this.epoch) return;
     this.buildHouses(t, D);
     await yieldFrame(); if (epoch !== this.epoch) return;
     this.buildProps(t, D);
     t.path = this.mapPaths(D);
+  }
+
+  addShape(t, b) {
+    b.owner = t;
+    const xs = b.outer.map(p => p[0]), zs = b.outer.map(p => p[1]);
+    this.shapes.add(b, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs));
+  }
+
+  // OpenStreetMap'te Türkiye'nin pek çok mahallesinde binalar eksik. Haritada boş görünen
+  // yol kenarlarını tahminî binalarla doldurur; gerçek bina, yol, park, okul vb. üstüne koymaz.
+  infill(t, D, all) { // all: komşu karoyla paylaşılanlar dahil; sonuç yükleme sırasına bağlı olmasın
+    const H = TILE / 2, x0 = t.i * TILE, z0 = t.j * TILE, roads = new Set();
+    let len = 0;
+    for (const s of this.roads.near(x0, z0, H)) if (/^(primary|secondary|tertiary|residential|living_street|pedestrian)$/.test(s.road.kind)) { roads.add(s.road); len += Math.hypot(s.bx - s.ax, s.bz - s.az); }
+    t.real = all.buildings.length; t.guess = 0;
+    if (len < 2500) return; // kırsal: boşluk gerçekten boşluktur
+    const keep = [...all.clear, ...all.plazas, ...all.greens.map(g => g.ring), ...all.waters.map(g => g.ring)];
+    const free = (x, z) => {
+      if (Math.abs(x - x0) > H || Math.abs(z - z0) > H || this.inBuilding(x, z)) return false;
+      for (const s of this.roads.near(x, z, 9)) if (closest(x, z, s).d < s.road.width / 2 + (s.road.walk ? .4 : 2.3)) return false;
+      for (const l of all.rails) for (let i = 1; i < l.length; i++) if (closest(x, z, { ax: l[i - 1][0], az: l[i - 1][1], bx: l[i][0], bz: l[i][1] }).d < 4) return false;
+      return !keep.some(r => inside(x, z, r));
+    };
+    for (const r of [...roads].sort((a, b) => b.width - a.width || a.id - b.id)) for (const side of [-1, 1]) {
+      const R = rng(r.id % 1e9 + side); let busy = -1, pos = 0;
+      walk(r.pts, 2, 3, (x, z, ux, uz) => {
+        pos += 2; if (pos < busy) return;
+        const w = 10 + Math.floor(R() * 4) * 2, d = 10 + R() * 5, off = side * (r.width / 2 + 3), nx = -uz * side, nz = ux * side;
+        const at = (a, b) => [x - uz * off + ux * a + nx * b, z + ux * off + uz * a + nz * b];
+        for (let a = 0; a <= 4; a++) for (let b = 0; b <= 4; b++) if (!free(...at(w * a / 4, d * b / 4))) return;
+        const outer = [at(0, 0), at(w, 0), at(w, d), at(0, d)]; if (side < 0) outer.reverse();
+        if ([...this.shapes.near(x + nx * 8, z + nz * 8, 12)].some(o => o.outer.some(p => inside(p[0], p[1], outer)))) return;
+        const b = { id: Math.floor(R() * 2e9), outer, holes: [], area: w * d, mosque: false, name: '', kind: 'apartments', height: 0, levels: MAIN.has(r.kind) ? 4 + Math.floor(R() * 3) : 2 + Math.floor(R() * 4), shop: false, guess: true };
+        D.buildings.push(b); this.addShape(t, b); t.guess++; busy = pos + w + (R() < .15 ? 4 : .3);
+      });
+    }
   }
 
   buildGround(t, D) {
@@ -228,7 +261,7 @@ export class World {
       let H = b.height || (b.mosque ? 8 : lv * 3 + .4);
       H = Math.min(Math.max(H, 2.6), 220);
       const kind = b.mosque ? 1 : /office|commercial|retail|hotel/.test(b.kind) || H > 40 ? 2 : R() < .6 ? 0 : 1;
-      const G = Math.min(H, 3.4), pass = this.crossesRoad(b);
+      const G = Math.min(H, 3.4), pass = b.pass = this.crossesRoad(b);
       const rings = [b.outer, ...b.holes];
       let front = null;
       rings.forEach((ring, ri) => ring.forEach((a, i) => {
@@ -339,7 +372,7 @@ export class World {
   }
 
   buildProps(t, D) {
-    const trees = [], lamps = [], cars = [], R = rng(t.i * 7919 + t.j * 104729 + 77);
+    const trees = [], lamps = [], cars = []; let R = rng(t.i * 7919 + t.j * 104729 + 77);
     const pole = (x, z, r) => this.poles.add({ owner: t, x, z, r }, x, z, x, z);
     const tree = (x, z) => {
       if (trees.length > 900 || this.onRoad(x, z, .5) || this.inBuilding(x, z)) return;
@@ -355,6 +388,7 @@ export class World {
     }
     for (const r of D.roads) {
       if (r.walk || r.kind === 'service' || r.kind.startsWith('motorway')) continue;
+      R = rng(r.id % 1e9 + 5); // park eden arabalar her oyuncuda aynı
       const J = r.pts.filter((_, i) => this.junction(r.nodes[i])), clear = (x, z, d) => J.every(p => Math.hypot(p[0] - x, p[1] - z) > d);
       let side = 1;
       walk(r.pts, 27, 9, (x, z, ux, uz) => {

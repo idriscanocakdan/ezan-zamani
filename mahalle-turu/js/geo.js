@@ -1,4 +1,6 @@
 // Harita verisi: yer arama (Nominatim), indirme (Overpass) ve OSM -> oyun nesneleri.
+import { BASE } from './config.js';
+
 export const TILE = 600; // karo kenarı, metre
 
 export class Projection {
@@ -11,14 +13,50 @@ export class Projection {
   latlon(x, z) { return [this.lat - z / this.kz, this.lon + x / this.kx]; }
 }
 
-export async function searchPlace(q) {
-  const u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=tr&q=' + encodeURIComponent(q);
-  const r = await fetch(u, { signal: AbortSignal.timeout(12000) });
-  if (!r.ok) throw new Error('arama ' + r.status);
-  return (await r.json()).map(p => {
-    const parts = p.display_name.split(', ');
-    return { name: p.name || parts[0], detail: parts.slice(1, 4).join(', '), lat: +p.lat, lon: +p.lon };
+// Herkes aynı 0,1 derecelik köşeyi başlangıç alır: karolar ve tahminî binalar tüm oyuncularda aynı yere düşer.
+export const snapOrigin = (lat, lon) => new Projection(Math.round(lat * 10) / 10, Math.round(lon * 10) / 10);
+
+const api = async (path, ms) => {
+  if (!BASE) throw new Error('sunucu yok');
+  const r = await fetch(BASE + path, { signal: AbortSignal.timeout(ms) });
+  if (!r.ok) throw new Error('sunucu ' + r.status);
+  return r.json();
+};
+
+async function geocode(q) {
+  const e = encodeURIComponent(q);
+  const l = await api('/api/ara?q=' + e, 15000).catch(async () => {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=tr&q=' + e, { signal: AbortSignal.timeout(12000) });
+    if (!r.ok) throw new Error('arama ' + r.status);
+    return r.json();
   });
+  return l.map(p => {
+    const parts = p.display_name.split(', ');
+    return { name: p.name || parts[0], detail: parts.slice(1).filter(s => !/^\d+$|Bölgesi|^Türkiye$/.test(s)).slice(-3).join(', '), lat: +p.lat, lon: +p.lon, type: p.type };
+  });
+}
+
+// "41.12, 37.28" ya da içinde @41.12,37.28 geçen uzun Google Haritalar bağlantısı.
+export function parseCoords(q) {
+  const m = q.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || q.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || q.match(/^\s*(-?\d+\.\d+)[\s,]+(-?\d+\.\d+)\s*$/);
+  return m && Math.abs(m[1]) < 75 && Math.abs(m[2]) <= 180 ? { lat: +m[1], lon: +m[2] } : null;
+}
+
+const GENERIC = /(^|\s)(sokağı|sokak|sok|sk|caddesi|cadde|cad|cd|mahallesi|mahalle|mah|mh|bulvarı|bulvar|ilçesi|no|\d+)\.?(?=\s|$)/g;
+export function searchSteps(q) {
+  const s = q.toLocaleLowerCase('tr').replace(/[,;/]+/g, ' ').replace(/\s+/g, ' ').trim(), core = s.replace(GENERIC, ' ').replace(/\s+/g, ' ').trim();
+  return { full: [...new Set([q.trim(), s, core])].filter(Boolean), words: [...new Set(core.split(' '))].filter(w => w.length > 2).slice(0, 4) };
+}
+
+// Ad haritada yoksa boş dönmek yerine yazılanın içindeki ilçe/şehri bulur: {exact:false}
+export async function searchPlace(q) {
+  const c = parseCoords(q);
+  if (c) return { exact: true, list: [{ name: 'Seçtiğin nokta', detail: `${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}`, ...c }] };
+  const { full, words } = searchSteps(q);
+  for (const s of full) { const l = await geocode(s); if (l.length) return { exact: true, list: l }; }
+  const list = [];
+  if (words.length > 1) for (const w of words) for (const p of (await geocode(w)).filter(p => /^(administrative|city|town|village|suburb|neighbourhood|quarter)$/.test(p.type)).slice(0, 2)) list.push(p);
+  return { exact: false, list };
 }
 
 export function tileBox(proj, i, j) {
@@ -32,30 +70,36 @@ export function buildQuery(box) {
   const b = `(${box.join(',')})`;
   return `[out:json][timeout:40];(way[highway]${b};way[building]${b};relation[building][type=multipolygon]${b};` +
     `way[leisure~"^(park|garden|pitch|playground)$"]${b};way[landuse~"^(grass|forest|cemetery|meadow|recreation_ground)$"]${b};` +
-    `way[natural~"^(water|wood|scrub)$"]${b};way[railway~"^(tram|rail|light_rail)$"]${b};` +
+    `way[amenity~"^(parking|school|university|college|hospital|marketplace|fuel|bus_station)$"]${b};way[landuse~"^(industrial|military|railway|construction|brownfield|farmland|orchard)$"]${b};` +
+    `way[natural~"^(water|wood|scrub|beach)$"]${b};way[historic]${b};way[railway~"^(tram|rail|light_rail)$"]${b};` +
     `node[natural=tree]${b};node[highway=crossing]${b};node[shop][name]${b};` +
     `node[amenity~"^(cafe|restaurant|fast_food|pharmacy|bank)$"][name]${b};);out geom;`;
 }
 
 const SERVERS = [
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.private.coffee/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
 ];
 let server = 0;
 
 export async function fetchOverpass(box) {
   const query = buildQuery(box);
-  const key = 'https://karo.local/v1/' + box.join('_');
+  const key = 'https://karo.local/v2/' + box.join('_');
   let cache = null;
   try { cache = await caches.open('mahalle-turu'); } catch { /* önbellek yok */ }
   const hit = await cache?.match(key).catch(() => null);
   if (hit) return hit.json();
+  try {
+    const json = await api('/api/karo?kutu=' + box.join(','), 80000);
+    cache?.put(key, new Response(JSON.stringify(json))).catch(() => {});
+    return json;
+  } catch { /* sunucu yok ya da yoğun: doğrudan dene */ }
   let err;
   for (let k = 0; k < SERVERS.length; k++) {
     try {
       const r = await fetch(SERVERS[server], {
-        method: 'POST', body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(45000),
+        method: 'POST', body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(25000),
       });
       if (!r.ok) throw new Error('harita ' + r.status);
       const json = await r.json();
@@ -139,7 +183,7 @@ export function inside(x, z, ring) {
 }
 
 export function parseOSM(json, proj, seen = new Set()) {
-  const out = { ids: [], roads: [], buildings: [], greens: [], waters: [], plazas: [], rails: [], trees: [], crossings: new Set(), pois: [] };
+  const out = { ids: [], roads: [], buildings: [], greens: [], waters: [], plazas: [], rails: [], clear: [], trees: [], crossings: new Set(), pois: [] };
   const P = g => proj.xz(g.lat, g.lon);
   const addBuilding = (id, t, outer, holes) => {
     if (t.building === 'no' || t.building === 'roof' || t.location === 'underground' || num(t.layer) < 0) return;
@@ -198,6 +242,7 @@ export function parseOSM(json, proj, seen = new Set()) {
         oneway: ['yes', '-1', '1'].includes(t.oneway) || t.junction === 'roundabout' || t.highway === 'motorway', lanes,
       });
     } else if (t.railway) { if (t.tunnel !== 'yes') out.rails.push(pts); }
+    else if (ring && ring.length > 2 && (t.amenity || t.historic || /^(industrial|military|railway|construction|brownfield|farmland|orchard)$/.test(t.landuse) || t.natural === 'beach')) out.clear.push(ring);
     else if (ring && ring.length > 2) (t.natural === 'water' ? out.waters : out.greens).push({ ring, kind: t.leisure || t.landuse || t.natural });
   }
   return out;

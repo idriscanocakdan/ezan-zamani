@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { carBody, wheel } from './models.js';
 import { closest } from './grid.js';
+import { inside } from './geo.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -26,7 +27,7 @@ export class Car {
     this.place(0, 0, 0);
   }
 
-  place(x, z, a) { Object.assign(this, { x, z, a, vx: 0, vz: 0, steer: 0, yaw: 0, spin: 0, pitch: 0, roll: 0, hit: 0, slip: 0, speed: 0 }); this.pose(0); }
+  place(x, z, a) { Object.assign(this, { x, z, a, vx: 0, vz: 0, steer: 0, yaw: 0, spin: 0, pitch: 0, roll: 0, hit: 0, slip: 0, speed: 0, safe: null }); this.pose(0); }
 
   // in: {gas, brake, left, right, hand, drift}
   step(dt, inp, world, others) {
@@ -59,6 +60,11 @@ export class Car {
     this.vx = fx * vf + rx * vr; this.vz = fz * vf + rz * vr;
     this.x += this.vx * dt; this.z += this.vz * dt;
     this.collide(world, others);
+    // Köşe sıkışmasında duvardan geçtiyse son sağlam noktaya döner.
+    for (const b of world.shapes.near(this.x, this.z, 1)) if (!b.pass && inside(this.x, this.z, b.outer)) {
+      if (this.safe) { [this.x, this.z] = this.safe; this.vx = this.vz = 0; } return;
+    }
+    this.safe = [this.x, this.z];
   }
 
   collide(world, others) {

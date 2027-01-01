@@ -1,0 +1,119 @@
+// Oyunu sunar, oyuncuları buluşturur, harita isteklerini önbellekler. Çalıştırma: npm start
+import http from 'node:http';
+import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import path from 'node:path';
+import { WebSocketServer } from 'ws';
+import { buildQuery } from './js/geo.js';
+
+const ROOT = import.meta.dirname, CACHE = process.env.ONBELLEK || path.join(ROOT, '.cache');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const UA = 'mahalle-turu/1.0', OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+const MAX_PLAYERS = +process.env.OYUNCU || 300, MAX_PER_IP = 20, SEE = 700, GAP = 12;
+
+// ---------- harita aracısı
+const flying = new Map();
+function cached(kind, key, days, get) {
+  const file = path.join(CACHE, kind + '-' + createHash('sha1').update(key).digest('hex') + '.json');
+  if (flying.has(file)) return flying.get(file);
+  const job = (async () => {
+    const s = await stat(file).catch(() => null);
+    if (s && Date.now() - s.mtimeMs < days * 864e5) return readFile(file, 'utf8');
+    try { const v = await get(); await mkdir(CACHE, { recursive: true }); await writeFile(file, v); return v; }
+    catch (e) { if (s) return readFile(file, 'utf8'); throw e; } // eski kopya hiç yoktan iyidir
+  })().finally(() => flying.delete(file));
+  flying.set(file, job); return job;
+}
+async function tile(box) {
+  const ask = async url => {
+    const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: buildQuery(box) }), headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(25000) });
+    if (!r.ok) throw new Error('overpass ' + r.status);
+    const t = await r.text(), j = JSON.parse(t); if (j.remark) throw new Error(j.remark); return t;
+  };
+  let err; for (const u of OVERPASS) try { return await ask(u); } catch (e) { err = e; }
+  throw err;
+}
+let gate = Promise.resolve(); // Nominatim kuralı: saniyede en çok 1 istek
+function nominatim(q) {
+  const run = gate.then(async () => {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=tr&q=' + encodeURIComponent(q), { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(12000) });
+    if (!r.ok) throw new Error('nominatim ' + r.status); return r.text();
+  });
+  gate = run.catch(() => {}).then(() => new Promise(s => setTimeout(s, 1100))); return run;
+}
+
+const hits = new Map(); setInterval(() => hits.clear(), 60000).unref();
+const ipOf = q => (process.env.PROXY_ARKASINDA && q.headers['x-forwarded-for']?.split(',').pop().trim()) || q.socket.remoteAddress;
+
+export const server = http.createServer(async (q, r) => {
+  const send = (c, b, h = {}) => { r.writeHead(c, { 'X-Content-Type-Options': 'nosniff', ...h }); r.end(b); };
+  try {
+    const u = new URL(q.url, 'http://x');
+    if (q.method !== 'GET') return send(405, '');
+    if (u.pathname.startsWith('/api/')) {
+      const h = { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json; charset=utf-8' }, ip = ipOf(q);
+      hits.set(ip, (hits.get(ip) || 0) + 1); if (hits.get(ip) > 120) return send(429, '[]', h);
+      try {
+        if (u.pathname === '/api/ara') {
+          const s = (u.searchParams.get('q') || '').trim().toLocaleLowerCase('tr').slice(0, 120); if (!s) return send(400, '[]', h);
+          return send(200, await cached('ara', s, 30, () => nominatim(s)), h);
+        }
+        if (u.pathname === '/api/karo') {
+          const b = (u.searchParams.get('kutu') || '').split(',').map(Number);
+          if (b.length !== 4 || !b.every(isFinite) || b[0] >= b[2] || b[1] >= b[3] || b[2] - b[0] > .007 || b[3] - b[1] > .03 || Math.abs(b[0]) > 75) return send(400, '{}', h);
+          const box = b.map(v => v.toFixed(6));
+          return send(200, await cached('karo', 'v2' + box, 30, () => tile(box)), h);
+        }
+      } catch (e) { console.warn(u.pathname, e.message); return send(502, '{}', h); }
+      return send(404, '{}', h);
+    }
+    const p = u.pathname === '/' ? '/index.html' : path.posix.normalize(decodeURIComponent(u.pathname));
+    if (!/^\/(index\.html|gizlilik\.html|style\.css|(js|vendor)\/[\w.-]+\.js)$/.test(p)) return send(404, 'Bulunamadı');
+    send(200, await readFile(path.join(ROOT, p)), { 'Content-Type': TYPES[path.extname(p)], 'Cache-Control': 'no-cache' });
+  } catch { send(404, 'Bulunamadı'); }
+});
+
+// ---------- oyuncular
+// Serbest metin takma ad yok: adlar buradan dağıtılır, böylece küfür ve kişisel bilgi sorunu doğmaz.
+const A = ['Hızlı', 'Sakin', 'Neşeli', 'Uykusuz', 'Kibar', 'Usta', 'Şanslı', 'Meraklı', 'Acemi', 'Keyifli'], B = ['Serçe', 'Martı', 'Kedi', 'Şoför', 'Kaptan', 'Leylek', 'Tilki', 'Yolcu', 'Kirpi', 'Balıkçı'];
+const pick = l => l[Math.floor(Math.random() * l.length)];
+const players = new Map(); let ids = 0;
+const meters = (a, b) => Math.hypot((a[0] - b[0]) * 110574, (a[1] - b[1]) * 111320 * Math.cos(a[0] * Math.PI / 180));
+const okPos = k => Array.isArray(k) && k.length <= 5 && k.length >= 3 && k.every(Number.isFinite) && Math.abs(k[0]) < 85 && Math.abs(k[1]) <= 180 && Math.abs(k[2]) < 1e5;
+
+const wss = new WebSocketServer({ server, path: '/canli', maxPayload: 4096 });
+wss.on('connection', (ws, q) => {
+  const ip = ipOf(q);
+  if (players.size >= MAX_PLAYERS || [...players.values()].filter(p => p.ip === ip).length >= MAX_PER_IP) return ws.close(1013);
+  const me = { id: ++ids, ws, ip, ad: `${pick(A)} ${pick(B)} ${10 + Math.floor(Math.random() * 90)}`, renk: '#f4f4f1', k: null, known: new Set(), n: 0, alive: true };
+  players.set(me.id, me);
+  ws.on('pong', () => { me.alive = true; }); ws.on('error', () => {}); ws.on('close', () => players.delete(me.id));
+  ws.on('message', d => {
+    if (++me.n > 60) return ws.close(1008); // saniyede 60 ileti
+    let m; try { m = JSON.parse(d); } catch { return; }
+    if (m?.t === 'gir' && Array.isArray(m.yer)) {
+      const l = m.yer.slice(0, 40).filter(okPos); if (!l.length) return;
+      if (/^#[0-9a-f]{6}$/.test(m.renk)) me.renk = m.renk;
+      const others = [...players.values()].filter(p => p !== me && p.k);
+      const far = s => Math.min(Infinity, ...others.map(p => meters(s, p.k)));
+      let i = l.findIndex(s => far(s) >= GAP);
+      if (i < 0) i = l.reduce((b, s, j) => far(s) > far(l[b]) ? j : b, 0);
+      me.k = [...l[i].slice(0, 3), 0, 0]; me.known.clear(); for (const p of others) p.known.delete(me.id);
+      ws.send(JSON.stringify({ t: 'yer', i, ad: me.ad }));
+    } else if (m?.t === 'k' && me.k && okPos(m.k) && m.k.length === 5) me.k = m.k;
+    else if (m?.t === 'cik') me.k = null;
+  });
+});
+setInterval(() => {
+  const on = [...players.values()].filter(p => p.k);
+  for (const p of on) {
+    if (p.ws.readyState !== 1 || p.ws.bufferedAmount > 65536) continue;
+    const near = on.map(o => [o, o === p ? Infinity : meters(p.k, o.k)]).filter(e => e[1] < SEE).sort((a, b) => a[1] - b[1]).slice(0, 40).map(e => e[0]), now = new Set(near.map(o => o.id));
+    for (const o of near) if (!p.known.has(o.id)) p.ws.send(JSON.stringify({ t: 'kim', id: o.id, ad: o.ad, renk: o.renk }));
+    p.known = now; p.ws.send(JSON.stringify({ t: 'd', l: near.map(o => [o.id, ...o.k]) }));
+  }
+}, 100).unref();
+setInterval(() => { for (const p of players.values()) p.n = 0; }, 1000).unref();
+setInterval(() => { for (const p of players.values()) { if (!p.alive) { p.ws.terminate(); continue; } p.alive = false; p.ws.ping(); } }, 20000).unref();
+
+if (process.argv[1] === import.meta.filename) { const port = +process.env.PORT || 8080; server.listen(port, () => console.log('Mahalle Turu: http://localhost:' + port)); }
