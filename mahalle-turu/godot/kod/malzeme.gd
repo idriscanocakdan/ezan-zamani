@@ -70,9 +70,10 @@ static func hazirla() -> void:
 		ay.ucgen(Vector3(0, 0.03, 0), Vector3(cos(TAU * a / 14) * 0.46, 0.03, sin(TAU * a / 14) * 0.46), Vector3(cos(TAU * (a + 1) / 14) * 0.46, 0.03, sin(TAU * (a + 1) / 14) * 0.46), Vector3.UP)
 		for k in range(ay.v.size() - 3, ay.v.size()): ay.c[k] = Color(0, 0, 0, 0.55 if Vector2(ay.v[k].x, ay.v[k].z).length() < 0.1 else 0.0)
 	m.ayak = ArrayMesh.new(); ay.ekle(m.ayak, m.golge)
-	m.govde = []; m.parca = []
+	m.govde = []; m.parca = []; m.ozel_teker = {}
 	for t in ArabaModel.ARAC.size():
 		var a := ArabaModel.yap(t); m.govde.append(a[0]); m.parca.append(a[1])
+		if ArabaModel.ARAC[t].has("model"): var tk: ArrayMesh = load("res://model/arac/%s_teker.res" % ArabaModel.ARAC[t].model); tk.surface_set_material(0, m.aksam); m.ozel_teker[t] = tk
 	m.teker = ArabaModel.teker(); m.park_teker = ArabaModel.teker(true); m.park = []
 	for t: int in [0, 1, 2, 3]: m.park.append(ArabaModel.yap(t, true))
 	m.tabela_ad = JSON.parse_string(FileAccess.get_file_as_string("res://gorsel/tabela.json"))

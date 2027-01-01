@@ -7,7 +7,7 @@ const ARAC := [
 	{"ad": "Hatchback", "onz": 2.06, "arz": -1.92, "kap": [0.78, 0.98], "cam": [1.10, 0.30], "arka": [-1.42, -1.83], "tav": 1.47, "bag": [1.00, 0.97], "bel": [0.92, 0.99], "en": 0.87},
 	{"ad": "Arazi aracı", "onz": 2.14, "arz": -2.16, "kap": [0.90, 1.04], "cam": [0.98, 0.34], "arka": [-1.76, -2.06], "tav": 1.60, "bag": [1.03, 1.00], "bel": [0.99, 1.03], "en": 0.91, "kalk": 0.13, "teker": 1.2},
 	{"ad": "Minibüs", "onz": 2.20, "arz": -2.34, "kap": [0.92, 1.10], "cam": [1.72, 1.06], "arka": [-2.16, -2.30], "tav": 1.96, "bag": [1.08, 1.06], "bel": [1.04, 1.06], "en": 0.92, "kalk": 0.06, "teker": 1.05},
-	{"ad": "Spor", "onz": 2.20, "arz": -2.12, "kap": [0.64, 0.86], "cam": [0.82, -0.02], "arka": [-0.62, -1.70], "tav": 1.24, "bag": [0.95, 0.96], "bel": [0.83, 0.90], "en": 0.92, "kalk": -0.03, "gen": 1.05, "teker": 1.08}]
+	{"ad": "Spor", "onz": 2.20, "arz": -2.12, "kap": [0.64, 0.86], "cam": [0.82, -0.02], "arka": [-0.62, -1.70], "tav": 1.24, "bag": [0.95, 0.96], "bel": [0.83, 0.90], "en": 0.92, "gen": 1.19, "model": "spor", "on": Vector3(0.60, 0.612, 1.985), "fren": Vector3(0.44, 0.897, -1.60)}]
 const TZ := [1.3, -1.28]
 const SIYAH := Color("#111315")
 const YARI := 15 # yarım kesitteki nokta sayısı
@@ -50,8 +50,12 @@ static func _yama(y: Yigin, t: Dictionary, on: bool, x0: float, x1: float, y0: f
 		if i == 0: y.dort(q[0], q[3], q[3] + g, q[0] + g, Vector3(signf(x0 - x1), 0, 0), col)
 		if i == n - 1: y.dort(q[1], q[2], q[2] + g, q[1] + g, Vector3(signf(x1 - x0), 0, 0), col)
 
+static func teker_tak(m: MeshInstance3D, i: int, w: Vector3) -> void: # aracın kendi jantı, yerine ve boyuna göre
+	var t: Dictionary = ARAC[i]; var hz: bool = t.has("model"); var o: float = 1.0 if hz else t.get("teker", 1.0)
+	m.mesh = Malzeme.m.ozel_teker[i] if hz else Malzeme.m.teker; m.scale = Vector3(-o if hz and w.x < 0.0 else o, o, o); m.position = Vector3(w.x * t.get("gen", 1.0), 0.356 if hz else 0.31 * o, w.z)
 static func yer(i: int) -> Dictionary: # farların ve stopların yandığı noktalar
 	var t: Dictionary = ARAC[i]; var k: float = t.get("kalk", 0.0)
+	if t.has("on"): return {"on": t.on, "fren": t.fren, "cati": t.tav}
 	return {"on": Vector3(0.60 * t.en / 0.88, t.kap[0] - 0.075 + k, _yay(t, t.onz, 0.60) + 0.03), "fren": Vector3(0.62 * t.en / 0.88, t.bag[1] - 0.17 + k, _yay(t, t.arz, 0.62) - 0.035), "cati": t.tav + k}
 
 # Yakın yönlü komşu yüzeylerin normallerini yumuşatır, keskin kenar kalır.
@@ -76,9 +80,47 @@ static func lodlu(g: ArrayMesh) -> ArrayMesh: # uzaktaki arabalar kendiliğinden
 		var st = SurfaceTool.new(); st.create_from(g, i); st.index(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {}, g.surface_get_material(i))
 	im.generate_lods(60.0, 0.0, []); return im.get_mesh()
 
+static func _topak(y: Yigin, o: Vector3, e: Vector3, don: float, col: Color, yuv := 2.6, n := 10, m := 6) -> void: # köşesi yuvarlak kabuk (süper elips)
+	var B = Basis(Vector3.UP, don); var f = func(a: float, b: float) -> Vector3:
+		var ca = cos(a); var sa = sin(a); var cb = cos(b); var sb = sin(b); var q = func(v: float) -> float: return signf(v) * pow(absf(v), 2.0 / yuv)
+		return Vector3(q.call(cb) * q.call(ca) * e.x, q.call(sb) * e.y, q.call(cb) * q.call(sa) * e.z)
+	for i in n:
+		for j in m:
+			var a0 = TAU * i / n; var a1 = TAU * (i + 1) / n; var b0 = PI * (float(j) / m - 0.5); var b1 = PI * (float(j + 1) / m - 0.5)
+			var q = [f.call(a0, b0), f.call(a1, b0), f.call(a1, b1), f.call(a0, b1)]; var nr = ((q[0] + q[1] + q[2] + q[3]) / 4.0 / (e * e)).normalized() as Vector3
+			y.dort(o + B * q[0], o + B * q[1], o + B * q[2], o + B * q[3], B * nr, col)
+static func _serit(y: Yigin, t: Dictionary, on: bool, x0: float, x1: float, alt: Callable, ust: Callable, pay: float, col: Color, n := 8) -> void: # yüzeye oturan, alt ve üst kenarı eğri parça
+	var s = 1.0 if on else -1.0; var z: float = t.onz if on else t.arz
+	for i in n:
+		var u0 = float(i) / n; var u1 = float(i + 1) / n; var a = lerpf(x0, x1, u0); var b = lerpf(x0, x1, u1); var za = _yay(t, z, a) + s * pay; var zb = _yay(t, z, b) + s * pay
+		var q = [Vector3(a, alt.call(u0), za), Vector3(b, alt.call(u1), zb), Vector3(b, ust.call(u1), zb), Vector3(a, ust.call(u0), za)]
+		var nr = (q[1] - q[0]).cross(q[3] - q[0]).normalized() as Vector3; if nr.z * s < 0.0: nr = -nr
+		y.dort(q[0], q[1], q[2], q[3], nr, col); var g = Vector3(0, 0, -s * (pay + 0.02))
+		y.dort(q[3], q[2], q[2] + g, q[3] + g, Vector3.UP, col); y.dort(q[0], q[1], q[1] + g, q[0] + g, Vector3.DOWN, col)
+		if i == n - 1: y.dort(q[1], q[2], q[2] + g, q[1] + g, Vector3(signf(x1 - x0), 0, 0), col)
+static func _mercek(y: Yigin, o: Vector3, r: float, col: Color, ic: Color) -> void:
+	for i in 12:
+		var a = TAU * i / 12.0; var b = TAU * (i + 1) / 12.0; var A = Vector3(cos(a), sin(a), 0); var B = Vector3(cos(b), sin(b), 0)
+		y.dort(o + A * r, o + B * r, o + B * r * 0.72 - Vector3(0, 0, 0.008), o + A * r * 0.72 - Vector3(0, 0, 0.008), Vector3(0, 0, 1), col); y.ucgen(o + Vector3(0, 0, 0.004), o + A * r * 0.72, o + B * r * 0.72, Vector3(0, 0, 1), ic)
+
+static func temas() -> Yigin:
+	var gl = Yigin.new() # araba altındaki temas gölgesi
+	var ic = [Vector3(-0.74, 0.05, -1.95), Vector3(0.74, 0.05, -1.95), Vector3(0.74, 0.05, 1.95), Vector3(-0.74, 0.05, 1.95)]
+	var ds = [Vector3(-1.22, 0.05, -2.5), Vector3(1.22, 0.05, -2.5), Vector3(1.22, 0.05, 2.5), Vector3(-1.22, 0.05, 2.5)]
+	gl.dort(ic[0], ic[1], ic[2], ic[3], Vector3.UP, Color(0, 0, 0, 0.8))
+	for a in 4:
+		var n0 = gl.v.size(); gl.dort(ic[a], ic[(a + 1) % 4], ds[(a + 1) % 4], ds[a], Vector3.UP)
+		for q in range(n0, gl.v.size()): gl.c[q] = Color(0, 0, 0, 0.8 if absf(gl.v[q].x) < 1.0 else 0.0)
+	return gl
+
 # sade: park etmiş arabalar için üçte bir üçgen
 static func yap(tur := 0, sade := false) -> Array:
-	var t: Dictionary = ARAC[tur]; var b = Yigin.new(); var p = Yigin.new(); var cm = Yigin.new(); var ak = Color.WHITE
+	var t: Dictionary = ARAC[tur]
+	if t.has("model"): # hazır model (tools/spor.gd çevirir)
+		var h1: ArrayMesh = load("res://model/arac/%s_govde.res" % t.model); var h2: ArrayMesh = load("res://model/arac/%s_parca.res" % t.model); h1.surface_set_material(0, Malzeme.m.boya)
+		for i in 3: h2.surface_set_material(i, [Malzeme.m.aksam, Malzeme.m.cam, Malzeme.m.golge][i])
+		return [h1, h2]
+	var b = Yigin.new(); var p = Yigin.new(); var cm = Yigin.new(); var ak = Color.WHITE
 	var r = 0.372 * (1.0 + (t.get("teker", 1.0) - 1.0) * 0.9); var ty: float = 0.31 * t.get("teker", 1.0) - t.get("kalk", 0.0)
 	var c0: float = t.cam[0]; var c1: float = t.cam[1]; var a0: float = t.arka[0]; var a1: float = t.arka[1]
 	# cam boşlukları: kapı direkleri arasında
@@ -142,27 +184,34 @@ static func yap(tur := 0, sade := false) -> Array:
 				if absf(q[0].y - q[3].y) > 0.001: b.dort(q[0], q[1], q[2], q[3], nr, ak)
 	# --- burun: ızgara, farlar, tampon ağzı
 	var yf: float = t.kap[0]; var of: float = t.en / 0.88; var krom = Color("#b9bec2")
-	_yama(p, t, true, -0.34 * of, 0.34 * of, yf - 0.135, yf - 0.035, 0.012, SIYAH, 0.0, 3 if sade else 6)
-	_yama(p, t, true, -0.60 * of, 0.60 * of, 0.31, 0.44, 0.012, SIYAH, 0.0, 3 if sade else 6)
-	if not sade:
-		for i in 4: _yama(p, t, true, -0.33 * of, 0.33 * of, yf - 0.125 + i * 0.024, yf - 0.119 + i * 0.024, 0.02, Color("#55595d"))
-		_yama(p, t, true, -0.58 * of, 0.58 * of, 0.365, 0.375, 0.02, Color("#34373a"))
+	var nk = 3 if sade else 8
+	var iz = 0.055 if tur in [2, 3] else 0.03 # ızgara arazi aracında ve minibüste daha yüksek
 	for s: float in [-1.0, 1.0]:
-		_yama(p, t, true, s * 0.37 * of, s * 0.78 * of, yf - 0.145, yf - 0.03, 0.014, Color("#1c2126"), 0.05, 2 if sade else 5)
-		_yama(p, t, true, s * 0.40 * of, s * 0.75 * of, yf - 0.125, yf - 0.05, 0.02, Color("#dfe6ea"), 0.05, 2 if sade else 4)
-		# stoplar yana kıvrılır
-		var yb: float = t.bag[1]
-		_yama(p, t, false, s * 0.42 * of, s * 0.80 * of, yb - 0.24, yb - 0.10, 0.018, Color("#7d0a10"), 0.0, 2 if sade else 5)
+		_serit(p, t, true, 0.0, s * 0.42 * of, func(u: float) -> float: return yf - 0.125 - iz + 0.02 * u, func(u: float) -> float: return yf - 0.052 - 0.012 * u, 0.008, SIYAH, nk)
+		_serit(p, t, true, 0.0, s * 0.66 * of, func(u: float) -> float: return 0.325 + 0.03 * u * u, func(u: float) -> float: return 0.425 - 0.05 * u * u, 0.008, SIYAH, nk) # tampon ağzı
 		if not sade:
-			_yama(p, t, false, s * 0.44 * of, s * 0.79 * of, yb - 0.185, yb - 0.165, 0.026, Color("#d8323a"))
-			_yama(p, t, false, s * 0.43 * of, s * 0.53 * of, yb - 0.235, yb - 0.205, 0.024, Color("#dcdcd8"), 0.0, 2)
-			p.kutu(Vector3(s * 0.66 * of, 0.375, _yay(t, t.onz, 0.66 * of) + 0.005), Vector3.RIGHT, Vector3.BACK, Vector3(0.13, 0.055, 0.03), Color("#cfd6da"), true)
+			for k in 3: _serit(p, t, true, 0.0, s * 0.40 * of, func(u: float) -> float: return yf - 0.112 - iz * 0.7 + k * (0.022 + iz * 0.2) + 0.006 * u, func(u: float) -> float: return yf - 0.106 - iz * 0.7 + k * (0.022 + iz * 0.2) + 0.006 * u, 0.014, Color("#4b4f53"), nk)
+			_serit(p, t, true, s * 0.60 * of, s * 0.80 * of, func(u: float) -> float: return 0.345 + 0.03 * u, func(u: float) -> float: return 0.47 - 0.02 * u, 0.006, Color("#141618"), 4) # yan hava girişi
+			_serit(b, t, true, 0.0, s * 0.72 * of, func(_u: float) -> float: return 0.285, func(u: float) -> float: return 0.318 + 0.02 * u * u, 0.020, ak, nk) # alt dudak
+		# far: koyu yuva, yukarı kalkan dış uç, gündüz çizgisi ve mercekler
+		_serit(p, t, true, s * 0.40 * of, s * 0.845 * of, func(u: float) -> float: return yf - 0.135 + 0.055 * u, func(u: float) -> float: return yf - 0.045 + 0.028 * u - 0.02 * u * u, 0.010, Color("#15191d"), nk)
+		_serit(p, t, true, s * 0.42 * of, s * 0.84 * of, func(u: float) -> float: return yf - 0.066 + 0.032 * u - 0.018 * u * u, func(u: float) -> float: return yf - 0.050 + 0.028 * u - 0.02 * u * u, 0.016, Color("#f4f7fa"), nk)
+		if sade: _serit(p, t, true, s * 0.46 * of, s * 0.72 * of, func(u: float) -> float: return yf - 0.118 + 0.03 * u, func(u: float) -> float: return yf - 0.078 + 0.02 * u, 0.014, Color("#b9c4cc"), 2)
+		else:
+			for k in 2: var mx: float = s * (0.50 + 0.14 * k) * of; _mercek(p, Vector3(mx, yf - 0.093 + 0.014 * k, _yay(t, t.onz, mx) + 0.016), 0.031, Color("#aeb8c0"), Color("#eef4f8"))
+		# stop: dışa doğru genişler, içi koyu kırmızı, çevresi yanan çizgi
+		var yb: float = t.bag[1]
+		_serit(p, t, false, s * 0.36 * of, s * 0.845 * of, func(u: float) -> float: return yb - 0.155 - 0.075 * u, func(u: float) -> float: return yb - 0.105 + 0.015 * u, 0.010, Color("#5c080d"), nk)
+		_serit(p, t, false, s * 0.38 * of, s * 0.84 * of, func(u: float) -> float: return yb - 0.124 + 0.012 * u, func(u: float) -> float: return yb - 0.111 + 0.014 * u, 0.016, Color("#d3252d"), nk)
+		if not sade:
+			_serit(p, t, false, s * 0.58 * of, s * 0.84 * of, func(u: float) -> float: return yb - 0.205 - 0.014 * u, func(u: float) -> float: return yb - 0.192 - 0.014 * u, 0.016, Color("#d3252d"), 5)
+			_serit(p, t, false, s * 0.46 * of, s * 0.57 * of, func(u: float) -> float: return yb - 0.165 - 0.012 * u, func(u: float) -> float: return yb - 0.137 - 0.0 * u, 0.015, Color("#c9ccca"), 2)
 		# ayna
 		var bz = c0 - 0.16; var by = _bel(t, bz); var bx: float = _en(t, bz)
-		b.kutu(Vector3(s * (bx + 0.085), by + 0.085, bz - 0.02), Vector3(1, 0, 0), Vector3(-s * 0.22, 0, 0.97).normalized(), Vector3(0.19, 0.125, 0.085), ak, true)
+		_topak(b, Vector3(s * (bx + 0.10), by + 0.085, bz - 0.01), Vector3(0.105, 0.066, 0.058), s * 0.2, ak, 2.7, 8 if sade else 14, 4 if sade else 8)
 		if sade: continue
 		p.kutu(Vector3(s * (bx + 0.0), by + 0.025, bz), Vector3.RIGHT, Vector3.BACK, Vector3(0.12, 0.035, 0.06), SIYAH, true)
-		p.kutu(Vector3(s * (bx + 0.085), by + 0.085, bz - 0.068), Vector3(1, 0, 0), Vector3(-s * 0.22, 0, 0.97).normalized(), Vector3(0.165, 0.10, 0.012), Color("#9fb4c2"))
+		_topak(p, Vector3(s * (bx + 0.10), by + 0.085, bz - 0.054), Vector3(0.088, 0.052, 0.016), s * 0.2, Color("#8fa3b0"), 3.0, 12, 4)
 		# kapı aralıkları ve kolları gövdeyi izler
 		var kap = [on_c + 0.02, dir, ar_d + 0.22] if tur != 4 else [on_c - 0.02, dir - 0.22]
 		for kz: float in kap:
@@ -180,7 +229,7 @@ static func yap(tur := 0, sade := false) -> Array:
 			if zs[i] > on_c + 0.01 or zs[i + 1] < ar_d - 0.01: continue
 			var q = [K[i][8], K[i + 1][8], K[i + 1][9], K[i][9]]
 			for a in 4: q[a] = Vector3(q[a].x * s + s * 0.003, q[a].y + 0.003, q[a].z)
-			p.dort(q[0], q[1], q[2], q[3], Vector3(s, 0.6, 0).normalized(), krom if tur != 2 else SIYAH)
+			p.dort(q[0], q[1], q[2], q[3], Vector3(s, 0.6, 0).normalized(), Color("#24272a") if tur != 1 else krom)
 	# çamurluk ağzının iç yüzü
 	for s: float in [-1.0, 1.0]:
 		for w: float in TZ:
@@ -195,7 +244,7 @@ static func yap(tur := 0, sade := false) -> Array:
 					var q2 = (q0 - Vector3(0, ty, w)) * 1.13 + Vector3(0, ty, w); var q3 = (q1 - Vector3(0, ty, w)) * 1.13 + Vector3(0, ty, w); var xx = Vector3(x1 * 1.03, 0, 0)
 					p.dort(q0 + xx, q1 + xx, q3 + xx, q2 + xx, Vector3(s, 0, 0), Color("#1b1d1f")); p.dort(q2 + xx, q3 + xx, q3 + Vector3(x1 * 0.95, 0, 0), q2 + Vector3(x1 * 0.95, 0, 0), -nn, Color("#1b1d1f"))
 	# kuyruk: tampon altı, plaka, egzoz, silecek
-	_yama(p, t, false, -0.68 * of, 0.68 * of, 0.345, 0.45, 0.012, Color("#1b1d1f"), 0.0, 3 if sade else 6)
+	for s: float in [-1.0, 1.0]: _serit(p, t, false, 0.0, s * 0.74 * of, func(u: float) -> float: return 0.335 + 0.02 * u * u, func(u: float) -> float: return 0.43 - 0.035 * u * u, 0.010, Color("#1b1d1f"), nk)
 	for on: bool in [true, false]:
 		var py: float = 0.47 if on else (t.bag[1] as float) - 0.30
 		_yama(p, t, on, -0.26, 0.26, py, py + 0.11, 0.022, Color("#f1f1ec"), 0.0, 1)
@@ -211,21 +260,14 @@ static func yap(tur := 0, sade := false) -> Array:
 			Malzeme._silindir(p, e0, e1, 0.008, 0.006, SIYAH, 4)
 		if tur in [2, 3]:
 			for s: float in [-0.56, 0.56]: Malzeme._silindir(p, Vector3(s, t.tav + 0.03, c1 - 0.15), Vector3(s, t.tav + 0.03, a0 + 0.2), 0.018, 0.018, Color("#3a3d40"), 6)
-		else: p.kutu(Vector3(0, t.tav + 0.035, a0 + 0.12), Vector3.RIGHT, Vector3.BACK, Vector3(0.05, 0.05, 0.16), SIYAH)
+		else: _topak(b, Vector3(0, t.tav + 0.02, a0 + 0.14), Vector3(0.022, 0.05, 0.085), 0.0, ak, 2.0, 10, 6)
 	p.dort(Vector3(-0.7, 0.24, -1.9), Vector3(0.7, 0.24, -1.9), Vector3(0.7, 0.24, 1.9), Vector3(-0.7, 0.24, 1.9), Vector3.DOWN, Color("#0a0b0c"))
 	for Y: Yigin in [b, p, cm]:
 		for i in Y.v.size(): Y.v[i].y += t.get("kalk", 0.0)
 	yumusat(b, 0.80); yumusat(cm, 0.8)
 	var g1 = ArrayMesh.new(); b.ekle(g1, Malzeme.m.boya)
 	var g2 = ArrayMesh.new(); p.ekle(g2, Malzeme.m.aksam); cm.ekle(g2, Malzeme.m.cam)
-	var gl = Yigin.new() # araba altındaki temas gölgesi
-	var ic = [Vector3(-0.74, 0.05, -1.95), Vector3(0.74, 0.05, -1.95), Vector3(0.74, 0.05, 1.95), Vector3(-0.74, 0.05, 1.95)]
-	var ds = [Vector3(-1.22, 0.05, -2.5), Vector3(1.22, 0.05, -2.5), Vector3(1.22, 0.05, 2.5), Vector3(-1.22, 0.05, 2.5)]
-	gl.dort(ic[0], ic[1], ic[2], ic[3], Vector3.UP, Color(0, 0, 0, 0.8))
-	for a in 4:
-		var n0 = gl.v.size(); gl.dort(ic[a], ic[(a + 1) % 4], ds[(a + 1) % 4], ds[a], Vector3.UP)
-		for q in range(n0, gl.v.size()): gl.c[q] = Color(0, 0, 0, 0.8 if absf(gl.v[q].x) < 1.0 else 0.0)
-	gl.ekle(g2, Malzeme.m.golge)
+	temas().ekle(g2, Malzeme.m.golge)
 	return [lodlu(g1), lodlu(g2)]
 
 static func teker(sade := false) -> ArrayMesh: # yanağı yuvarlak lastik, beş çift kollu jant, disk

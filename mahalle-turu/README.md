@@ -53,7 +53,7 @@ Yokuşlar yaklaşık 30 m aralıklı açık yükseklik verisinden gelir ve yumu�
 
 Tabelalarda işletme adı ve logo bilerek kullanılmaz; yalnızca tür yazar (Market, Eczane, Hastane). Sahibi istemezse dükkân `godot/kod/unye.gd` içindeki `CIKAR` listesine eklenir; tabelası ve görevleri kalkar.
 
-İnsan modelleri ve hareketleri: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT lisansı (`tools/karakter.gd`, `karakter_doku.py`, `nine.py` çevirir). Hikâye: `HIKAYE.md` ve `godot/kod/hikaye_veri.gd`. Sokak eşyası, kapı ve kepenk modelleri: [Poly Haven](https://polyhaven.com), CC0 (`godot/model/esya`, `godot/gorsel/esya_*`, `detay.jpg`; telefona göre sadeleştirildi).
+İnsan modelleri ve hareketleri: [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), MIT lisansı (`tools/karakter.gd`, `karakter_doku.py`, `nine.py` çevirir). Spor araç: [Khronos Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), Eric Chadwick / Darmstadt Graphics Group GmbH, CC BY 4.0, aslı Unity Fan (CC0); logoları atıldı, sadeleştirildi (`tools/spor.gd`). Hikâye: `HIKAYE.md` ve `godot/kod/hikaye_veri.gd`. Sokak eşyası, kapı ve kepenk modelleri: [Poly Haven](https://polyhaven.com), CC0 (`godot/model/esya`, `godot/gorsel/esya_*`, `detay.jpg`; telefona göre sadeleştirildi).
 
 Harita verisi © OpenStreetMap katkıda bulunanlar, Overture Maps Foundation (ODbL). Ağaçlar: Meta ve World Resources Institute (CC BY 4.0). Arazi örtüsü: ESA WorldCover (CC BY 4.0). Yükseklik: AWS Terrain Tiles / Mapzen (SRTM, EU-DEM, ETOPO1; kaynak listesi: https://github.com/tilezen/joerd/blob/master/docs/attribution.md). `vendor/` içindeki three.js MIT lisanslıdır.
 

@@ -209,7 +209,7 @@ func _yarista(dt: float, p: Vector2, a: Dictionary) -> bool: # takipte hep false
 			var m := MeshInstance3D.new(); m.mesh = g; _rakip.add_child(m)
 			if g == Malzeme.m.govde[a.tur]: var bo: StandardMaterial3D = Malzeme.m.boya.duplicate(); bo.albedo_color = Color(a.renk); m.material_override = bo
 		for x: float in [-0.78, 0.78]:
-			for z: float in ArabaModel.TZ: var t := MeshInstance3D.new(); t.mesh = Malzeme.m.park_teker; t.position = Vector3(x, 0.31, z); _rakip.add_child(t)
+			for z: float in ArabaModel.TZ: var t := MeshInstance3D.new(); ArabaModel.teker_tak(t, a.tur, Vector3(x * 0.96, 0.31, z)); _rakip.add_child(t)
 		_rakip.position = Vector3(_ry[0].x, d.y(_ry[0]), _ry[0].y)
 		if tk: soyle.emit("Çok yaklaşma, gözden de kaçırma.")
 		else: _buyuk("BAŞLA!", "Rakibin: " + String(a.kim), 2.5)

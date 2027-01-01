@@ -606,15 +606,16 @@ func _resimler() -> void:
 		for _n in 40: if kalabalik.l.size() < 14: kalabalik._dogur(yaya.p, _n < 30)
 		print("yak kalabalık ", kalabalik.l.size(), " yol ", dunya.yakin("yollar_i", yaya.p, 75.0).size())
 		for o: Dictionary in kalabalik.l: o.n._hiz = o.v; o.n.canlan(randf(), o.v)
+	if arg.has("model"): araba.giydir(arg.model.to_int(), Color(arg.get("renk", "#b01217"))) # deneme
 	if arg.has("kumanda"): # deneme: sağa basınca ne oluyor?
 		var ek := func() -> float: return kam.unproject_position(Vector3(ben().x, kam.position.y - 0.5, ben().y)).x - get_viewport().get_visible_rect().size.x / 2.0
 		for y: Array in [["düz sağ", Vector2(1, 0)], ["ileri sağ", Vector2(0.7, -0.7)], ["sol", Vector2(-1, 0)]]:
 			kam_a = 0.3; _bak_t = 0.0; ui.joy = Vector2.ZERO; await get_tree().create_timer(0.6).timeout
 			var k0 := kam_a; var p0 := ben(); ui.joy = y[1]; await get_tree().create_timer(0.35).timeout; var e1: float = ek.call(); await get_tree().create_timer(0.65).timeout
 			print("KUM yürü ", y[0], ": ekranda ", roundi(e1), " px, gidilen sağa ", snappedf((ben() - p0).dot(Vector2(-cos(k0), sin(k0))), 0.1), " m, kamera ", snappedf(rad_to_deg(k0 - kam_a), 0.1), " derece sağa")
-		ui.joy = Vector2.ZERO; araba_var = true; var yl := dunya.yol(ben(), 300.0); araba.koy(yl.q, atan2(yl.s.b.x - yl.s.a.x, yl.s.b.y - yl.s.a.y)); _bin()
+		ui.joy = Vector2.ZERO; araba_var = true; var yl := dunya.yol(ben(), 300.0); araba.koy(yl.q, atan2(yl.s.b.x - yl.s.a.x, yl.s.b.y - yl.s.a.y)); _bin(); var ay := araba.a
 		for y: Array in [["sağ", 1.0], ["az sağ", 0.4], ["sol", -1.0]]:
-			araba.koy(yl.q, araba.a); araba._v = Vector2(sin(araba.a), cos(araba.a)) * 10.0; kam_a = araba.a; await get_tree().create_timer(0.3).timeout
+			araba.koy(yl.q, ay); araba._v = Vector2(sin(araba.a), cos(araba.a)) * 10.0; kam_a = araba.a; await get_tree().create_timer(0.3).timeout
 			var a0 := araba.a; var t0 := Time.get_ticks_msec(); var sap := 0.0
 			while Time.get_ticks_msec() - t0 < 900: ui.deneme_yon = y[1]; await get_tree().process_frame; sap = maxf(sap, absf(angle_difference(kam_a, araba.a)))
 			print("KUM sür ", y[0], ": araba ", snappedf(rad_to_deg(a0 - araba.a), 0.1), " derece sağa, kamera en çok ", snappedf(rad_to_deg(sap), 0.1), " derece geride, vites ", araba.vites + 1); ui.deneme_yon = 0.0

@@ -93,7 +93,7 @@ func _yeni(m: Dictionary) -> void:
 	var bo: StandardMaterial3D = Malzeme.m.boya.duplicate(); bo.albedo_color = Color(m.renk); b.material_override = bo; n.add_child(b)
 	var c := MeshInstance3D.new(); c.mesh = Malzeme.m.parca[tr]; n.add_child(c)
 	for w: Vector3 in [Vector3(-0.75, 0.31, 1.3), Vector3(0.75, 0.31, 1.3), Vector3(-0.75, 0.31, -1.28), Vector3(0.75, 0.31, -1.28)]:
-		var t := MeshInstance3D.new(); t.mesh = Malzeme.m.teker; var o: float = ArabaModel.ARAC[tr].get("teker", 1.0); t.scale = Vector3.ONE * o; t.position = Vector3(w.x * ArabaModel.ARAC[tr].get("gen", 1.0), w.y * o, w.z); n.add_child(t)
+		var t := MeshInstance3D.new(); ArabaModel.teker_tak(t, tr, w); n.add_child(t)
 	var l := Label3D.new(); l.text = (m.tac + "\n" if m.has("tac") else "") + m.ad; l.font = load("res://gorsel/Overpass.ttf"); l.font_size = 64; l.outline_size = 18; l.pixel_size = 0.0048
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.position.y = 2.0; l.outline_modulate = Color("#123a8c"); l.no_depth_test = false; n.add_child(l)
 	var te := MeshInstance3D.new(); te.mesh = Malzeme.m.tepe; te.visible = false; n.add_child(te)

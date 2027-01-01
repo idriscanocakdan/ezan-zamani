@@ -72,8 +72,8 @@ var arac := 0
 const TEKER := [Vector3(-0.75, 0.31, 1.3), Vector3(0.75, 0.31, 1.3), Vector3(-0.75, 0.31, -1.28), Vector3(0.75, 0.31, -1.28)]
 func giydir(i: int, renk: Color) -> void:
 	arac = i; boya.albedo_color = renk; _m1.mesh = Malzeme.m.govde[i]; _m2.mesh = Malzeme.m.parca[i]
-	var t: Dictionary = ArabaModel.ARAC[i]; var o: float = t.get("teker", 1.0)
-	for k in 4: teker[k].scale = Vector3.ONE * o; teker[k].position = Vector3(TEKER[k].x * t.get("gen", 1.0), 0.31 * o, TEKER[k].z)
+	var t: Dictionary = ArabaModel.ARAC[i]
+	for k in 4: ArabaModel.teker_tak(teker[k], i, TEKER[k])
 	for l: Array in isiklar.values():
 		for q: Node3D in l: var w: Vector3 = ArabaModel.yer(i)[q.get_meta("ad")]; q.position = Vector3(w.x * q.get_meta("s"), w.y, w.z)
 	tepe.position = Vector3(0, t.tav + 0.0 + t.get("kalk", 0.0) - 1.40, 0)
