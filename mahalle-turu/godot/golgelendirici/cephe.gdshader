@@ -4,6 +4,7 @@ shader_type spatial;
 uniform sampler2D siva : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D siva_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D tas : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D detay : source_color, filter_linear_mipmap_anisotropic; // solda kepenk, sağda ahşap çift kapı
 uniform float gece = 0.0;
 uniform vec3 gunes_yon = vec3(0.3, 0.8, 0.5);
 uniform float gunes_guc = 0.0;
@@ -66,6 +67,13 @@ void fragment() {
 		if (eski) orta = max(orta, kutu(q, vec2(-w, 1.78), vec2(w, 1.84), e));
 		float cp = kutu(q, vec2(-w + 0.065, a + 0.065), vec2(w - 0.065, b - 0.065), e) * (1.0 - orta);
 		cam = bos * icte * cp; cer = bos * icte * (1.0 - cp);
+		bool apkapi = !dukkan && kat < 0.5 && goz == floor(n * 0.5), kepenk = dukkan && h(vec2(goz, 31.0) + tohum.xz) < mix(0.13, 0.62, gece);
+		if (apkapi || kepenk) { // gerçek kapı ve kepenk dokusu
+			vec2 du = clamp(vec2((q.x + w) / (2.0 * w), 1.0 - (q.y - a) / (b - a)), 0.01, 0.99);
+			vec3 dk = textureGrad(detay, vec2(du.x * 0.49 + (kepenk ? 0.005 : 0.505), du.y), dFdx(UV) * 0.3, dFdy(UV) * 0.3).rgb;
+			vec3 dt = kepenk ? mix(vec3(1.15), mix(vec3(0.55, 0.75, 0.95), vec3(0.62, 0.86, 0.66), step(0.5, rb)), step(0.7, h(vec2(goz, 5.0) + tohum.yx))) : (rb > 0.55 ? vec3(1.5, 0.92, 0.58) : vec3(0.95, 1.05, 1.0));
+			cerr = dk * dt; cer = bos * icte; cam = 0.0;
+		}
 		float pah = bos * (1.0 - icte); // duvar kalınlığı
 		// cephe ayrıntısı: denizlik, söve, damla izi
 		float den = kutu(p, vec2(-w - 0.1, a - 0.09), vec2(w + 0.1, a), e);
@@ -98,7 +106,14 @@ void fragment() {
 			if (r > 0.88 && !eski) { float in_ = mix(a, b, 0.25 + 0.6 * h(vec2(goz, kat) + 2.0)); float pj = step(in_, q.y); ic = mix(ic, vec3(0.60, 0.59, 0.55) * (0.82 + 0.18 * step(0.4, fract(q.y * 17.0))), pj); cer = max(cer, cam * pj * 0.9); cerr = mix(cerr, ic, pj); cam *= 1.0 - pj * 0.9; } // panjur
 		}
 		isik = dukkan ? 0.5 : step(0.65, h(vec2(kat, goz) + tohum.zy));
-		if (dukkan) cerr = rb > 0.5 ? vec3(0.10) : vec3(0.62);
+		if (dukkan && cam + cer > 0.0 && !(h(vec2(goz, 31.0) + tohum.xz) < mix(0.13, 0.62, gece))) { // camekân: alt parapet, kapı kanadı, üst kayıt
+			cerr = rb > 0.66 ? vec3(0.07) : (rb > 0.33 ? vec3(0.50, 0.51, 0.52) : vec3(0.20, 0.10, 0.055));
+			float wd = gen * 0.5 - 0.14, kp = hb > 0.5 ? 1.0 : -1.0, kx = p.x * kp; bool kapida = kx > wd - 0.95;
+			float ek = max(kutu(p, vec2(-wd, 2.14), vec2(wd, 2.20), e), kutu(vec2(kx, p.y), vec2(wd - 0.98, 0.28), vec2(wd - 0.91, 2.62), e));
+			if (kapida) ek = max(ek, kutu(vec2(kx, p.y), vec2(wd - 0.86, 0.95), vec2(wd - 0.82, 1.35), e));
+			else ek = max(ek, 1.0 - smoothstep(0.62 - e.y, 0.62 + e.y, p.y));
+			ek *= cam; cer = max(cer, ek); cam *= 1.0 - ek;
+		}
 	}
 	if (abs(UV2.x - 1.0) < 0.01) { // cami: kesme taş duvar, kemerli pencereler
 		vec2 tb = vec2(UV.x / 0.72 + 0.5 * mod(floor(UV.y / 0.36), 2.0), UV.y / 0.36); vec2 tf = fract(tb);

@@ -41,4 +41,5 @@ func guncelle(dt: float, la: float, lo: float, acik: bool) -> void:
 		if not g.has(YER[s][0]): g.append(YER[s][0]); Kayit.yaz("gezilen", g)
 		_ad.text = "%s   %d/%d" % [YER[s][0], g.size(), YER.size()]; _yazi.text = YER[s][3]
 	_kart.visible = _t > 0.0 and acik
-	var en2 := minf(430.0, size.x - 40.0); _kart.size = Vector2(en2, 0); _kart.position = Vector2((size.x - en2) / 2.0, (size.y - 170.0 if size.x > size.y else size.y - 420.0) if yaya else 168.0)
+	var yat := size.x > size.y; var en2 := 300.0 if yat else minf(430.0, size.x - 40.0); _kart.size = Vector2(en2, 0)
+	_kart.position = Vector2(size.x - en2 - 24.0, 158.0 if yaya else 236.0) if yat else Vector2((size.x - en2) / 2.0, size.y - 420.0 if yaya else 168.0)

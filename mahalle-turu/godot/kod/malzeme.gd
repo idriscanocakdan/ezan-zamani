@@ -19,16 +19,16 @@ static func duz(puruz := 0.8, metal := 0.0) -> StandardMaterial3D:
 
 static func hazirla() -> void:
 	if not m.is_empty(): return
-	m.zemin = yer("asfalt", 0.0, 5.0, Color(1.35, 1.32, 1.25)); m.zemin.set_shader_parameter("soluk", 0.7); m.zemin.set_shader_parameter("karisik", true); m.zemin.set_shader_parameter("renk2", load("res://gorsel/cim_renk.jpg"))
+	m.zemin = yer("asfalt", 0.0, 5.0, Color(1.05, 1.03, 0.98)); m.zemin.set_shader_parameter("soluk", 0.7); m.zemin.set_shader_parameter("karisik", true); m.zemin.set_shader_parameter("renk2", load("res://gorsel/cim_renk.jpg"))
 	m.cim = yer("cim", 1.0, 3.0, Color(0.72, 0.95, 0.70))
 	m.cim_acik = yer("cim", 1.5, 3.0, Color(0.8, 1.0, 0.72))
-	m.meydan = yer("meydan", 2.0, 3.0, Color(1.5, 1.46, 1.38)); m.meydan.set_shader_parameter("soluk", 0.85); m.meydan.set_shader_parameter("desenli", true)
-	m.kaldirim = yer("kaldirim", 3.0, 1.5, Color(1.25, 1.23, 1.18)); m.kaldirim.set_shader_parameter("soluk", 0.8)
+	m.meydan = yer("meydan", 2.0, 3.0, Color(1.08, 1.05, 0.99)); m.meydan.set_shader_parameter("soluk", 0.85); m.meydan.set_shader_parameter("desenli", true)
+	m.kaldirim = yer("kaldirim", 3.0, 1.5, Color(0.92, 0.90, 0.86)); m.kaldirim.set_shader_parameter("soluk", 0.8)
 	m.asfalt = yer("asfalt", 4.0, 4.0, Color(0.86, 0.87, 0.90), 0.85)
 	m.asfalt.set_shader_parameter("catlakli", true); m.asfalt.set_shader_parameter("catlak", load("res://gorsel/catlak.jpg"))
-	m.carsi = yer("kaldirim", 3.2, 2.4, Color(1.18, 1.16, 1.12)); m.carsi.set_shader_parameter("soluk", 1.0)
-	m.kusak = yer("kaldirim", 4.2, 1.0, Color(1.55, 1.52, 1.44)); m.kusak.set_shader_parameter("soluk", 0.9)
-	m.tasyol = yer("tas2", 4.0, 2.2, Color(0.95, 0.96, 1.0), 0.85); m.tasyol.set_shader_parameter("soluk", 0.45)
+	m.carsi = yer("kaldirim", 3.2, 2.4, Color(0.92, 0.90, 0.87)); m.carsi.set_shader_parameter("soluk", 1.0)
+	m.kusak = yer("kaldirim", 4.2, 1.0, Color(1.18, 1.15, 1.10)); m.kusak.set_shader_parameter("soluk", 0.9)
+	m.tasyol = yer("tas2", 4.0, 2.2, Color(1.0, 0.95, 0.87), 0.9); m.tasyol.set_shader_parameter("soluk", 0.45)
 	m.golge = ShaderMaterial.new(); m.golge.shader = load("res://golgelendirici/golge.gdshader")
 	m.tas = duz(0.95); m.tas.albedo_texture = load("res://gorsel/tas_renk.jpg"); m.tas.normal_enabled = true; m.tas.normal_texture = load("res://gorsel/tas_normal.jpg"); m.tas.normal_scale = 1.4
 	m.cam = StandardMaterial3D.new(); m.cam.albedo_color = Color(0.07, 0.085, 0.10); m.cam.metallic = 0.3; m.cam.roughness = 0.04; m.cam.metallic_specular = 0.9
@@ -39,9 +39,16 @@ static func hazirla() -> void:
 	m.tepe_m = ShaderMaterial.new(); m.tepe_m.shader = load("res://golgelendirici/tepe.gdshader")
 	m.cephe = ShaderMaterial.new(); m.cephe.shader = load("res://golgelendirici/cephe.gdshader")
 	m.cephe.set_shader_parameter("tas", load("res://gorsel/tas2_renk.jpg")); m.cephe.set_shader_parameter("siva", load("res://gorsel/siva_renk.jpg")); m.cephe.set_shader_parameter("siva_n", load("res://gorsel/siva_normal.jpg"))
+	m.cephe.set_shader_parameter("detay", load("res://gorsel/detay.jpg"))
 	m.kiremit = duz(0.85); m.kiremit.albedo_texture = load("res://gorsel/kiremit_renk.jpg"); m.kiremit.normal_enabled = true; m.kiremit.normal_texture = load("res://gorsel/kiremit_normal.jpg")
 	m.kiremit.uv1_scale = Vector3(0.4, 0.4, 0.4)
 	m.esya = duz(0.75)
+	m.bakir = StandardMaterial3D.new(); m.bakir.albedo_color = Color(0.78, 0.42, 0.26); m.bakir.metallic = 0.8; m.bakir.roughness = 0.34
+	m.kabuk = duz(0.95); m.kabuk.albedo_texture = load("res://gorsel/kabuk_renk.jpg"); m.kabuk.normal_enabled = true; m.kabuk.normal_texture = load("res://gorsel/kabuk_normal.jpg"); m.kabuk.normal_scale = 1.3; m.kabuk.uv1_triplanar = true; m.kabuk.uv1_scale = Vector3(0.9, 0.55, 0.9)
+	m.rogar = StandardMaterial3D.new(); m.rogar.albedo_texture = load("res://gorsel/rogar.jpg"); m.rogar.roughness = 0.6; m.rogar.metallic = 0.3
+	m.es = {} # Poly Haven modelleri (CC0), telefona göre sadeleştirildi
+	for ad: String in ["sandalye", "masa", "tabure", "kasa", "saksi", "saksi2", "cop", "klima", "ortulu", "tahta", "fener", "sira"]:
+		var me: ArrayMesh = load("res://model/esya/%s.res" % ad); var t := StandardMaterial3D.new(); t.albedo_texture = load("res://gorsel/esya_%s.jpg" % ad); t.roughness = 0.75; t.vertex_color_use_as_albedo = true; me.surface_set_material(0, t); m.es[ad] = me
 	m.tabela = StandardMaterial3D.new(); m.tabela.albedo_texture = load("res://gorsel/tabela.png"); m.tabela.roughness = 0.5
 	m.tabela.emission_enabled = true; m.tabela.emission_texture = m.tabela.albedo_texture; m.tabela.emission_energy_multiplier = 0.0
 	m.yaprak = ShaderMaterial.new(); m.yaprak.shader = load("res://golgelendirici/yaprak.gdshader"); m.yaprak.set_shader_parameter("doku", load("res://gorsel/yaprak.png"))
@@ -66,7 +73,7 @@ static func hazirla() -> void:
 	m.tabela_ad = JSON.parse_string(FileAccess.get_file_as_string("res://gorsel/tabela.json"))
 
 static func gece(k: float) -> void:
-	m.cephe.set_shader_parameter("gece", k); m.tabela.emission_energy_multiplier = k * 0.9; m.lamba_isik.emission_energy_multiplier = k * 5.0; m.isik_m.set_shader_parameter("guc", k * 0.20); m.far_m.set_shader_parameter("guc", 0.05 + k * 0.28)
+	m.cephe.set_shader_parameter("gece", k); m.tabela.emission_energy_multiplier = k * 0.9; m.lamba_isik.emission_energy_multiplier = k * 5.0; m.isik_m.set_shader_parameter("guc", k * 0.36); m.far_m.set_shader_parameter("guc", 0.05 + k * 0.28)
 
 static func _silindir(y: Yigin, a: Vector3, b: Vector3, r0: float, r1: float, col: Color, s := 7) -> void:
 	var d := (b - a).normalized()
@@ -81,7 +88,7 @@ static func _silindir(y: Yigin, a: Vector3, b: Vector3, r0: float, r1: float, co
 
 static func fistik() -> ArrayMesh: # fıstık çamı: uzun çıplak gövde, şemsiye taç
 	var r := RandomNumberGenerator.new(); r.seed = 3
-	var g := Yigin.new(); var l := Yigin.new(); var gov := Color("#7a5a45")
+	var g := Yigin.new(); var l := Yigin.new(); var gov := Color("#e8c8b4")
 	_silindir(g, Vector3(0, -0.4, 0), Vector3(0.35, 8.6, 0.1), 0.34, 0.2, gov, 8)
 	for i in 7:
 		var t := TAU * i / 7.0 + r.randf() * 0.4
@@ -93,7 +100,7 @@ static func fistik() -> ArrayMesh: # fıstık çamı: uzun çıplak gövde, şem
 		var yz := Vector3(r.randfn(), r.randfn() + 1.0, r.randfn()).normalized()
 		var x := yz.cross(Vector3.RIGHT).normalized() * r.randf_range(0.7, 1.05); var q := x.cross(yz).normalized() * x.length()
 		l.dort(p - x - q, p + x - q, p + x + q, p - x + q, nr, Color(0.52, 0.62, 0.50) * lerpf(0.6, 1.05, clampf((p.y - 10.0) / 2.4, 0.0, 1.0)), Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0))
-	var me := ArrayMesh.new(); g.ekle(me, m.esya); l.ekle(me, m.yaprak); return me
+	var me := ArrayMesh.new(); g.ekle(me, m.kabuk); l.ekle(me, m.yaprak); return me
 static func agac(tohum: int, boy: float, tac: float, kart: int) -> ArrayMesh:
 	var r := RandomNumberGenerator.new(); r.seed = tohum
 	var g := Yigin.new()
@@ -101,7 +108,7 @@ static func agac(tohum: int, boy: float, tac: float, kart: int) -> ArrayMesh:
 	var kalin := boy * 0.022 + 0.05
 	if boy > 12.0: kalin = 0.75
 	if boy > 25.0: kalin = 1.1
-	var gov := Color("#6e5b48") if boy < 12.0 else Color("#a3967f")
+	var gov := Color("#c9c2b8") if boy < 12.0 else Color("#fff4dc")
 	var ust := Vector3(0, boy * 0.42, 0)
 	_silindir(g, Vector3(0, -0.4, 0), ust, kalin * 1.35, kalin * 0.8, gov, 9)
 	var merkez := Vector3(0, boy * 0.68, 0)
@@ -123,7 +130,7 @@ static func agac(tohum: int, boy: float, tac: float, kart: int) -> ArrayMesh:
 		l.dort(p - x - q, p + x - q, p + x + q, p - x + q, nr, ton, Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0))
 		for k in range(s0, l.v.size()): l.n[k] = (nr + (l.v[k] - p).normalized() * 0.35).normalized()
 	var me := ArrayMesh.new()
-	g.ekle(me, m.esya); l.ekle(me, m.yaprak)
+	g.ekle(me, m.kabuk); l.ekle(me, m.yaprak)
 	return me
 
 static func _trafik() -> void: # ön yüz +z

@@ -30,6 +30,7 @@ func ac(yakit: float, kalan: float) -> void:
 	else: _ekle("Aboneliği yönet", Color("#e6eaf3"), func() -> void: _sec("yonet"), Color("#1d2a44"))
 	if canli.acik and (yakit < 0.2 or kalan <= 0.0): _ekle("Canlı yardım çağır", Color("#0b6b4f"), func() -> void: _sec("yardim"))
 	if reklam.ayar_gerekli(): _ekle("Reklam gizlilik ayarları", Color("#e6eaf3"), func() -> void: _sec("gizlilik"), Color("#1d2a44"))
+	if not magaza.abone(): _ekle("Gizlilik ve kullanım koşulları", Color("#e6eaf3"), func() -> void: _sec("kosul"), Color("#1d2a44"))
 	_ekle("Kapat", Color("#e6eaf3"), func() -> void: _sec(""), Color("#1d2a44"))
 	_kutu.reset_size.call_deferred()
 func _yazi(t: String, b: int, c: Color) -> void:

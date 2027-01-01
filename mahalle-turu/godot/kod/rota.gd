@@ -11,6 +11,7 @@ var kalan := 0.0
 var siradaki := {} # {m, yon, ad}
 var hesap := false
 var yaya := false # yürürken U dönüşü uyarısı yok
+var patika := false # yaya yolu: duvarların çevresinden
 var sessiz := false # hikâye hedefi: varışı hikâye söyler
 var _i := 0
 var _disari := 0.0
@@ -28,6 +29,14 @@ func iptal() -> void: sessiz = false; yol.clear(); donus = []; hedef = Vector2.I
 func kur(p: Vector2, h: Vector2, pad: String, ses := true) -> void:
 	sessiz = not ses; hedef = h; ad = pad; hesap = true; _disari = 0.0
 	var b := d.c.ll(p)
+	patika = false; var yh := d.c.xz(h.x, h.y)
+	if yaya and p.distance_to(yh) < 230.0 and d.karo(yh) != null:
+		var w := await Patika.bul(d, p, yh, get_tree())
+		if hedef != h or not yaya: return
+		if w.yol.size() > 1:
+			patika = true; hesap = false; donus = []; _i = 0; _son = Vector2.INF; yol = w.yol; boy.clear(); var bt := 0.0
+			for i in yol.size(): bt += yol[i].distance_to(yol[i - 1]) if i else 0.0; boy.append(bt)
+			return
 	var r := [] if d.sunucu == "" else await d._indir(d.sunucu + "/api/rota?noktalar=%.6f,%.6f,%.6f,%.6f" % [b.x, b.y, h.x, h.y])
 	if hedef != h: return
 	hesap = false
@@ -52,7 +61,7 @@ func guncelle(dt: float, p: Vector2, a := 0.0) -> void:
 	_i = ei
 	var gid := boy[_i] + yol[_i].distance_to(Geometry2D.get_closest_point_to_segment(p, yol[_i], yol[_i + 1]))
 	kalan = boy[-1] - gid
-	if kalan < (12.0 if yaya or sessiz else 22.0) and en < 25.0:
+	if kalan < (3.0 if patika else 12.0 if yaya or sessiz else 22.0) and en < 25.0:
 		var sz := sessiz; iptal()
 		if not sz: vardi.emit()
 		return
@@ -61,7 +70,8 @@ func guncelle(dt: float, p: Vector2, a := 0.0) -> void:
 		if q.m > gid + 4.0: siradaki = {"m": q.m - gid, "yon": q.yon, "ad": q.ad}; break
 	var yn := (yol[_i + 1] - yol[_i]).normalized()
 	if not yaya and yn.dot(Vector2(sin(a), cos(a))) < -0.6 and siradaki.m > 15.0: siradaki = {"m": 0.0, "yon": "u", "ad": "Geri dön"}
-	_disari = _disari + dt if en > 38.0 else 0.0
+	_disari = _disari + dt if en > (9.0 if patika else 38.0) else 0.0
+	if yaya and not patika and not hesap and kalan < 210.0 and p.distance_to(d.c.xz(hedef.x, hedef.y)) < 210.0: kur(p, hedef, ad, not sessiz); return
 	if _disari > 3.0 and not hesap: kur(p, hedef, ad, not sessiz); return
 	if _son.distance_to(p) > 25.0: _son = p; _ciz(p)
 

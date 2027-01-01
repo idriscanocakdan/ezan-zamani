@@ -7,6 +7,7 @@ var a := 0.0
 var hiz := 0.0
 var insan: Insan
 var _saglam := Vector2.INF
+var _sik := 0.0 # yürümek isteyip ilerleyememe süresi: araba ile duvar arasında kalmasın
 func _init(pd: Dunya) -> void: d = pd
 func giydir(kadin: bool) -> void:
 	if insan: insan.queue_free()
@@ -16,15 +17,17 @@ func adim(dt: float, yon: Vector2, kos: bool, araba: Araba) -> void: # yon: dün
 	var ist := yon.length() * (6.0 if kos else 2.3)
 	hiz = move_toward(hiz, ist, (14.0 if ist > hiz else 20.0) * dt)
 	if yon.length() > 0.05: a = lerp_angle(a, atan2(yon.x, yon.y), minf(1.0, 11.0 * dt))
-	var n := maxi(1, ceili(hiz * dt / 0.12))
+	var once := p; var n := maxi(1, ceili(hiz * dt / 0.12))
 	for _i in n:
 		p += Vector2(sin(a), cos(a)) * hiz * dt / n
 		for s: Dictionary in d.yakin("duvarlar", p, 0.4): _it(Geometry2D.get_closest_point_to_segment(p, s.a, s.b), 0.34)
 		for s: Dictionary in d.yakin("direk", p, 2.0): _it(s.p, 0.28 + s.r)
-		if araba.visible:
+		if araba.visible and _sik < 0.5:
 			for o: float in [1.45, 0.5, -0.5, -1.45]: _it(araba.p + Vector2(sin(araba.a), cos(araba.a)) * o, 1.15)
 	if not gecer(d, p): p = _saglam if _saglam != Vector2.INF else p; hiz = 0.0
 	else: _saglam = p
+	if hiz > 0.5 and p.distance_to(once) < hiz * dt * 0.3: _sik = minf(_sik + dt, 1.5)
+	elif _sik < 0.5 or araba.p.distance_to(p) > 2.8: _sik = 0.0
 	poz(); insan.canlan(dt, hiz)
 func _it(q: Vector2, r: float) -> void:
 	var u := p - q; var l := u.length()

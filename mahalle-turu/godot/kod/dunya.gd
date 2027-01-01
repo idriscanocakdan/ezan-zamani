@@ -53,7 +53,8 @@ func _yuk(x: float, z: float, d: Dictionary) -> float: # çatı gürültüsünü
 	return s / w if w > 0.0 else 0.0
 
 func iste(k: Vector2i) -> bool:
-	if karolar.has(k): return karolar[k] != null
+	while karolar.has(k) and karolar[k] == null: await get_tree().process_frame # zaten yükleniyor
+	if karolar.has(k): return true
 	if sunucu == "" and not Yerel.var_kutu(c.kutu(k.x, k.y)): return false # pakette yok, yükseklik için bekleme
 	karolar[k] = null
 	var n := nesil

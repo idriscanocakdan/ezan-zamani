@@ -1,5 +1,6 @@
 extends Node3D
 # Oyun akışı. Deneme için: godot -- --yer=41.1262,37.2854,Ünye --saat=12 --hava=yagmur --resim=/tmp/a.png
+var bot: Oynayan # yalnız denemede
 var dunya := Dunya.new()
 var araba: Araba
 var canli: Canli
@@ -26,6 +27,8 @@ var araba_var: bool = Kayit.al("araba_var", false)
 var kam_e := 0.24 # yürürken kamera eğimi
 var _kay := 0.0
 var _garaj_a := 0.0
+var _yan := 0.0
+var duraklat := Duraklat.new()
 func ben() -> Vector2: return yaya.p if yayan else araba.p
 func bena() -> float: return yaya.a if yayan else araba.a
 var kam := Camera3D.new()
@@ -64,8 +67,11 @@ func _ready() -> void:
 	yaya = Yaya.new(dunya); kalabalik = Kalabalik.new(dunya); add_child(yaya); add_child(kalabalik); yaya.giydir(Kayit.al("oyuncu", 0) == 1); ui.hik = hikaye; hikaye.d = dunya; araba.visible = araba_var
 	k.add_child(hikaye); hikaye.soyle.connect(soyle); hikaye.odul.connect(hayat.kazan); hikaye.araba_verildi.connect(_araba_al)
 	hikaye.konusma_basladi.connect(func() -> void: ui.sifirla(); ui.hide()); hikaye.konusma_bitti.connect(func() -> void: ui.show())
+	hikaye.ortam.connect(_ortam)
 	hikaye.yol_iste.connect(func(p: Vector2, ad: String) -> void:
-		if gorev.rol == "" and p != Vector2.INF: rota.kur(ben(), dunya.c.ll(p), ad, false))
+		if gorev.rol != "" or p == Vector2.INF: return
+		_arabaya = yayan and araba_var and not hikaye.bitti() and hikaye.su_an().get("araba", false)
+		rota.kur(ben(), dunya.c.ll(araba.p if _arabaya else p), "Araban" if _arabaya else ad, false))
 	sirala.canli = canli; k.add_child(sirala); sirala.kapandi.connect(func() -> void: ui.show())
 	sirala.degisti.connect(func() -> void: canli.gorunum("#" + araba.boya.albedo_color.to_html(false), araba.arac))
 	yakitci.magaza = magaza; yakitci.reklam = reklam; yakitci.canli = canli; k.add_child(yakitci); yakitci.kapandi.connect(func() -> void: ui.show()); yakitci.secildi.connect(_yakit)
@@ -76,6 +82,10 @@ func _ready() -> void:
 	var kalite := Kalite.new(); kalite.gunes = hava.gunes; kalite.oynuyor = func() -> bool: return ui.visible and dunya.c != null and (not arg.has("resim") or arg.has("kdene"))
 	if arg.has("kalite"): kalite.no = arg.kalite.to_int()
 	add_child(kalite)
+	duraklat.hikaye = hikaye; duraklat.magaza = magaza; duraklat.reklam = reklam; duraklat.kalite = kalite; Duraklat.ses_uygula()
+	hikaye.gorev_bitti.connect(func(n: int) -> void:
+		if reklam.odul_var(): ui.katla = n; ui.katla_t = 15.0)
+	k.add_child(duraklat); duraklat.kapandi.connect(func() -> void: ui.show()); duraklat.secildi.connect(_duraktan)
 	menu.d = dunya; k.add_child(menu); menu.hide(); menu.basla.connect(git)
 	menu.hedef.connect(func(a: float, b: float, s: String) -> void: ui.show(); rota.kur(ben(), Vector2(a, b), s))
 	menu.kapandi.connect(func() -> void: ui.show())
@@ -123,6 +133,9 @@ func git(la: float, lo: float, ad: String) -> void:
 func _olcek() -> void: # dik ekranda düğmeler küçülmesin
 	var w := get_window(); var t := Vector2i(720, 1280) if w.size.y > w.size.x else Vector2i(1280, 720)
 	if w.content_scale_size != t: w.content_scale_size = t
+	if OS.get_name() in ["Android", "iOS"]: # çentik ve yuvarlak köşe payı
+		var g := DisplayServer.get_display_safe_area(); var e := DisplayServer.screen_get_size(); var o := ui.get_viewport_rect().size.x / maxf(1.0, w.size.x) if ui.is_inside_tree() else 1.0
+		ui.offset_left = maxi(0, g.position.x) * o; ui.offset_right = -maxi(0, e.x - g.end.x) * o; ui.offset_top = maxi(0, g.position.y) * o if w.size.y > w.size.x else 0.0
 
 func _hava_al() -> void:
 	if arg.has("saat"):
@@ -146,12 +159,18 @@ func _dugme(ad: String) -> void:
 	if ad == "dolmus": _dolmus()
 	if ad == "getir": _getir()
 	if ad == "bakis": kam_tur = (kam_tur + 1) % KAM.size()
+	if ad == "menu": ui.sifirla(); ui.hide(); duraklat.araba_var = araba_var; duraklat.ac()
+	if ad == "birak" and gorev.rol: ad = "gorev"
+	if ad == "katla" and ui.katla_t > 0.0:
+		var n := ui.katla; ui.katla_t = 0.0
+		if await reklam.odullu(): hayat.kazan(n); soyle("+%d kredi daha" % n)
+		else: soyle("Şu an reklam yok. Birazdan yeniden dene.")
 	if ad == "far": farlar = not farlar
 	if ad == "radyo": soyle("Radyo: " + ses.sonraki()); ui.kanal = ses.ad()
 	if ad == "nereye":
 		if rota.hedef != Vector2.INF:
 			if gorev.rol in ["kargo", "hayat", "alis"]: gorev.birak()
-			rota.iptal(); return
+			hikaye_sus = 25.0; rota.iptal(); return
 		menu.konum = dunya.c.ll(ben()); ui.hide(); menu.ac(true)
 	if ad == "gorev":
 		if gorev.rol in ["kargo", "hayat", "alis"]: rota.iptal()
@@ -160,7 +179,20 @@ func _dugme(ad: String) -> void:
 	if ad == "garaj": ui.hide(); _garaj_a = araba.a + 0.6; garaj.ac()
 	if ad == "yakit": ui.hide(); yakitci.ac(ui.yakit, BAKIM - km)
 
+func _duraktan(ne: String) -> void:
+	if ne == "bastan":
+		Kayit.yaz("hikaye", null); Kayit.yaz("araba_var", false); Kayit.yaz("kalici", []); Kayit.yaz("konum", null); get_tree().reload_current_scene()
+	elif ne == "gizlilik": reklam.ayar_ac()
+	elif ne == "geriyukle": soyle("Satın alımların mağazadan yenileniyor")
+	elif ne == "gorev" and yayan: soyle("İşler arabayla yapılır. Önce arabana bin.")
+	elif ne == "gorev" and not hikaye.bitti() and hikaye.sure > 0.0: soyle("Önce süreli görevi bitir")
+	else: _dugme(ne)
+func _notification(n: int) -> void: # Android geri tuşu
+	if n != NOTIFICATION_WM_GO_BACK_REQUEST or ui.yukleniyor: return
+	if duraklat.visible: duraklat.kapat()
+	elif ui.visible: _dugme("menu")
 func _yakit(ne: String) -> void:
+	if ne == "kosul": ui.hide(); duraklat.ac(); duraklat._metin("Gizlilik ve koşullar", FileAccess.get_file_as_string("res://veri/gizlilik.txt"))
 	if ne == "yonet": magaza.yonet()
 	if ne == "gizlilik": reklam.ayar_ac()
 	if ne == "yardim": canli.yolla({"t": "yardim", "ne": "bakim" if km >= BAKIM and ui.yakit > 0.2 else "yakit"}); soyle("Yardım çağrın gitti. Dur ve bekle, yakındaki çekici ya da tamirci gelir.")
@@ -199,6 +231,13 @@ func _yol_goster(p: Vector2, pad: String, yok: String) -> void:
 
 func _araba_al() -> void:
 	araba_var = true; Kayit.yaz("araba_var", true); _araba_yakina(); ui.yakit = maxf(ui.yakit, 0.5)
+var hikaye_sus := 0.0 # oyuncu tarifi kapatınca bir süre yeniden açma
+var _ort := [-1.0, ""]
+func _ortam(saat: float, hv: String) -> void: # görevin kendi saati ve havası; görev bitince gerçek zamana döner
+	if arg.has("saat") or arg.has("hava") and hv == "" or _ort == [saat, hv]: return
+	_ort = [saat, hv]; hava.saat_kay = 0.0
+	if saat >= 0.0: hava.saat_kay = (saat - fposmod(hava.simdi() + 10800.0, 86400.0) / 3600.0) * 3600.0
+	hava.ayarla({"bulut": 0.3, "yagis": 0.0, "sis": 0.0, "kar": false}); hava.ayarla({"yagmur": {"bulut": 0.95, "yagis": 1.4}, "sis": {"bulut": 0.7, "sis": 0.55}}.get(hv, {}))
 func _araba_yakina() -> void: # en yakın boş yol noktasına park et
 	var l := dunya.yerler(yaya.p, 120.0).filter(func(s: Array) -> bool: return s[0].distance_to(yaya.p) > 4.0)
 	if l: araba.koy(l[0][0], l[0][1]); araba.hayalet = 0.0
@@ -206,24 +245,35 @@ func _araba_yakina() -> void: # en yakın boş yol noktasına park et
 func _getir() -> void:
 	if araba.p.distance_to(yaya.p) < 25.0: soyle("Araban hemen yanında"); return
 	var u := mini(10, gorev.kredi); _araba_yakina(); gorev._kazan(-u); soyle("Cemal arabanı getirdi" + (". -%d kredi" % u if u else ", \"bu seferlik benden\" dedi"))
+var _arabaya := false # görev araba istiyor: yol önce arabaya
 func _bin() -> void:
-	yayan = false; yaya.visible = false; ui.sifirla(); ui.yaya = false; kam_a = araba.a; trafik.sifirla(); rota.yaya = false; araba.hayalet = 0.0; _rota_yenile()
+	yayan = false; yaya.visible = false; ui.sifirla(); ui.yaya = false; kam_a = araba.a; trafik.sifirla(); rota.yaya = false; araba.hayalet = 0.0
+	if _arabaya: hikaye.yol_iste.emit(hikaye.hedef(), "Görev")
+	else: _rota_yenile()
 func _in() -> void:
 	var sol := Vector2(cos(araba.a), -sin(araba.a)); var q := araba.p
-	for s: float in [1.55, -1.55]:
-		for o: float in [0.2, 1.6, -1.6, 2.6, -2.6]:
-			var z := araba.p + sol * s + Vector2(sin(araba.a), cos(araba.a)) * o
-			if q == araba.p and Yaya.gecer(dunya, z) and dunya.yakin("duvarlar", z, 0.5).all(func(e: Dictionary) -> bool: return Geometry2D.get_closest_point_to_segment(z, e.a, e.b).distance_to(z) > 0.36): q = z
+	var bos := func(z: Vector2, r: float) -> bool: return Yaya.gecer(dunya, z) and dunya.yakin("duvarlar", z, r + 0.1).all(func(e: Dictionary) -> bool: return Geometry2D.get_closest_point_to_segment(z, e.a, e.b).distance_to(z) > r)
+	for r: float in [1.3, 0.36]: # önce geniş taraf, sonra dar
+		for s: float in [1.55, -1.55]:
+			for o: float in [0.2, 1.6, -1.6, 2.6, -2.6]:
+				var z := araba.p + sol * s + Vector2(sin(araba.a), cos(araba.a)) * o
+				if q == araba.p and bos.call(z, r): q = z
 	if q == araba.p: soyle("Burada kapı açılmıyor, biraz ilerle"); return
 	yayan = true; yaya.visible = true; yaya.koy(q, araba.a); araba.hiz = 0.0; araba._v = Vector2.ZERO; araba.iceriden(false); araba.isik(false, false); ui.sifirla(); ui.yaya = true; rota.yaya = true; kam_a = araba.a; _rota_yenile()
 func _rota_yenile() -> void: if rota.hedef != Vector2.INF: rota.kur(ben(), rota.hedef, rota.ad, not rota.sessiz)
+func _komsu_hazir(q: Vector2) -> bool:
+	for a in [-1, 0, 1]:
+		for b in [-1, 0, 1]:
+			var k := Dunya.hucre(q + Vector2(a, b) * 140.0)
+			if dunya.karolar.has(k) and dunya.karolar[k] == null: return false
+	return true
 func _dolmus() -> void: # hedefe yakın bir yol kenarına bırakır
 	var h := dunya.c.xz(rota.hedef.x, rota.hedef.y) if rota.hedef != Vector2.INF else hikaye.hedef()
 	if h == Vector2.INF: return
 	var u := mini(5, gorev.kredi); ui.sifirla(); ui.yukleniyor = true
 	if not await dunya.iste(Dunya.hucre(h)): ui.yukleniyor = false; soyle("Dolmuş gelmedi, yeniden dene"); return
 	var l := dunya.yerler(h, 130.0).filter(func(s: Array) -> bool: return s[0].distance_to(h) > 45.0)
-	yaya.koy(Yaya.kenar(dunya, l[0][0] if l else h), bena()); dunya.guncelle(yaya.p); kalabalik.temizle(); gorev._kazan(-u); ui.yukleniyor = false; _rota_yenile()
+	yaya.koy(hikaye._acik(Yaya.kenar(dunya, l[0][0] if l else h)), bena()); dunya.guncelle(yaya.p); kalabalik.temizle(); gorev._kazan(-u); ui.yukleniyor = false; _rota_yenile()
 	soyle("Dolmuş: %d kredi" % u if u else "Şoför: \"Bu sefer benden olsun uşağum.\"")
 func _yuru(dt: float) -> void:
 	var v := ui.yon() if ui.visible and not menu.visible else Vector2.ZERO
@@ -232,7 +282,7 @@ func _yuru(dt: float) -> void:
 	ui.bak = Vector2.ZERO
 	var f := Vector2(sin(kam_a), cos(kam_a)); var sag := Vector2(-f.y, f.x)
 	if arg.has("sur"): v = Vector2(0, 1)
-	yaya.adim(dt, f * v.y + sag * v.x, ui.kos or Input.is_key_pressed(KEY_SHIFT) or arg.has("kos"), araba)
+	yaya.adim(dt, bot.yuru(dt) if bot else f * v.y + sag * v.x, ui.kos or (bot != null and not (not hikaye.bitti() and hikaye.su_an().has("denge"))) or Input.is_key_pressed(KEY_SHIFT) or arg.has("kos"), araba)
 	ui.eylem = hikaye.eylem()
 	if ui.eylem == "" and araba_var and araba.p.distance_to(yaya.p) < 3.6: ui.eylem = "Bin"
 	var hd := dunya.c.xz(rota.hedef.x, rota.hedef.y) if rota.hedef != Vector2.INF else hikaye.hedef()
@@ -252,6 +302,8 @@ func _yaya_kamera(dt: float) -> void:
 	for s: Dictionary in dunya.yakin("duvarlar", q, 2.0): # tente altında alçal
 		if Geometry2D.get_closest_point_to_segment(q, s.a, s.b).distance_to(q) < 2.0: ky = minf(ky, Yaya.zemin(dunya, q) + 1.75); break
 	kam.position = Vector3(q.x, ky, q.y); kam.look_at(Vector3(yaya.p.x, y + 1.42, yaya.p.y) + Vector3(f.x, 0, f.y) * 0.5)
+	var kenarda: bool = hikaye.mini.visible or (not hikaye.bitti() and hikaye.su_an().get("t", "") == "foto" and hikaye.hedef() != Vector2.INF and hikaye.hedef().distance_to(yaya.p) < 26.0)
+	_yan = lerpf(_yan, 0.95 * k if kenarda else 0.0, minf(1.0, dt * 4.0)); kam.position += kam.basis.x * _yan # çerçevenin ortası açık kalsın
 
 func soyle(s: String) -> void: ui.ileti = s; ui.ileti_t = 5.0
 func _olmadi(s: String) -> void:
@@ -263,15 +315,21 @@ func _menu_dene() -> void:
 	get_viewport().get_texture().get_image().save_png(arg.resim); print("resim menu ", menu.liste.get_children().map(func(b: Button) -> String: return b.text), " ", menu.not_.text); get_tree().quit()
 
 func _process(dt: float) -> void:
-	dt = minf(dt, 0.05); _t += dt; _tik += dt; ui.ileti_t -= dt; ui.queue_redraw()
+	dt = minf(dt, 0.05); _t += dt; _tik += dt; ui.ileti_t -= dt; ui.katla_t -= dt; ui.queue_redraw()
+	if bot and not bot.hazir(): return
 	if ui.yukleniyor: return
 	var g := ui.oku()
 	if arg.has("sur"): g.gaz = 1.0
+	if bot:
+		bot.her(dt)
+		if not yayan: g = bot.sur(dt)
 	g.tutus = 0.7 if hava.durum.yagis > 0.1 else 1.0
 	if yayan: g = {"gaz": 0.0, "fren": 0.0, "yon": 0.0, "el": true, "drift": false, "korna": false, "tutus": 1.0}; _yuru(dt)
 	rota.yaya = yayan; ses.yaya = yayan; ui.benp = ben(); ui.bena = bena(); ui.araba_var = araba_var
-	hikaye.arabada = not yayan; hikaye.guncelle(dt, ben(), ui.visible and not menu.visible and gorev.rol == ""); kalabalik.guncelle(dt, ben(), hava.gece)
-	if rota.hedef == Vector2.INF and hikaye.hedef() != Vector2.INF and gorev.rol == "" and hikaye.hedef().distance_to(ben()) > 60.0 and ui.visible and not rota.hesap and _t - _kay > 2.0: _kay = _t; rota.kur(ben(), dunya.c.ll(hikaye.hedef()), "Görev", false)
+	hikaye.arabada = not yayan; hikaye.bakis = kam_a; hikaye.guncelle(dt, ben(), ui.visible and not menu.visible and gorev.rol == "")
+	if not bot: kalabalik.guncelle(dt, ben(), hava.gece)
+	hikaye_sus -= dt
+	if hikaye_sus <= 0.0 and rota.hedef == Vector2.INF and hikaye.hedef() != Vector2.INF and gorev.rol == "" and hikaye.hedef().distance_to(ben()) > (14.0 if yayan else 60.0) and ui.visible and not rota.hesap and _t - _kay > 2.0: _kay = _t; rota.kur(ben(), dunya.c.ll(hikaye.hedef()), "Görev", false)
 	var once := araba.p
 	araba.bos_depo = ui.yakit <= 0.0
 	if not yayan: araba.adim(dt, g, [])
@@ -284,7 +342,7 @@ func _process(dt: float) -> void:
 	if not yayan and ui.yakit <= 0.0 and absf(araba.hiz) < 0.5 and ui.visible and not menu.visible: ui.hide(); yakitci.ac(0.0, BAKIM - km)
 	_bakim(gidilen); _gid += gidilen / 1000.0
 	if _gid > 0.1: hayat.say("km", _gid); _gid = 0.0
-	hayat.konum = ben(); hayat.bos_ekran = ui.visible; hayat.guncelle(dt, ben(), yaya.hiz if yayan else araba.hiz, hava.simdi() + 10800.0, ui.visible and not menu.visible and araba_var and not yayan and hikaye.sure <= 0.0 and not (not hikaye.bitti() and hikaye.su_an().t in ["takip", "yaris"]))
+	hayat.konum = ben(); hayat.bos_ekran = ui.visible; hayat.guncelle(dt, ben(), yaya.hiz if yayan else araba.hiz, Time.get_unix_time_from_system() + 10800.0, ui.visible and not menu.visible and araba_var and not yayan and hikaye.sure <= 0.0 and not (not hikaye.bitti() and hikaye.su_an().t in ["takip", "yaris"]))
 	var ist := dunya.istasyon(araba.p)
 	if not yayan and ist != Vector2.INF and ist.distance_to(araba.p) < 25.0 and absf(araba.hiz) < 1.5:
 		if ui.yakit < 1.0 and ui.yakit + dt * 0.22 >= 1.0: hayat.say("yakit"); soyle("Depo doldu"); Kayit.yaz("yakit", 1.0)
@@ -368,6 +426,9 @@ func _resimler() -> void:
 		var q: PackedStringArray = arg.git.split(","); araba.koy(Vector2(q[0].to_float(), q[1].to_float()), deg_to_rad(q[2].to_float())); kam_a = araba.a
 	if arg.has("hedef"):
 		var h: PackedStringArray = arg.hedef.split(","); await rota.kur(araba.p, Vector2(h[0].to_float(), h[1].to_float()), h[2]); print("rota ", rota.yol.size(), " ", rota.siradaki)
+	if arg.has("durdur"):
+		process_mode = PROCESS_MODE_ALWAYS; _dugme("menu")
+		if arg.durdur == "ayar": duraklat._ayar()
 	if arg.has("garaj"): _dugme("garaj"); garaj._bak_arac = arg.garaj.to_int(); garaj._bak_renk = arg.get("renk", "0").to_int(); garaj._ciz(); _garaj_a = araba.a + arg.get("don", "0.7").to_float()
 	if arg.has("sira"): await get_tree().create_timer(1.5).timeout; _dugme("sira")
 	if arg.has("yakit"): _dugme("yakit")
@@ -391,6 +452,38 @@ func _resimler() -> void:
 		print("yak yolda ", gorev.rol, " ", gorev.satir(), " | ", ui.ileti, " kalan ", rota.kalan)
 		araba.p = dunya.yol(dunya.c.xz(gorev.is_.la, gorev.is_.lo), 90.0).q; await get_tree().create_timer(2.0).timeout; print("yak bitti rol=", gorev.rol, " ", ui.ileti, " kredi ", gorev.kredi)
 	if arg.has("sor"): ui.hide(); hayat.sor(arg.sor)
+	if arg.has("denet"): # bütün görev hedefleri basılabilir ve yürünebilir mi
+		var par: PackedStringArray = arg.denet.split(","); var hk := hikaye; hk.set_process(false)
+		for g in range(par[0].to_int(), mini(par[1].to_int(), HikayeVeri.GOREV.size())):
+			hk.no = g; print("denet . ", g)
+			for ad: Dictionary in HikayeVeri.GOREV[g].adim:
+				if not ad.has("y") or ad.t in ["takip"]: continue
+				hk.adim = HikayeVeri.GOREV[g].adim.find(ad); hk._rakip_sil(); hk._ham = ad.y if ad.t in ["topla", "yaris", "gizli"] else [ad.y]
+				for v: Array in hk._ham:
+					var q := dunya.c.xz(v[-2], v[-1]); yaya.koy(q, 0.0); dunya.guncelle(q); await dunya.iste(Dunya.hucre(q))
+					while not _komsu_hazir(q): await get_tree().process_frame
+				hk.nerede = dunya.c.xz(hk._ham[0][-2], hk._ham[0][-1]); hk.hedefler = []; hk._coz()
+				for i in hk.hedefler.size():
+					var q: Vector2 = hk.hedefler[i][0]; var ham := dunya.c.xz(hk._ham[i][-2], hk._ham[i][-1]); var l := dunya.yerler(q, 130.0).filter(func(s: Array) -> bool: return s[0].distance_to(q) > 35.0)
+					var b := Yaya.kenar(dunya, l[0][0]) if l else q; var r := await Patika.bul(dunya, b, q)
+					if not Yaya.gecer(dunya, q) or q.distance_to(ham) > 45.0 or not r.tam or not Yaya.gecer(dunya, b): print("denet %d.%d %s hedef %s kayma %d m basılır %s yürünür %s başlangıç %s" % [g, hk.adim, ad.t, dunya.c.ll(q), q.distance_to(ham), Yaya.gecer(dunya, q), r.tam, Yaya.gecer(dunya, b)])
+		if arg.has("nokta"):
+			var nk: PackedFloat64Array = arg.nokta.split_floats(","); var q := dunya.c.xz(nk[0], nk[1]); var hh := dunya.c.xz(nk[2], nk[3])
+			for z: Vector2 in [hh, q]: yaya.koy(z, 0.0); dunya.guncelle(z); await dunya.iste(Dunya.hucre(z)); await get_tree().create_timer(1.0).timeout
+			while not _komsu_hazir(q) or not _komsu_hazir(hh): await get_tree().process_frame
+			for z: Array in [[q, hh], [hh, q]]: var w := await Patika.bul(dunya, z[0], z[1]); print("denet nokta ", Yaya.gecer(dunya, z[0]), " ", w.say, " ", w.tam, " ", Array(w.yol).map(func(v: Vector2) -> Vector2: return dunya.c.ll(v)))
+		if arg.has("izgara"):
+			var nk: PackedFloat64Array = arg.izgara.split_floats(","); var o := dunya.c.xz(nk[0], nk[1]); yaya.koy(o, 0.0); dunya.guncelle(o); await dunya.iste(Dunya.hucre(o))
+			while not _komsu_hazir(o): await get_tree().process_frame
+			var g := {Vector2i.ZERO: true}; var sr := [Vector2i.ZERO]
+			while sr:
+				var c: Vector2i = sr.pop_back()
+				for y: Vector2i in Patika.YON:
+					var k := c + y
+					if absi(k.x) > 75 or absi(k.y) > 45 or g.has(k) or not Patika._gecit(dunya, o + Vector2(c) * 2.0, o + Vector2(k) * 2.0): continue
+					g[k] = true; sr.append(k)
+			for y in range(-45, 46): print("iz ", "".join(range(-75, 76).map(func(x: int) -> String: return "+" if x == 0 and y == 0 else "." if g.has(Vector2i(x, y)) else "#" if not Yaya.gecer(dunya, o + Vector2(x, y) * 2.0) else "y" if dunya.yakin("yollar_i", o + Vector2(x, y) * 2.0, 3.0) else "?")))
+		print("iş denet bitti")
 	if arg.has("hdene"):
 		for id: String in Hayat.ISLER: print("yak ", id, " ", hayat.acik_mi(id), " ", hayat._yerler(id, 3).map(func(m: Array) -> String: return "%s %d m %s" % [m[1], m[3], m[2]]))
 		var hi := "ogle"; var hy: Array = hayat._yerler(hi, 1)[0]; hayat._git(hi, hy); await rota.get_tree().create_timer(1.0).timeout
@@ -437,10 +530,17 @@ func _resimler() -> void:
 		for _n in 40: if kalabalik.l.size() < 14: kalabalik._dogur(yaya.p, _n < 30)
 		print("yak kalabalık ", kalabalik.l.size(), " yol ", dunya.yakin("yollar_i", yaya.p, 75.0).size())
 		for o: Dictionary in kalabalik.l: o.n._hiz = o.v; o.n.canlan(randf(), o.v)
+	if arg.has("oyna"):
+		if hikaye.hedef() != Vector2.INF and hikaye.hedef().distance_to(ben()) > 150.0: await _dolmus()
+		if araba_var and yayan: _araba_yakina()
+		bot = Oynayan.new(self); bot.dur = hikaye.no + arg.oyna.to_int()
+	while arg.has("oyna"): await get_tree().create_timer(60.0).timeout
 	if arg.has("bolum"): # hikâyeyi baştan sona oynat: her hedefe ışınlan, konuş
 		var say := 0; var eski := ""
-		while not hikaye.bitti() and say < 6000:
+		while not hikaye.bitti() and say < 30000:
 			say += 1; await get_tree().process_frame
+			hikaye.oto = true
+			if hikaye.mini.visible: continue
 			if not hikaye.konusma.is_empty(): hikaye._harf = 999.0; hikaye.gec(); continue
 			if hikaye.hedefler.is_empty(): continue
 			var h := hikaye.hedef(); var s: Dictionary = hikaye.su_an()
@@ -454,6 +554,8 @@ func _resimler() -> void:
 			if not hikaye._kesin:
 				hikaye._coz()
 				if not s.t in ["takip", "yaris"] and not s.has("sirali"): continue
+			if s.t == "foto": kam_a = atan2(h.x - ben().x, h.y - ben().y)
+			if s.t == "gizli": hikaye._gor = -1.0
 			if s.get("araba", false):
 				if yayan: yaya.koy(araba.p + Vector2(cos(araba.a), -sin(araba.a)) * 1.6, 0.0); await get_tree().process_frame; print("yak düğme ", ui.eylem); _bin()
 				if s.t in ["takip", "yaris"]: continue

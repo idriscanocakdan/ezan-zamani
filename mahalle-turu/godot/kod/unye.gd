@@ -20,6 +20,18 @@ static func cikti(c: Cografya, p: Vector2, tur: String) -> bool:
 const CARSI := "Orta Çarşı Caddesi" # krem cephe, beyaz silme, bordo tente, kahverengi tabela bandı
 const ARASTA := "Kazancılar Caddesi" # bakırcıların koyu ahşap çatkılı sokağı
 static func carsi_mi(ad: String) -> int: return 1 if ad == CARSI else (2 if ad == ARASTA else 0)
+const KAP := [[[0.0, 0.0], [0.11, 0.0], [0.135, 0.05], [0.135, 0.13], [0.15, 0.15], [0.125, 0.14]], # kazan, güğüm, sini, ibrik
+	[[0.0, 0.0], [0.07, 0.0], [0.10, 0.07], [0.085, 0.16], [0.045, 0.22], [0.05, 0.27], [0.06, 0.28]],
+	[[0.0, 0.05], [0.13, 0.05], [0.155, 0.07], [0.16, 0.065]], [[0.0, 0.0], [0.05, 0.0], [0.075, 0.05], [0.06, 0.12], [0.03, 0.17], [0.04, 0.20], [0.0, 0.23]]]
+static func kap(Y: Yigin, o: Vector3, t: int, s: float) -> void: # çevrilerek yapılan bakır kap
+	var q: Array = KAP[t]
+	for i in q.size() - 1:
+		for a in 12:
+			var e := Vector3(cos(TAU * a / 12), 0, sin(TAU * a / 12)); var f := Vector3(cos(TAU * (a + 1) / 12), 0, sin(TAU * (a + 1) / 12))
+			var n: Vector3 = (e + f).normalized() * (q[i + 1][1] - q[i][1]) - Vector3.UP * (q[i + 1][0] - q[i][0])
+			if n.length() < 0.0001: continue
+			if t == 2 and i < 2: n = Vector3.UP
+			Y.dort(o + (e * q[i][0] + Vector3.UP * q[i][1]) * s, o + (e * q[i + 1][0] + Vector3.UP * q[i + 1][1]) * s, o + (f * q[i + 1][0] + Vector3.UP * q[i + 1][1]) * s, o + (f * q[i][0] + Vector3.UP * q[i][1]) * s, n.normalized())
 static func carsi_cephe(k: Karo, es: Yigin, ba: Yigin, de: Yigin, ne: int, A: Vector3, X: Vector3, N: Vector3, l: float, boy: float, kat: int, no: int) -> void:
 	var n := maxi(1, floori(l / 2.9)); var gen := l / n; var M := A + X * (l / 2.0)
 	var beyaz := Color("#f4f1e8"); var ahsap := Color("#4a2a1c"); var bant := Color("#8a4a22") if ne == 1 else Color("#5b3020")
@@ -47,9 +59,18 @@ static func carsi_cephe(k: Karo, es: Yigin, ba: Yigin, de: Yigin, ne: int, A: Ve
 	for g in n:
 		if R.randf() < 0.45: continue
 		var o := A + X * (gen * (g + 0.5)) + N * 0.75; var q := Vector2(o.x, o.z); o.y = k.y(q)
-		if ne == 2 or R.randf() < 0.3: # tezgâh
+		var ac := atan2(N.x, N.z); var tur := R.randf()
+		if ne == 1 and tur < 0.34: # çay ocağı masası
+			k._es("masa", o + N * 0.5, ac, 0.95)
+			for z: float in [-0.72, 0.72]: k._es("tabure" if tur < 0.17 else "sandalye", o + N * 0.5 + X * z, ac + PI / 2.0 * signf(z) * (-1.0 if tur >= 0.17 else 1.0) + R.randf_range(-0.3, 0.3))
+			k._dik(Vector2(o.x + N.x * 0.5, o.z + N.z * 0.5), 0.45)
+		elif ne == 2 or tur < 0.5: # tezgâh
 			de.kutu(o + Vector3(0, 0.3, 0), X, N, Vector3(1.3, 0.6, 0.6), Color("#6b4630"))
-			for a in 5: var m := o + X * (-0.48 + a * 0.24) + Vector3(0, 0.6, 0); var h := R.randf_range(0.1, 0.24); Malzeme._silindir(de, m, m + Vector3(0, h, 0), 0.09, 0.065, Color(["#b5651d", "#c87533", "#a8561c"][a % 3]) if ne == 2 else Color(["#c0392b", "#e0a030", "#4d8b3a", "#d9d4c8"][R.randi() % 4]), 8)
+			if ne == 2: for a in 5: kap(k.bakir, o + X * (-0.5 + a * 0.25) + N * R.randf_range(-0.12, 0.12) + Vector3(0, 0.6, 0), R.randi() % 4, R.randf_range(0.85, 1.25))
+			else: k._es("kasa", o + Vector3(0, 0.6, 0), ac + 0.1, 0.9)
+			if ne == 2 and R.randf() < 0.6: kap(k.bakir, o + X * 0.95 + Vector3(0, 0.02, 0), 0, 2.4)
+		elif tur < 0.6: k._es("kasa", o, ac + R.randf_range(-0.3, 0.3)); k._es("kasa", o + Vector3(0, 0.33, 0), ac + R.randf_range(-0.3, 0.3)); k._dik(Vector2(o.x, o.z), 0.4)
+		elif tur < 0.72: k._es("saksi", o, ac); k._dik(Vector2(o.x, o.z), 0.4)
 		else: # giysi askılığı
 			Malzeme._silindir(de, o - X * 0.6 + Vector3(0, 1.5, 0), o + X * 0.6 + Vector3(0, 1.5, 0), 0.018, 0.018, Color("#b9bec2"), 5)
 			for s: float in [-0.6, 0.6]: Malzeme._silindir(de, o + X * s, o + X * s + Vector3(0, 1.5, 0), 0.018, 0.018, Color("#b9bec2"), 5)
@@ -77,6 +98,8 @@ static func iskele(k: Karo, es: Yigin) -> void:
 		var at := func(t: float, s: float, yk: float) -> Vector3: var q := a + d * t + n * s; return Vector3(q.x, yk, q.y)
 		es.kutu(at.call(l / 2, 0.0, h - 0.28), X, N, Vector3(l, 0.34, w - 0.3), Color("#6b6257"), true)
 		for t in int(l / 0.9): es.kutu(at.call(t * 0.9 + 0.45, 0.0, h - 0.04), X, N, Vector3(0.86, 0.1, w), tahta[t % 3])
+		for t in 4: # araç girmesin diye dubalar
+			var db: Vector3 = at.call(1.2, (t - 1.5) * w * 0.25, h); Malzeme._silindir(es, db, db + Vector3(0, 0.95, 0), 0.11, 0.10, Color("#c8322b"), 10); es.kutu(db + Vector3(0, 0.72, 0), X, N, Vector3(0.23, 0.12, 0.23), Color.WHITE); k._dik(Vector2(db.x, db.z), 0.16)
 		for t in int(l / 6.0) + 1: # kazıklar
 			for s: float in [-0.42, 0.42]: Malzeme._silindir(es, at.call(t * 6.0, w * s, -3.5), at.call(t * 6.0, w * s, h - 0.3), 0.26, 0.26, Color("#4d463d"), 8)
 		for s: float in [-0.5, 0.5]: # korkuluk

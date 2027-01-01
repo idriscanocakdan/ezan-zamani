@@ -742,7 +742,7 @@ func _binalar() -> void:
 						for g in gz:
 							if R.randf() > 0.13: continue
 							var o := A + ds * (l / gz * (g + 0.96)) + nr * 0.2 + Vector3(0, 3.5 + (f - 1) * 3.0 + 0.55, 0)
-							de.kutu(o, ds, nr, Vector3(0.78, 0.55, 0.3), Color("#e3e2dc"), true); de.kutu(o + nr * 0.155, ds, nr, Vector3(0.44, 0.44, 0.01), Color("#5b5f61"))
+							_es("klima", o - nr * 0.06 - Vector3(0, 0.28, 0), atan2(nr.x, nr.z))
 			var D3 := Vector3(d.x, 0, d.y)
 			var n := maxi(1, floori(l / 2.9))
 			var gen := l / n
@@ -825,6 +825,7 @@ func _binalar() -> void:
 		for s: float in [-1.1, 1.1]: es.kutu(to + t * s + Vector3(0, 1.5, 0), t, nn, Vector3(0.09, 3.0, 0.09), Color("#6d7378"))
 		es.kutu(to + Vector3(0, 2.75, 0), t, nn, Vector3(2.6, 0.62, 0.08), Color("#1a56b0"), true)
 		_tabela(ta, [dp, to - t * 1.3, t, nn, 2.6], "Otopark", 2.75, 2.5); _dik(dp, 0.2)
+	_koy(bakir, Malzeme.m.bakir, false, 60.0)
 	_koy(ce, Malzeme.m.cephe, true, 0.0, true); _koy(ca, Malzeme.m.kiremit, true, 0.0, true); _koy(es, Malzeme.m.esya, true); _koy(ba, Malzeme.m.esya, true, 190.0); _koy(de, Malzeme.m.esya, false, 85.0); _koy(ts, Malzeme.m.tas, true, 0.0, true); _koy(go, Malzeme.m.golge, false, 150.0); _koy(ta, Malzeme.m.tabela, false, 260.0)
 
 const TIP := {"okul": ["#edc27a", "#b5482e"], "hastane": ["#eef4f5", "#1f8fa8"], "polis": ["#e6ebf2", "#1d4f9e"], "itfaiye": ["#e9dfd2", "#b3261e"], "resmi": ["#ddd0b6", "#8b6f47"], "sanayi": ["#b4bfc4", "#56707e"], "stadyum": ["#cfd3d3", "#2f6f55"]}
@@ -1095,6 +1096,11 @@ func _bos(p: Vector2, r: float, yol := 0.4) -> bool:
 	return true
 func _dik(p: Vector2, r: float) -> void: direk.ekle({"no": _sira(), "p": p, "r": r}, p, p)
 
+var bakir := Yigin.new()
+var _esm := {} # küçük gerçek eşyalar: ad -> [dönüşümler, renkler]
+func _es(ad: String, p: Vector3, a: float, s := 1.0, col := Color.WHITE) -> void:
+	if not _esm.has(ad): _esm[ad] = [[], []]
+	_esm[ad][0].append(Transform3D(Basis(Vector3.UP, a).scaled_local(Vector3.ONE * s), p)); _esm[ad][1].append(col)
 func _esyalar() -> void:
 	var K := {"agac": [[], []], "agac2": [[], []], "cinar": [[], []], "ulu": [[], []], "fistik": [[], []], "lamba": [[], []], "isik": [[], []], "trafik": [[], []], "trafik_i": [[], []], "eds": [[], []], "bank": [[], []], "oto": [[], []]}
 	var koy := func(ad: String, p: Vector2, a: float, s: float, col := Color.WHITE, egik := false) -> void:
@@ -1113,7 +1119,7 @@ func _esyalar() -> void:
 		var q: Vector2 = z.p + Vector2(-z.yon.y, z.yon.x) * (z.en / 2.0 + 0.8)
 		if _icinde(q): continue
 		koy.call("eds", q, atan2(-z.yon.x, -z.yon.y), 1.0); _dik(q, 0.15); etiket.append([ust(q, 2.75) - Vector3(z.yon.x, 0, z.yon.y) * 0.08, str(z.limit), atan2(-z.yon.x, -z.yon.y)])
-	var ce := c.xz(Unye.CINAR[0], Unye.CINAR[1]); var tasi := Yigin.new()
+	var ce := c.xz(Unye.CINAR[0], Unye.CINAR[1]); var tasi := Yigin.new(); var kablo := Yigin.new(); var rk2 := Yigin.new(); var rogar := []
 	if absf(ce.x - i * 600.0) < 300.0 and absf(ce.y - j * 600.0) < 300.0: koy.call("ulu", ce, 0.7, 1.0); Unye.cinar_dibi(self, ce, tasi); _koy(tasi, Malzeme.m.esya, true)
 	for a: Array in _agac:
 		var p: Vector2 = a[0]
@@ -1153,11 +1159,27 @@ func _esyalar() -> void:
 	for yo: Dictionary in yollar:
 		if yo.yaya or yo.tur in ["service", "motorway"]: continue
 		R.seed = yo.no
-		var s := 1.0
+		var s := 1.0; var tel := []; var lam := 0; var sokak: bool = yo.tur in ["residential", "living_street", "unclassified"]
 		for q: Array in _yuru(yo.p, 27.0, 9.0):
 			s = -s
 			var n: Vector2 = Vector2(-q[1].y, q[1].x) * s
 			var p: Vector2 = q[0] + n * (yo.en / 2.0 + 0.55)
+			lam += 1
+			if yo.en > 4.5 and lam % 2 == 0: # rögar kapağı
+				var rg: Vector2 = q[0] - n * 0.9 + q[1] * 5.0
+				if Geometry2D.get_closest_point_to_segment(rg, q[0], q[0] + q[1] * 6.0).distance_to(rg) < 1.2: rogar.append(rg)
+			if lam % 3 == 1 and yo.tur != "trunk": # çöp kovası
+				var ck: Vector2 = p + q[1] * 1.6
+				if _bos(ck, 0.6, 0.3): _es("cop", ust(ck, 0.14), R.randf() * TAU, 1.0, Color.WHITE * R.randf_range(0.7, 1.0)); _dik(ck, 0.33)
+			if sokak and _bos(p, 0.5, 0.3): # sokağın üstünden sarkan kablolar
+				var tp := ust(p, 6.35)
+				if tel and tel[-1].distance_to(tp) < 40.0:
+					for tk_ in 2:
+						var ta_: Vector3 = tel[-1] + Vector3(0, -0.25 * tk_, 0); var tb_ := tp + Vector3(0, -0.25 * tk_, 0); var on := ta_
+						for w in range(1, 9):
+							var t_ := w / 8.0; var yn := ta_.lerp(tb_, t_) - Vector3(0, 4.0 * t_ * (1.0 - t_) * (0.55 + 0.2 * tk_), 0)
+							kablo.dort(on, yn, yn + Vector3(0, 0.025, 0), on + Vector3(0, 0.025, 0), Vector3(q[1].y, 0, -q[1].x), Color("#1b1c1e")); kablo.dort(on, yn, yn + Vector3(0, 0.025, 0), on + Vector3(0, 0.025, 0), Vector3(-q[1].y, 0, q[1].x), Color("#1b1c1e")); on = yn
+				tel.append(tp)
 			if _bos(p, 0.5, 0.3): koy.call("lamba", p, atan2(-n.x, -n.y), 1.0); koy.call("isik", p - n * 1.9, 0.0, 1.0, Color.WHITE, true); _dik(p, 0.12)
 		if not yo.tur in ["residential", "living_street", "unclassified", "tertiary"] or yo.en < 6.0: continue
 		var renk := ["#f2f2ef", "#c9ccce", "#8b9094", "#23262a", "#7d1a1e", "#24406e", "#e9e6da", "#4f5a4d", "#b9a67f"]
@@ -1174,9 +1196,24 @@ func _esyalar() -> void:
 			koy.call("oto", p, atan2(q[1].x, q[1].y), R.randf_range(0.96, 1.03), Color(renk[R.randi() % renk.size()]), true)
 			for o: float in [-1.25, 0.0, 1.25]: _dik(p + q[1] * o, 0.85)
 	for f: Array in [["agac", 0.0, true], ["agac2", 0.0, true], ["cinar", 0.0, true], ["ulu", 0.0, true], ["fistik", 0.0, true], ["lamba", 260.0, true], ["bank", 120.0, false], ["isik", 230.0, false], ["trafik", 230.0, true], ["trafik_i", 260.0, false], ["eds", 200.0, true]]: _bol(Malzeme.m[f[0]], K[f[0]], f[1], f[2])
+	for rg: Vector2 in rogar:
+		var o := ust(rg, 0.045); var nn := nor(rg)
+		for a in 12: rk2.ucgen(o, o + Vector3(cos(TAU * a / 12), 0, sin(TAU * a / 12)) * 0.34, o + Vector3(cos(TAU * (a + 1) / 12), 0, sin(TAU * (a + 1) / 12)) * 0.34, nn, Color.WHITE, Vector2(0.5, 0.5), Vector2(0.5 + cos(TAU * a / 12) * 0.48, 0.5 + sin(TAU * a / 12) * 0.48), Vector2(0.5 + cos(TAU * (a + 1) / 12) * 0.48, 0.5 + sin(TAU * (a + 1) / 12) * 0.48))
+	_koy(rk2, Malzeme.m.rogar, false, 60.0); _koy(kablo, Malzeme.m.esya, false, 120.0)
+	for m: PackedVector2Array in _meydan: # meydan kenarında çiçeklikler
+		var mo := Vector2.ZERO
+		for p in m: mo += p / m.size()
+		for p in m:
+			var z := p.move_toward(mo, 3.0)
+			if _bos(z, 1.2): _es("saksi2", ust(z, 0.1), (mo - z).angle(), 1.3); _dik(z, 0.7)
+	for ad: String in _esm: _bol(Malzeme.m.es[ad], _esm[ad], {"klima": 60.0, "ortulu": 160.0, "fener": 160.0}.get(ad, 70.0), ad in ["ortulu", "fener", "masa", "cop"])
 	var gr := [[[], []], [[], []], [[], []], [[], []]]; var tk := [] # park etmiş arabalar karışık modelde
 	for a in K.oto[0].size():
-		var t: Transform3D = K.oto[0][a]; var u: int = [0, 1, 0, 1, 2, 0, 1, 3][int(absf(t.origin.x * 3.0 + t.origin.z * 5.0)) % 8]; var o: float = ArabaModel.ARAC[u].get("teker", 1.0)
+		var t: Transform3D = K.oto[0][a]
+		var kv := Vector2(t.origin.x, t.origin.z); var ke := Vector2(t.basis.z.x, t.basis.z.z).normalized()
+		if yollar_i.yakin(kv, 11.0).any(func(s: Dictionary) -> bool: return not s.yol.yaya and absf((s.b - s.a).normalized().dot(ke)) < 0.85 and Geometry2D.get_closest_point_to_segment(kv, s.a, s.b).distance_to(kv) < 9.0): continue # kavşak ağzına park edilmez
+		if int(absf(t.origin.x * 7.0 + t.origin.z * 11.0)) % 23 == 0: _bol(Malzeme.m.es.ortulu, [[t], [Color.WHITE]], 160.0, true); continue # örtülü araba
+		var u: int = [0, 1, 0, 1, 2, 0, 1, 3][int(absf(t.origin.x * 3.0 + t.origin.z * 5.0)) % 8]; var o: float = ArabaModel.ARAC[u].get("teker", 1.0)
 		gr[u][0].append(t); gr[u][1].append(K.oto[1][a]); park.append([Vector2(t.origin.x, t.origin.z), atan2(t.basis.z.x, t.basis.z.z), u, K.oto[1][a]])
 		for w: Vector3 in Araba.TEKER: tk.append(t * Transform3D(Basis().scaled(Vector3.ONE * o), Vector3(w.x, 0.31 * o, w.z)))
 	for u in 4: _bol(Malzeme.m.park[u][0], gr[u], 220.0, true); _bol(Malzeme.m.park[u][1], [gr[u][0], []], 220.0, false)

@@ -30,9 +30,83 @@ Final: ihale sabahı. Makbuz belediyeye yetişecek, bütün yollar tutulmuş. Oy
 
 **Finalden sonra:** şehir açık kalır. Dükkân Deniz'indir, çalışanı ve geliri vardır; yan görevler, yarışlar ve keşifler sürer.
 
+## Görev listesi (52)
+
+Kaynak: `godot/kod/hikaye_veri.gd`. Liste oradan alınmıştır.
+
+**1. bölüm: Sıfırdan**
+
+1. Nineni bekletme (0 kredi)
+2. Çekiç sesi (60 kredi)
+3. Tavında (60 kredi)
+4. Dursun'un kemençesi (70 kredi)
+5. Dede yadigârı (0 kredi)
+6. Huylu fren (70 kredi)
+7. Camın arkası (60 kredi)
+8. Karayel (150 kredi)
+
+**2. bölüm: Hamsi**
+
+9. Kaptan (90 kredi)
+10. Seher ağı (90 kredi)
+11. Eksik kantar (90 kredi)
+12. Kaybolan kasalar (110 kredi)
+13. Depo bekçisi (120 kredi)
+14. Kasalar geri (140 kredi)
+15. Hamsili pide (90 kredi)
+16. Islak senet (90 kredi)
+17. Poyraz (130 kredi)
+
+**3. bölüm: Çarşı**
+
+18. Çay parası (100 kredi)
+19. Kırk yıllık tezgâh (100 kredi)
+20. Kalay (100 kredi)
+21. Kemençe yine kayıp (110 kredi)
+22. El dokuması (90 kredi)
+23. Sahil yarışı (180 kredi)
+24. Ayak provası (100 kredi)
+25. Aynı kalem (120 kredi)
+26. Karayel'in çayı (110 kredi)
+27. Davetiye (120 kredi)
+28. Horon gecesi (200 kredi)
+
+**4. bölüm: Sis**
+
+29. Çekiç sustu (100 kredi)
+30. Yayladan inen (120 kredi)
+31. Bakırın sesi (110 kredi)
+32. Çift tabanlı bakır (110 kredi)
+33. Yolun ortasında (170 kredi)
+34. Otuz iki kapı (140 kredi)
+35. Babamın tabelası (110 kredi)
+36. Sisin içinde (150 kredi)
+37. Odun ateşi (110 kredi)
+
+**5. bölüm: Fındık**
+
+38. Sınır taşı (100 kredi)
+39. Çamur (110 kredi)
+40. İşçi sofrası (100 kredi)
+41. Patoz (100 kredi)
+42. Son teklif (110 kredi)
+43. Gece nöbeti (130 kredi)
+44. İmece (130 kredi)
+45. Konvoy (250 kredi)
+
+**6. bölüm: Bütün Ünye**
+
+46. Gerçek damga (130 kredi)
+47. Denizden gelen şahit (140 kredi)
+48. Boş sandalye (120 kredi)
+49. Korna dili (120 kredi)
+50. Pide tepsisi (140 kredi)
+51. İhale sabahı (300 kredi)
+52. Gün batımı (500 kredi)
+
 ## Kurallar
 - Silah yoktur: ne oyuncuda ne başkasında.
-- Her bölümde 5 ila 7 görev; her görev 3 ila 6 dakika. Aynı görev türü art arda gelmez.
+- Her bölümde 7 ila 11 görev; görevler 1 ila 10 dakika sürer. Aynı görev türü art arda gelmez.
 - Her bölüm oyuncuya kalıcı bir şey verir: araba, dükkân geliri, tekne, kısa yol, kıyafet, ev.
 - Hikâyenin hiçbir adımı parayla ya da reklamla kilitlenmez.
 - Başarısız görev aynı yerden yeniden başlar.

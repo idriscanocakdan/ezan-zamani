@@ -16,7 +16,7 @@ openstreetmap.org/copyright   overturemaps.org
 Ağaçların yeri ve boyu: Meta ve World Resources Institute, CC BY 4.0.
 Arazi örtüsü: ESA WorldCover (Copernicus Sentinel verisi içerir), CC BY 4.0. Veriler oyuna uyarlandı.
 Yükseklik: Terrain Tiles (Mapzen), SRTM, EU-DEM, ETOPO1. github.com/tilezen/joerd
-Yüzey dokuları: Poly Haven, CC0.
+Yüzey dokuları ve sokak eşyası modelleri: Poly Haven, CC0.
 İnsan modelleri ve hareketleri: Microsoft Rocketbox Avatar Library, MIT lisansı.
 Copyright (c) 2020 Microsoft. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the 'Software'), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 Oyun motoru: Godot Engine, MIT lisansı. godotengine.org/license
@@ -97,7 +97,8 @@ func _listele(l: Array) -> void:
 	panel.size.y = 0
 func _bas_sokak(t: String) -> Array:
 	var s := Harita.sade(t.strip_edges())
-	return _sokaklar.filter(func(y: Array) -> bool: return s == "" or s in Harita.sade(y[0])).slice(0, 5).map(func(y: Array) -> Dictionary: return {"ad": y[0], "ust": "", "la": y[1], "lo": y[2]})
+	var on := [{"ad": "Kadılar Yokuşu", "ust": "· önerilen", "la": 41.1300, "lo": 37.2853}] if s == "" else []
+	return on + _sokaklar.filter(func(y: Array) -> bool: return s == "" or s in Harita.sade(y[0])).slice(0, 5 - on.size()).map(func(y: Array) -> Dictionary: return {"ad": y[0], "ust": "", "la": y[1], "lo": y[2]})
 func _yazildi(t: String) -> void:
 	_sira += 1
 	var n := _sira

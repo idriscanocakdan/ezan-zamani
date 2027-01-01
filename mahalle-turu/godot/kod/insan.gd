@@ -37,7 +37,7 @@ static func _malzeme(tip: String, ad: String) -> StandardMaterial3D:
 	var an := tip + "_" + ad
 	if _mat.has(an): return _mat[an]
 	var q := StandardMaterial3D.new(); var sac := ad == "opacity"
-	q.albedo_texture = load("res://model/%s_color.%s" % [an, "png" if sac else "jpg"]); q.roughness = 0.58 if ad == "head" else (0.62 if sac else 0.88); q.metallic_specular = 0.42 if ad == "head" else 0.25
+	q.albedo_texture = load("res://model/%s_color.%s" % [an, "png" if sac else "jpg"]); q.roughness = 0.72 if ad == "head" else (0.95 if sac else 0.9); q.metallic_specular = 0.12 if ad == "head" else (0.06 if sac else 0.2)
 	if sac: q.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; q.alpha_scissor_threshold = 0.38; q.cull_mode = BaseMaterial3D.CULL_DISABLED; q.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
 	elif ResourceLoader.exists("res://model/%s_normal.jpg" % an): q.normal_enabled = true; q.normal_texture = load("res://model/%s_normal.jpg" % an)
 	_mat[an] = q; return q

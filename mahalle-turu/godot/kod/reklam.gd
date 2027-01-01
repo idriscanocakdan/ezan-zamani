@@ -1,7 +1,7 @@
 class_name Reklam
 extends Node
 # Reklam yalnızca oyun açılırken yükleme ekranında ve oyuncu isteyince çıkar, sürerken asla.
-# Birim kimlikleri proje ayarlarında durur; boşsa Google'ın herkese açık deneme reklamları kullanılır.
+# Birim kimlikleri proje ayarlarında durur; deneme derlemesinde Google'ın herkese açık deneme reklamları kullanılır.
 const DENEME := {"Android": {"giris": "ca-app-pub-3940256099942544/9257395921", "odul": "ca-app-pub-3940256099942544/5224354917"},
 	"iOS": {"giris": "ca-app-pub-3940256099942544/5575463023", "odul": "ca-app-pub-3940256099942544/1712485313"}}
 var magaza: Magaza
@@ -18,7 +18,7 @@ signal _hazir
 static func var_mi() -> bool: return OS.get_name() in ["Android", "iOS"] and Engine.has_singleton("PoingGodotAdMob")
 func _birim(tur: String) -> String:
 	var s: String = ProjectSettings.get_setting("mahalle/reklam_%s_%s" % [tur, OS.get_name().to_lower()], "")
-	return s if s and not OS.is_debug_build() else DENEME[OS.get_name()][tur]
+	return DENEME[OS.get_name()][tur] if OS.is_debug_build() else s # yayında kimlik yoksa reklam hiç istenmez
 func _istek() -> AdRequest:
 	var r := AdRequest.new(); r.extras["npa"] = "1"; return r # kişiselleştirilmemiş reklam iste
 
@@ -41,13 +41,13 @@ func _basla() -> void:
 	MobileAds.initialize(d)
 
 func _odul_iste() -> void:
-	if _odul_reklam: return
+	if _odul_reklam or _birim("odul") == "": return
 	var g := RewardedAdLoadCallback.new()
 	g.on_ad_loaded = func(r: RewardedAd) -> void: _odul_reklam = r
 	g.on_ad_failed_to_load = func(_h: LoadAdError) -> void: pass
 	_odul_yukle = RewardedAdLoader.new(); _odul_yukle.load(_birim("odul"), _istek(), g)
 func _giris_iste() -> void:
-	if not _giris_olur(): _hazir.emit(); return
+	if not _giris_olur() or _birim("giris") == "": _hazir.emit(); return
 	var g := AppOpenAdLoadCallback.new()
 	g.on_ad_loaded = func(r: AppOpenAd) -> void: _giris_reklam = r; _hazir.emit()
 	g.on_ad_failed_to_load = func(_h: LoadAdError) -> void: _hazir.emit()

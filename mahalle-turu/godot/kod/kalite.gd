@@ -9,6 +9,12 @@ var no: int = clampi(Kayit.al("kalite", 0), 0, BASAMAK.size() - 1)
 var _kare := PackedFloat32Array()
 var _t := 0.0
 var _kotu := 0
+var kilit: bool = Kayit.al("kalite_kilit", false)
+func sonraki() -> void: # otomatik, yüksek, orta, düşük, en akıcı
+	if not kilit: kilit = true; no = 0
+	elif no < BASAMAK.size() - 1: no += 1
+	else: kilit = false; no = 1
+	Kayit.yaz("kalite", no); Kayit.yaz("kalite_kilit", kilit); _uygula()
 func _ready() -> void: Engine.max_fps = 60; _uygula()
 func _process(_dt: float) -> void:
 	var g := get_process_delta_time()
@@ -17,7 +23,7 @@ func _process(_dt: float) -> void:
 	if _t < PENCERE: return
 	_kare.sort(); var orta := _kare[_kare.size() / 2] # ortanca: harita yüklenirken olan tek takılma sayılmaz
 	_kare.clear(); _t = 0.0; _kotu = _kotu + 1 if orta > 1.0 / 40.0 else 0
-	if _kotu >= 2 and no < BASAMAK.size() - 1:
+	if not kilit and _kotu >= 2 and no < BASAMAK.size() - 1:
 		no += 1; _kotu = 0; Kayit.yaz("kalite", no); _uygula(); print("kalite ", no, " kare ", snappedf(orta * 1000.0, 0.1), " ms")
 func _uygula() -> void:
 	var b: Array = BASAMAK[no]; var v := get_viewport()

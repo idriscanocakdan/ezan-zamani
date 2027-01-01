@@ -41,6 +41,10 @@ static func isler(d: Dunya, p: Vector2) -> Array:
 	o.sort_custom(func(x: Dictionary, z: Dictionary) -> bool: return x.m < z.m)
 	return o
 
+static var _d := []
+static func _dar() -> Array:
+	if _d.is_empty(): _d = JSON.parse_string(FileAccess.get_file_as_string("res://veri/dar.json"))
+	return _d
 static func rota(d: Dunya, a: Vector2, b: Vector2) -> Dictionary:
 	var A := AStar2D.new()
 	var no := {}
@@ -57,6 +61,9 @@ static func rota(d: Dunya, a: Vector2, b: Vector2) -> Dictionary:
 				ad[Vector2i(son, no[k])] = y.ad; ad[Vector2i(no[k], son)] = y.ad
 			son = no[k]
 	if no.is_empty(): return {}
+	for q: Array in _dar(): # binaların yola taştığı dar geçitler son çare (tools/dar_yol.py)
+		var k := Vector2i((d.c.xz(q[0], q[1]) * 2.0).round())
+		if no.has(k): A.set_point_weight_scale(no[k], 4.0)
 	var kume := {}; var buyuk := [] # ana yol ağından kopuk parçalar elenir: hedef en yakın ulaşılır yola bağlanır
 	var kom := {}
 	for z: Vector2i in ad: kom.get_or_add(z.x, []).append(z.y)

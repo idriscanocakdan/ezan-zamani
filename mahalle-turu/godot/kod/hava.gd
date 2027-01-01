@@ -25,7 +25,8 @@ void sky(){
 	vec3 c = mix(uf, ust, pow(y, 0.48));
 	c += vec3(1.0,0.55,0.25)*al*yk*pow(1.0-y,6.0)*0.35;
 	float a = max(dot(d, g), 0.0);
-	float yil = step(0.9975, h(floor(d.xz/(d.y+0.35)*240.0))) * step(0.04,d.y) * (1.0-smoothstep(-0.2,-0.05,e)) * (1.0-bulut);
+	vec2 yp = d.xz/(d.y+0.35)*150.0; vec2 yh = floor(yp); float yr = h(yh), yl = length(fract(yp)-0.5-0.3*(vec2(h(yh+3.0),h(yh+7.0))-0.5));
+	float yil = step(0.985, yr) * (1.0-smoothstep(0.03,0.10+0.14*fract(yr*900.0),yl)) * (0.35+0.65*fract(yr*3000.0)) * step(0.04,d.y) * (1.0-smoothstep(-0.2,-0.05,e)) * (1.0-bulut);
 	c += vec3(yil)*0.8;
 	vec2 q = d.xz/(y+0.18)*0.9 + zaman*0.004; float k = fb(q*1.5);
 	float m = smoothstep(0.78-bulut*0.62, 1.0-bulut*0.52, k) * smoothstep(0.0,0.14,d.y);
@@ -86,11 +87,11 @@ func guncelle(dt: float, la: float, lo: float, nerede: Vector3, hemen := false) 
 	var ay := Vector3(0.35, 0.8, 0.45).normalized()
 	_yon = g if g.y > 0.015 else ay
 	gunes.look_at_from_position(Vector3.ZERO, -_yon, Vector3.UP if absf(_yon.y) < 0.99 else Vector3.RIGHT)
-	gunes.light_color = Color(1.0, 0.50, 0.24).lerp(Color(1.0, 0.94, 0.85), smoothstep(0.0, 0.38, g.y)) if g.y > 0.015 else Color(0.55, 0.66, 1.0)
+	gunes.light_color = Color(1.0, 0.50, 0.24).lerp(Color(1.0, 0.94, 0.85), smoothstep(0.0, 0.38, g.y)) if g.y > 0.015 else Color(0.72, 0.78, 0.95)
 	gunes.light_energy = lerpf(0.25, 2.7 if not web else 2.3, smoothstep(0.01, 0.3, g.y)) * (1.0 - kapali * 0.82) if g.y > 0.015 else 0.10 * (1.0 - kapali * 0.6)
 	gunes.shadow_opacity = 1.0 - kapali * 0.5
-	env.ambient_light_energy = lerpf(2.1, 1.1, gun); env.ambient_light_sky_contribution = 0.55 if gece < 0.5 else 0.5; env.glow_enabled = gece > 0.3
-	env.ambient_light_color = Color(0.20, 0.25, 0.40).lerp(Color(0.64, 0.57, 0.49), gun)
+	env.ambient_light_energy = lerpf(1.35, 1.1, gun); env.ambient_light_sky_contribution = lerpf(0.55, 0.22, gece); env.glow_enabled = gece > 0.3
+	env.ambient_light_color = Color(0.30, 0.265, 0.25).lerp(Color(0.64, 0.57, 0.49), gun)
 	env.tonemap_exposure = lerpf(2.3, 1.25, gun) if web else lerpf(1.45, 1.3, gun)
 	env.fog_density = 0.0013 + _h.sis * 0.022 + clampf(_h.yagis, 0.0, 3.0) * 0.0014
 	env.fog_light_color = Color(0.03, 0.04, 0.07).lerp(Color(0.66, 0.75, 0.84), gun).lerp(Color(0.72, 0.52, 0.42), smoothstep(-0.1, 0.0, g.y) * (1.0 - smoothstep(0.04, 0.25, g.y)) * 0.6)
