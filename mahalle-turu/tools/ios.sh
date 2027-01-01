@@ -20,6 +20,7 @@ arsiv)
   "$G" --headless --path . --export-release iOS "cikti/ios/$AD.xcodeproj" > "$GECICI/ver.log" 2>&1 || { grep -v savepack "$GECICI/ver.log" | tail -40; hata "Xcode projesi üretilemedi"; }
   if grep -E "SCRIPT ERROR|Parse Error" "$GECICI/al.log" "$GECICI/ver.log"; then hata "Oyun kodunda hata var"; fi
   /usr/libexec/PlistBuddy -c "Set :CFBundleDevelopmentRegion tr" "$PL"
+  /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string AppIcon" "$PL"
   xc archive -project "$C/$AD.xcodeproj" -scheme $AD -configuration Release -destination 'generic/platform=iOS' -archivePath "$A" \
     CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION="${YAPI:-1}"
   U="$A/Products/Applications/$AD.app"; test -d "$U" || hata "Arşivde uygulama yok"
@@ -28,6 +29,8 @@ arsiv)
     v=$(oku $k); echo "$k = $v"; [ -n "$v" ] || hata "Info.plist: $k boş"; done
   [ "$(oku CFBundleIdentifier)" = "${KIMLIK:-com.idriscanocakdan.unye}" ] || hata "Uygulama kimliği yanlış"
   [ "$(oku ITSAppUsesNonExemptEncryption)" = false ] || hata "Şifreleme beyanı eksik"
+  oku CFBundleIcons
+  [ "$(oku CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName)" = AppIcon ] && test -s "$U/Assets.car" || hata "Uygulama simgesi pakete girmemiş"
   test -f "$U/PrivacyInfo.xcprivacy" || hata "Gizlilik bildirimi pakette yok"
   test -s "$U/$AD.pck" || hata "Oyun verisi pakette yok"
   lipo -archs "$U/$AD"; du -sh "$U" ;;
