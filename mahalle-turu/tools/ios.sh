@@ -53,15 +53,30 @@ for x in json.load(sys.stdin)["runtimes"]: print(x["name"],x.get("supportedArchi
   [ -n "$T" ] || hata "x86_64 çalıştırabilen sanal iPhone yok"
   xcrun simctl boot "$T"; xcrun simctl bootstatus "$T" > /dev/null
   xcrun simctl install "$T" "$GECICI/sim/Build/Products/Release-iphonesimulator/$AD.app"
-  # $1 ad, $2 saniye, kalanı oyuna
-  calis() { local ad=$1 sn=$2; shift 2
-    xcrun simctl launch --terminate-running-process --stdout="$PWD/cikti/dene/$ad.log" --stderr="$PWD/cikti/dene/$ad.hata" "$T" "$K" "$@"; sleep "$sn"
+  # $1 çizici, $2 ad, $3 saniye, kalanı oyuna; kapanırsa 1 döner
+  calis() { local c=$1 ad=$1-$2 sn=$3; shift 3; echo "== $ad"
+    xcrun simctl launch --terminate-running-process --stdout="$PWD/cikti/dene/$ad.log" --stderr="$PWD/cikti/dene/$ad.hata" "$T" "$K" --accessibility disabled --rendering-method "$c" "$@" || return 1
+    for _ in $(seq $((sn / 5))); do sleep 5; xcrun simctl spawn "$T" launchctl list > "$GECICI/acik.txt" || true; grep -q "$K" "$GECICI/acik.txt" || break; done
     xcrun simctl io "$T" screenshot "cikti/dene/$ad.png" || true
-    cat "cikti/dene/$ad.log" "cikti/dene/$ad.hata" | tail -25
-    xcrun simctl spawn "$T" launchctl list | grep -q "$K" || hata "Oyun sanal iPhone'da kapandı ($ad)"
+    tail -25 "cikti/dene/$ad.log"; tail -25 "cikti/dene/$ad.hata"
+    # küçük resmi günlüğe yaz: indirmeden bakılabilsin
+    sips -Z 640 -s format jpeg -s formatOptions 45 "cikti/dene/$ad.png" --out "$GECICI/k.jpg" > /dev/null && { echo "RESIM $ad"; base64 -b 180 -i "$GECICI/k.jpg"; echo "RESIM SON"; } || true
+    if ! grep -q "$K" "$GECICI/acik.txt"; then echo "$ad kapandı"; sleep 8
+      local r; r=$(ls -t ~/Library/Logs/DiagnosticReports/$AD*.ips 2>/dev/null | head -1 || true)
+      [ -z "$r" ] || python3 - "$r" <<'P' || true
+import json,sys
+t=open(sys.argv[1]).read().split('\n',1)[1];d=json.loads(t);g=d.get('usedImages',[])
+print('KAPANMA',d.get('exception'),d.get('termination'),d.get('asi'))
+for f in d['threads'][d.get('faultingThread',0)]['frames'][:24]: print('  ',g[f['imageIndex']].get('name') if g else '',f.get('symbol'),f.get('symbolLocation'))
+P
+      return 1; fi
     if grep -hE "SCRIPT ERROR|Parse Error" "cikti/dene/$ad.log" "cikti/dene/$ad.hata"; then hata "Oyunda hata ($ad)"; fi; }
-  calis giris 60 --accessibility disabled --rendering-method gl_compatibility
-  calis oyun 110 --accessibility disabled --rendering-method gl_compatibility -- "--yer=41.13098,37.28632,Cumhuriyet Meydanı" --hikayesiz=1 --sunucu= --saat=13 --hava=acik ;;
+  tamam=""
+  for c in mobile gl_compatibility; do # gerçek iPhone mobile (Metal) kullanır
+    if calis $c giris 60 && calis $c oyun 110 -- "--yer=41.13098,37.28632,Cumhuriyet Meydanı" --hikayesiz=1 --sunucu= --saat=13 --hava=acik; then tamam=$c; break; fi
+  done
+  [ -n "$tamam" ] || hata "Oyun sanal iPhone'da iki çizicide de kapandı"
+  echo "Oyun sanal iPhone'da açık kaldı: $tamam" ;;
 yukle)
   cat > "$GECICI/ver.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
