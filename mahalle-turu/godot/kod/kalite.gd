@@ -1,0 +1,26 @@
+class_name Kalite
+extends Node
+# Oyun telefonda kasarsa çözünürlük ve gölgeyi basamak basamak düşürür, bulduğu ayarı hatırlar.
+const BASAMAK := [[1.0, 130.0, true], [0.85, 90.0, false], [0.7, 55.0, false], [0.6, 0.0, false]] # ölçek, gölge uzaklığı, kenar yumuşatma
+const PENCERE := 3.0 # saniye
+var gunes: DirectionalLight3D
+var oynuyor: Callable
+var no: int = clampi(Kayit.al("kalite", 0), 0, BASAMAK.size() - 1)
+var _kare := PackedFloat32Array()
+var _t := 0.0
+var _kotu := 0
+func _ready() -> void: Engine.max_fps = 60; _uygula()
+func _process(_dt: float) -> void:
+	var g := get_process_delta_time()
+	if not oynuyor.call(): _kare.clear(); _t = 0.0; _kotu = 0; return
+	_kare.append(g); _t += g
+	if _t < PENCERE: return
+	_kare.sort(); var orta := _kare[_kare.size() / 2] # ortanca: harita yüklenirken olan tek takılma sayılmaz
+	_kare.clear(); _t = 0.0; _kotu = _kotu + 1 if orta > 1.0 / 40.0 else 0
+	if _kotu >= 2 and no < BASAMAK.size() - 1:
+		no += 1; _kotu = 0; Kayit.yaz("kalite", no); _uygula(); print("kalite ", no, " kare ", snappedf(orta * 1000.0, 0.1), " ms")
+func _uygula() -> void:
+	var b: Array = BASAMAK[no]; var v := get_viewport()
+	v.scaling_3d_scale = b[0]; v.msaa_3d = Viewport.MSAA_2X if b[2] else Viewport.MSAA_DISABLED
+	gunes.shadow_enabled = b[1] > 0.0
+	if b[1] > 0.0: gunes.directional_shadow_max_distance = b[1]

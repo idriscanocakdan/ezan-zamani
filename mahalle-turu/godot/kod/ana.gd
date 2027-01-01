@@ -56,6 +56,9 @@ func _ready() -> void:
 	k.add_child(profil); profil.bitti.connect(func() -> void:
 		canli.gorunum("#" + araba.boya.albedo_color.to_html(false), araba.arac)
 		if dunya.c: ui.show())
+	var kalite := Kalite.new(); kalite.gunes = hava.gunes; kalite.oynuyor = func() -> bool: return ui.visible and dunya.c != null and (not arg.has("resim") or arg.has("kdene"))
+	if arg.has("kalite"): kalite.no = arg.kalite.to_int()
+	add_child(kalite)
 	menu.d = dunya; k.add_child(menu); menu.hide(); menu.basla.connect(git)
 	menu.hedef.connect(func(a: float, b: float, s: String) -> void: ui.show(); rota.kur(araba.p, Vector2(a, b), s))
 	menu.kapandi.connect(func() -> void: ui.show())
