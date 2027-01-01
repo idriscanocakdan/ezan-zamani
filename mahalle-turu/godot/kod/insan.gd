@@ -17,6 +17,7 @@ var _agir := false
 var _vites := 0 # 0 durur, 1 yürür, 2 hızlı yürür, 3 tempolu koşar, 4 ara, 5 depar
 var _yaw := INF
 var _yat := 0.0
+var havada := false
 var adim := 0 # atılan adım sayısı (ayak sesi için)
 var _dur := ""
 var konusuyor := false
@@ -66,12 +67,16 @@ func canlan(dt: float, hiz: float) -> void:
 	_hiz = lerpf(_hiz, absf(hiz), minf(1.0, dt * 12.0)); _konus += dt
 	while _vites < 5 and _hiz > ESIK[_vites] * 1.05: _vites += 1
 	while _vites > 0 and _hiz < ESIK[_vites - 1] * 0.92: _vites -= 1
-	if _vites > 0: _adimla()
+	if havada: # koşunun havadaki adımında asılı kalır
+		var y := "kos_" + _c
+		if _a.current_animation != y: _a.play(y, 0.12); _a.seek(0.0)
+		_a.speed_scale = 0.22
+	elif _vites > 0: _adimla()
 	elif konusuyor: _oyna(("anlat_" + _c) if _dur.ends_with("2") else ("anlat_" + _c + "2"))
 	elif dinliyor: _oyna("dinle_" + _c)
 	else: _oyna(_dur)
 	var once := _a.current_animation_position; _a.advance(dt)
-	if _vites > 0: # ayak, öne uzandıktan hemen sonra basar: turda iki adım
+	if _vites > 0 and not havada: # ayak, öne uzandıktan hemen sonra basar: turda iki adım
 		var u := _a.current_animation_length; var x := floori(fposmod(once / u - 0.07, 1.0) * 2.0); var y := floori(fposmod(_a.current_animation_position / u - 0.07, 1.0) * 2.0)
 		if x != y: adim += 1
 	_egil(dt)

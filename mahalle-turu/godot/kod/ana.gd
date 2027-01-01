@@ -203,8 +203,9 @@ func _yola_don() -> void: # sıkışan arabayı yol tarifinin az ilerisine, tari
 		var z := rota.yol[i + 1]
 		if z.distance_to(araba.p) > 9.0 and z.distance_to(araba.p) < 60.0 and _acik_yer(z): q = z; e = (rota.yol[mini(i + 2, rota.yol.size() - 1)] - rota.yol[i]).normalized(); break
 	if q == Vector2.INF:
-		for l: Array in dunya.yerler(araba.p, 90.0):
-			if l[0].distance_to(araba.p) > 6.0 and _acik_yer(l[0]): q = l[0]; e = Vector2(sin(l[1]), cos(l[1])); break
+		for r: float in [90.0, 400.0]:
+			for l: Array in dunya.yerler(araba.p, r):
+				if q == Vector2.INF and l[0].distance_to(araba.p) > 6.0 and _acik_yer(l[0]): q = l[0]; e = Vector2(sin(l[1]), cos(l[1]))
 	if q == Vector2.INF: return
 	araba.koy(q, atan2(e.x, e.y)); trafik.sifirla(); kam_a = araba.a; _sk_t = 0.0; ui.sikis = false
 func _acik_yer(q: Vector2) -> bool: return dunya.karo(q) != null and dunya.yakin("duvarlar", q, 1.6).all(func(s: Dictionary) -> bool: return Geometry2D.get_closest_point_to_segment(q, s.a, s.b).distance_to(q) > 1.5)
@@ -319,9 +320,13 @@ func _yuru(dt: float) -> void:
 	# ileri giderken kamera ağırdan arkaya geçer; yana adımda dönmez, oyuncu bakarken hiç karışmaz
 	var hd_ := -v.x * 0.75 * clampf(v.y + 0.25, 0.0, 1.0) if _bak_t <= 0.0 else 0.0
 	_kam_h = lerpf(_kam_h, hd_, minf(1.0, dt * 5.0)); kam_a += _kam_h * dt
+	yaya.kalabalik = kalabalik
+	if arg.has("zip"): ui.zipla = true; print("ZIP ", snappedf(yaya.h, 0.01), " ", snappedf(yaya.hiz, 0.1)) # deneme
+	if ui.zipla or (Input.is_key_pressed(KEY_SPACE) and yaya.h <= 0.0): yaya.zipladi = 0.15; ui.zipla = false
 	var f := Vector2(sin(kam_a), cos(kam_a)); var sag := Vector2(-f.y, f.x)
 	if arg.has("sur"): v = Vector2(0, 1)
 	yaya.adim(dt, bot.yuru(dt) if bot else f * v.y + sag * v.x, ui.kos or (bot != null and not (not hikaye.bitti() and hikaye.su_an().has("denge"))) or Input.is_key_pressed(KEY_SHIFT) or arg.has("kos"), araba)
+	if yaya.indi: ses.ayak(5.0)
 	if yaya.insan.adim != _adim: _adim = yaya.insan.adim; ses.ayak(yaya.hiz)
 	ui.eylem = hikaye.eylem()
 	if ui.eylem == "" and araba_var and araba.p.distance_to(yaya.p) < 3.6: ui.eylem = "Bin"
@@ -363,7 +368,8 @@ func _process(dt: float) -> void:
 	if bot and not bot.hazir(): return
 	if ui.yukleniyor: return
 	var g := ui.oku()
-	if arg.has("sur"): g.gaz = 1.0
+	if arg.has("sur"): g.gaz = 1.0; g.yon = arg.sur.to_float()
+	if _fg: g = _fg.duplicate()
 	if bot:
 		bot.her(dt)
 		if not yayan: g = bot.sur(dt)
@@ -371,9 +377,9 @@ func _process(dt: float) -> void:
 	if yayan: g = {"gaz": 0.0, "fren": 0.0, "yon": 0.0, "el": true, "drift": false, "korna": false, "tutus": 1.0}; _yuru(dt)
 	rota.yaya = yayan; ses.yaya = yayan; ui.benp = ben(); ui.bena = bena(); ui.araba_var = araba_var
 	hikaye.arabada = not yayan; hikaye.bakis = kam_a; hikaye.guncelle(dt, ben(), ui.visible and not menu.visible and gorev.rol == "")
-	if not bot: kalabalik.guncelle(dt, ben(), hava.gece); kediler.guncelle(dt, ben())
+	if not bot: kalabalik.guncelle(dt, ben(), hava.gece, araba, not yayan); kediler.guncelle(dt, ben())
 	hikaye_sus -= dt
-	if hikaye_sus <= 0.0 and rota.hedef == Vector2.INF and hikaye.hedef() != Vector2.INF and gorev.rol == "" and hikaye.hedef().distance_to(ben()) > (14.0 if yayan else 60.0) and ui.visible and not rota.hesap and _t - _kay > 2.0: _kay = _t; rota.kur(ben(), dunya.c.ll(hikaye.hedef()), "Görev", false)
+	if hikaye_sus <= 0.0 and rota.hedef == Vector2.INF and hikaye.hedef() != Vector2.INF and not (yayan and araba_var and hikaye.su_an().get("araba", false)) and gorev.rol == "" and hikaye.hedef().distance_to(ben()) > (14.0 if yayan else 60.0) and ui.visible and not rota.hesap and _t - _kay > 2.0: _kay = _t; rota.kur(ben(), dunya.c.ll(hikaye.hedef()), "Görev", false)
 	var once := araba.p
 	araba.bos_depo = ui.yakit <= 0.0
 	if not yayan: araba.adim(dt, g, [])
@@ -413,6 +419,8 @@ func _process(dt: float) -> void:
 		var s := Time.get_datetime_dict_from_unix_time(int(hava.simdi()) + 10800) # Türkiye: UTC+3
 		ui.saat = "%02d:%02d" % [s.hour, s.minute]
 	_kamera(dt)
+	if arg.has("yakin"): # deneme: arabaya yandan ya da arkadan yakın bak (açı derece)
+		var ya := araba.a + deg_to_rad(arg.yakin.to_float()); var yo := araba.position + Vector3(sin(ya), 0.16, cos(ya)) * 5.0; kam.fov = 50; kam.look_at_from_position(yo, araba.position + Vector3(0, 0.6, 0)); ui.hide()
 	if arg.has("kus"): # deneme: hedefe yukarıdan bak (x,z metre kayması, yükseklik)
 		var q: PackedStringArray = arg.kus.split(",")
 		var h := dunya.c.xz(nokta.x, nokta.y)
@@ -458,7 +466,7 @@ func _kamera(dt: float) -> void:
 	kam.fov = (66.0 if size_dik() else 56.0) + minf(12.0, absf(araba.hiz) * 0.35)
 	if kam_tur == 2:
 		var t := araba.govde.global_transform; kam.near = 0.05; kam.fov = 78.0 if size_dik() else 64.0
-		var tb := araba.global_transform.basis.orthonormalized().slerp(t.basis.orthonormalized(), 0.4) # baş gövdeden az sallanır
+		var tb := Araba.zemine(dunya, araba.p, araba.a).basis.orthonormalized().slerp(t.basis.orthonormalized(), 0.4) # baş gövdeden az sallanır
 		kam.global_transform = Transform3D(tb * Basis(Vector3.UP, PI - araba._dir * 0.35 + _bk_a) * Basis(Vector3.RIGHT, -0.10), t * Araba.GOZ); return
 	kam_a = lerp_angle(kam_a, araba.a + araba._sap * 0.20, minf(1.0, dt * 5.0)) # dönüşün içine bakar, geride kalmaz
 	var ka := kam_a + _bk_a; var kf := Vector2(sin(ka), cos(ka))
@@ -621,6 +629,7 @@ func _resimler() -> void:
 			var a0 := araba.a; var t0 := Time.get_ticks_msec(); var sap := 0.0
 			while Time.get_ticks_msec() - t0 < 900: ui.deneme_yon = y[1]; await get_tree().process_frame; sap = maxf(sap, absf(angle_difference(kam_a, araba.a)))
 			print("KUM sür ", y[0], ": araba ", snappedf(rad_to_deg(a0 - araba.a), 0.1), " derece sağa, kamera en çok ", snappedf(rad_to_deg(sap), 0.1), " derece geride, vites ", araba.vites + 1); ui.deneme_yon = 0.0
+	if arg.has("fizik"): await _fizik_dene(); print("iş fizik")
 	if arg.has("kedi"): # deneme: kediye yakından bak
 		for k in 3:
 			var ke := Kediler.yap(k); var kq := ben() + Vector2(0.55 * k, 0.9); ke.position = Vector3(kq.x, Yaya.zemin(dunya, kq), kq.y); ke.rotation.y = 0.6 - 0.5 * k; add_child(ke)
@@ -675,3 +684,35 @@ func _resimler() -> void:
 	get_viewport().get_texture().get_image().save_png(arg.resim)
 	print("resim ", araba.p, " ", ui.sokak, " canli=", canli.liste().size(), " fps=", Engine.get_frames_per_second(), " ucgen=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " cagri=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 	get_tree().quit()
+
+var _fg := {}
+func _sn(n: float, g: Dictionary) -> void: # deneme: g kumandasıyla n saniye sür
+	_fg = {"gaz": 0.0, "fren": 0.0, "yon": 0.0, "el": false, "drift": false, "korna": false}; _fg.merge(g, true)
+	for _i in roundi(n * 30.0): await get_tree().process_frame
+func _fizik_dene() -> void:
+	araba_var = true; var iy := {}; var en := 0.0
+	for s: Dictionary in dunya.yakin("yollar_i", ben(), 420.0):
+		var l: float = s.a.distance_to(s.b) + (40.0 if s.yol.tur in ["primary", "secondary"] else 0.0)
+		if not s.yol.yaya and l > en: en = l; iy = s
+	var b: Vector2 = iy.a; var ay := atan2(iy.b.x - iy.a.x, iy.b.y - iy.a.y); araba.koy(b, ay); _bin(); ui.yakit = 1.0
+	var yaz := func(ad: String) -> void: print("FZK ", ad, " | hız ", snappedf(araba.hiz * 3.6, 0.1), " km/s, yer ", araba.p.snappedf(0.1), ", yol ", snappedf(araba.p.distance_to(b), 0.1), " m, yan yatma ", snappedf(rad_to_deg(araba.basis.get_euler().z), 0.1), ", öne ", snappedf(rad_to_deg(araba.basis.get_euler().x), 0.1), ", yükseklik ", snappedf(araba.position.y - dunya.y(araba.p), 0.01), ", vites ", araba.vites, " devir ", snappedf(araba.devir, 0.01), " teker ", araba.fizik.get_wheel_contact_count(), " çarpma ", snappedf(araba.carpma, 0.1))
+	print("FZK yol ", iy.yol.ad, " ", iy.a.distance_to(iy.b), " eğim ", dunya.egim(b))
+	await _sn(1.0, {}); yaz.call("dur")
+	for i in 6: await _sn(1.0, {"gaz": 1.0}); yaz.call("gaz %d" % (i + 1))
+	b = araba.p; await _sn(1.0, {"fren": 1.0}); yaz.call("fren 1"); await _sn(1.0, {"fren": 1.0}); yaz.call("fren 2"); await _sn(2.0, {"fren": 1.0}); yaz.call("geri")
+	for y: Array in [["sağ 30", 8.3, 1.0, false], ["sağ 60", 16.6, 1.0, false], ["sol 60", 16.6, -1.0, false], ["el freni sağ 50", 14.0, 1.0, true], ["az sağ 90", 25.0, 0.3, false]]:
+		araba.koy(iy.a.lerp(iy.b, 0.5), ay); araba._v = Vector2(sin(ay), cos(ay)) * y[1]; await _sn(0.1, {}); var a0 := araba.a; var ek := 0.0
+		for i in 3: await _sn(0.3, {"gaz": 0.4, "yon": y[2], "drift": y[3]}); ek = maxf(ek, absf(Vector2(sin(araba.a), cos(araba.a)).angle_to(araba._v)))
+		yaz.call(y[0] + " dönüş " + str(snappedf(rad_to_deg(angle_difference(araba.a, a0)), 0.1)) + " kayma açısı " + str(snappedf(rad_to_deg(ek), 0.1)))
+	for d: Dictionary in dunya.yakin("duvarlar", ben(), 200.0): # duvara dik çarp
+		var m: Vector2 = (d.a + d.b) / 2.0; var n: Vector2 = (d.b - d.a).orthogonal().normalized(); var q := m + n * 9.0
+		if d.a.distance_to(d.b) < 8.0 or not d.has("bina") or not Yaya.gecer(dunya, q) or not Yaya.gecer(dunya, m + n * 4.0) or dunya.yakin("duvarlar", m + n * 5.5, 4.0).size() > 1: continue
+		b = q; araba.koy(q, atan2(-n.x, -n.y)); araba._v = -n * 14.0; var c := 0.0
+		for _i in 45: await _sn(0.034, {"gaz": 1.0}); c = maxf(c, araba.carpma)
+		yaz.call("duvar 50, en büyük darbe " + str(snappedf(c, 0.1)) + " duvara " + str(snappedf(Geometry2D.get_closest_point_to_segment(araba.p, d.a, d.b).distance_to(araba.p), 0.1))); break
+	for d: Dictionary in dunya.yakin("bordur", ben(), 150.0):
+		var o: Vector2 = (d.r[1] + d.r[2]) / 2.0; var ic: Vector2 = (d.r[0] + d.r[3]) / 2.0
+		if ic.distance_to(o) < 2.0: continue
+		var n := (o - ic).normalized(); b = ic - n * 6.0; araba.koy(b, atan2(n.x, n.y)); araba._v = n * 6.0; var h := 0.0
+		for _i in 30: await _sn(0.034, {}); h = maxf(h, araba.position.y - dunya.y(araba.p))
+		yaz.call("kaldırım, en çok yükselme " + str(snappedf(h, 0.01))); break

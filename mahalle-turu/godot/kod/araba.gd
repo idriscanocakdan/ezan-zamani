@@ -8,16 +8,9 @@ var hiz := 0.0
 var _v := Vector2.ZERO
 var _dir := 0.0
 var _sap := 0.0
-var _ivme := 0.0
-var _don := 0.0
-var _gy := 0.0 # yumuşatılmış direksiyon
-var _gz := 0.0 # yumuşatılmış gaz
+var _don := [0.0, 0.0, 0.0, 0.0]
 var vites := 0
 var devir := 0.2 # 0..1, motor sesi ve ibre için
-var _vt := 0.0 # vites geçiş süresi
-var _yay := Vector4.ZERO # kaporta yayı: öne-arkaya, hızı, yana, hızı
-const VITES := [0.0, 6.0, 12.0, 19.0, 27.0, 42.0] # m/sn
-const TORK := [1.30, 1.12, 1.0, 0.92, 0.84]
 var _saglam := Vector2.INF
 var bos_depo := false
 var bakimsiz := false
@@ -73,14 +66,15 @@ const TEKER := [Vector3(-0.75, 0.31, 1.3), Vector3(0.75, 0.31, 1.3), Vector3(-0.
 func giydir(i: int, renk: Color) -> void:
 	arac = i; boya.albedo_color = renk; _m1.mesh = Malzeme.m.govde[i]; _m2.mesh = Malzeme.m.parca[i]
 	var t: Dictionary = ArabaModel.ARAC[i]
-	for k in 4: ArabaModel.teker_tak(teker[k], i, TEKER[k])
+	for k in 4: ArabaModel.teker_tak(teker[k], i, TEKER[k]); _ty[k] = teker[k].position.y
 	for l: Array in isiklar.values():
 		for q: Node3D in l: var w: Vector3 = ArabaModel.yer(i)[q.get_meta("ad")]; q.position = Vector3(w.x * q.get_meta("s"), w.y, w.z)
 	tepe.position = Vector3(0, t.tav + 0.0 + t.get("kalk", 0.0) - 1.40, 0)
 
-func _init(pd: Dunya) -> void: d = pd
+func _init(pd: Dunya) -> void: d = pd; zemin = Zemin.new(pd); fizik = AracFizik.new()
 
 func _ready() -> void:
+	for n: Node3D in [zemin, fizik]: n.top_level = true; add_child(n)
 	add_child(govde)
 	boya = Malzeme.m.boya.duplicate(); _m1.material_override = boya; govde.add_child(_m1); govde.add_child(_m2)
 	for w: Vector3 in TEKER:
@@ -102,85 +96,38 @@ func _lamba(ad: String, o: Vector3, e: Vector2, r: Color, g: float) -> void:
 	if not isiklar.has(ad): isiklar[ad] = []
 	isiklar[ad].append(q)
 
+var fizik: AracFizik # Easy Vehicle Physics (MIT): dört tekerin yayı, tutuşu ve motoru ayrı hesaplanır
+var zemin: Zemin
+var _yp := Vector2.INF # en son yazdıklarımız; dışarıdan değiştirilirse araba oraya konur
+var _yv := Vector2.INF
+var _ya := INF
+var _ters := 0.0
+var _ty := [0.31, 0.31, 0.31, 0.31] # takılı tekerin dingil yüksekliği
 func koy(pp: Vector2, pa: float) -> void:
-	p = pp; a = pa; _gy = 0.0; _gz = 0.0; vites = 0; devir = 0.14; _yay = Vector4.ZERO; _v = Vector2.ZERO; _dir = 0; _sap = 0; hiz = 0; _saglam = Vector2.INF; hayalet = 5.0; poz(0)
+	p = pp; a = pa; vites = 0; devir = 0.14; _v = Vector2.ZERO; _dir = 0; _sap = 0; hiz = 0; _saglam = Vector2.INF; _ters = 0.0
+	zemin.guncelle(p, Vector2.ZERO, true); fizik.koy(zemine(d, p, a).rotated_local(Vector3.UP, PI).translated(Vector3(0, 0.05, 0))); _yaz(); transform = zemine(d, p, a)
+func _yaz() -> void: _yp = p; _yv = _v; _ya = a
 
-func adim(dt: float, g: Dictionary, oteki: Array) -> void:
-	carpma = 0.0
-	var n := ceili(dt / 0.009)
-	for i in n: _alt(dt / n, g, oteki)
-	if hayalet > 0.0:
-		hayalet -= dt
-		if hayalet <= 0.0: # biriyle üst üsteyken katılaşma
-			for o: Dictionary in oteki:
-				if (o.p as Vector2).distance_to(p) < 5.5: hayalet = 0.5
-	poz(dt)
-
-func _alt(dt: float, g: Dictionary, oteki: Array) -> void:
-	var f := Vector2(sin(a), cos(a))
-	var r := Vector2(-f.y, f.x)
-	var vf := _v.dot(f)
-	var vr := _v.dot(r)
-	var v0 := vf
-	var gi: float = 0.0 if bos_depo else g.gaz
-	_gz = move_toward(_gz, gi, (4.5 if gi > _gz else 9.0) * dt); _gy = move_toward(_gy, g.yon, (4.0 if absf(g.yon) > absf(_gy) else 7.0) * dt); _vt -= dt
-	var gaz := _gz * (0.7 if bakimsiz else 1.0) * (0.25 if _vt > 0.0 else 1.0) # vites geçerken güç kesilir
-	if gaz > 0.0: vf += (9.0 if vf < -0.3 else 5.4 * TORK[vites] * (0.86 + 0.26 * sin(PI * clampf(devir, 0.0, 1.0))) * (1.0 - clampf(vf / 41.0, 0, 1))) * gaz * dt
-	if g.fren > 0.0: vf = maxf(0.0, vf - 10.5 * dt) if vf > 0.4 else maxf(-8.0, vf - 3.6 * dt)
-	if g.el: vf -= signf(vf) * minf(absf(vf), 7.0 * dt)
-	vf -= vf * (0.0009 * absf(vf) + (0.01 if gaz > 0.0 else 0.035)) * dt * 3.0
-	var e := d.egim(p)
-	var yokus := -e.dot(f) * 8.0
-	if not g.el and not (g.fren > 0.0 and absf(vf) < 0.4) and (absf(vf) > 0.15 or absf(yokus) > 0.6 or gaz > 0.0): vf += yokus * dt
-	elif gaz <= 0.0 and g.fren <= 0.0 and absf(vf) < 0.15: vf = 0.0
-	var ist: float = _gy * 0.56 / (1.0 + absf(vf) / 10.0)
-	_dir += clampf(ist - _dir, -2.2 * dt, 2.2 * dt)
-	var kay: bool = g.drift and absf(vf) > 4.0
-	var yw := -vf * tan(_dir) / 2.55
-	var lim = (13.0 if kay else 8.5 * g.get("tutus", 1.0)) / maxf(1.0, absf(vf))
-	yw = clampf(yw * (1.7 if kay else 1.0), -lim, lim)
-	_sap += (yw - _sap) * minf(1.0, (5.0 if kay else 11.0) * dt)
-	a += _sap * dt
-	var tut: float = (3.6 if kay else (5.0 if g.el else 15.0 * g.get("tutus", 1.0))) * dt
-	vr -= clampf(vr, -tut, tut)
-	if kay and gaz > 0.0: vf += 1.5 * dt
-	_ivme = (vf - v0) / dt; hiz = vf
-	var hm := absf(vf)
-	if vites < 4 and hm > VITES[vites + 1]: vites += 1; _vt = 0.20
-	elif vites > 0 and hm < VITES[vites] - 1.6: vites -= 1
-	var dv := clampf((hm - VITES[vites]) / (VITES[vites + 1] - VITES[vites]), 0.0, 1.0); dv = 0.14 + 0.86 * dv if vites == 0 else 0.38 + 0.62 * dv
-	if hm < 1.0: dv = maxf(dv, 0.14 + _gz * 0.35)
-	devir = lerpf(devir, dv, minf(1.0, dt * (14.0 if _vt > 0.0 else 9.0)))
-	_v = f * vf + r * vr
-	p += _v * dt
-	_carp(oteki)
+func adim(_dt: float, g: Dictionary, _oteki: Array) -> void:
+	if p != _yp or a != _ya: var v := _v; koy(p, a); _v = v
+	if _v != _yv: fizik.hizlan(Vector3(_v.x, 0, _v.y))
+	zemin.guncelle(p, _v)
+	if not zemin.hazir(p): fizik.dur(); return
+	fizik.sur(0.0 if bos_depo else g.gaz * (0.7 if bakimsiz else 1.0), g.fren, -g.yon, g.el, g.drift, g.get("tutus", 1.0))
+	var t := fizik.ara(); var i := -t.basis.z; transform = t.rotated_local(Vector3.UP, PI)
+	p = Vector2(t.origin.x, t.origin.z)
+	if absf(i.y) < 0.9: a = atan2(i.x, i.z)
+	_v = Vector2(fizik.linear_velocity.x, fizik.linear_velocity.z); hiz = -(fizik.linear_velocity * t.basis).z; _sap = fizik.angular_velocity.y
+	_dir = -(fizik.tk[0].rotation.y + fizik.tk[1].rotation.y) * 0.5
+	vites = maxi(0, fizik.current_gear - 1); devir = clampf(0.14 + 0.86 * (fizik.motor_rpm - fizik.idle_rpm) / (fizik.max_rpm - fizik.idle_rpm), 0.14, 1.0)
+	carpma = fizik.darbe; fizik.darbe = 0.0; _yaz()
+	_ters = _ters + _dt if t.basis.y.y < 0.35 and absf(hiz) < 2.0 or t.origin.y < d.y(p) - 1.5 else 0.0
+	if _ters > 1.2: koy(_saglam if _saglam != Vector2.INF else p, a); return # devrildi: düzelt
 	for b: Dictionary in d.yakin("binalar", p, 1.0):
 		if Geometry2D.is_point_in_polygon(p, b.r):
-			if _saglam != Vector2.INF: p = _saglam; _v = Vector2.ZERO
+			if _saglam != Vector2.INF: koy(_saglam, a)
 			return
-	_saglam = p
-
-func _it(o: float, q: Vector2, en: float, ov := Vector2.ZERO) -> void:
-	var f := Vector2(sin(a), cos(a))
-	var n := p + f * o - q
-	var l := n.length()
-	if l >= en or l < 0.00001: return
-	n /= l
-	p += n * (en - l)
-	var vn := (_v - ov).dot(n)
-	if vn < 0.0:
-		_v -= n * vn * 1.22; carpma = maxf(carpma, -vn)
-		a += clampf((f.y * n.x - f.x * n.y) * o * -vn * 0.012, -0.05, 0.05)
-
-func _carp(oteki: Array) -> void:
-	for o: float in [1.32, 0.0, -1.32]:
-		var q := p + Vector2(sin(a), cos(a)) * o
-		for s: Dictionary in d.yakin("duvarlar", q, 0.84): _it(o, Geometry2D.get_closest_point_to_segment(p + Vector2(sin(a), cos(a)) * o, s.a, s.b), 0.84)
-		for s: Dictionary in d.yakin("direk", q, 2.0): _it(o, s.p, 0.84 + s.r)
-		if hayalet > 0.0: continue
-		for k: Dictionary in oteki:
-			if k.hayalet or (k.p as Vector2).distance_to(p) > 7.0: continue
-			for w: float in [1.2, -1.2]: _it(o, k.p + Vector2(sin(k.a), cos(k.a)) * w, 1.68, Vector2(sin(k.a), cos(k.a)) * k.v)
+	_saglam = p; poz(_dt)
 
 static func zemine(dd: Dunya, q: Vector2, aa: float) -> Transform3D:
 	var e := dd.egim(q)
@@ -189,16 +136,11 @@ static func zemine(dd: Dunya, q: Vector2, aa: float) -> Transform3D:
 	return Transform3D(Basis(n.cross(f), n, f), Vector3(q.x, dd.y(q) + 0.03, q.y))
 
 func poz(dt: float) -> void:
-	transform = zemine(d, p, a)
-	_don += hiz * dt / 0.31
 	direksiyon.rotation.z = -_dir * 5.0; ibre.rotation.z = deg_to_rad(-135.0 + clampf(absf(hiz) * 3.6 / 160.0, 0, 1) * 270.0)
-	for _i in 2: # süspansiyon: hızlanınca arkaya, frende öne, virajda dışa yatar ve yaylanır
-		var u := dt / 2.0; _yay.y += ((clampf(_ivme * -0.0068, -0.06, 0.06) - _yay.x) * 120.0 - _yay.y * 12.0) * u; _yay.x += _yay.y * u
-		_yay.w += ((clampf(_sap * hiz * -0.0080, -0.075, 0.075) - _yay.z) * 105.0 - _yay.w * 11.0) * u; _yay.z += _yay.w * u
-	govde.rotation.x = _yay.x; govde.rotation.z = _yay.z
-	var yol_ := minf(absf(hiz) / 20.0, 1.0); govde.position.y = (sin(_don * 0.21) + 0.6 * sin(_don * 0.47 + 1.3)) * 0.006 * yol_
-	for i in 4: teker[i].rotation = Vector3(_don, -_dir * 1.1 if i < 2 else 0.0, 0)
-	for m: GeometryInstance3D in [govde.get_child(0), govde.get_child(1)]: m.transparency = 0.45 if hayalet > 0.0 else 0.0
+	leke.global_transform = zemine(d, p, a).translated_local(Vector3(0, 0.02, 11.5))
+	for i in 4: # teker kendi yayı kadar iner kalkar
+		_don[i] = fposmod(_don[i] + fizik.tk[i].spin * dt, TAU); teker[i].position.y = _ty[i] + fizik.tk[i].position.y - fizik.tk[i].spring_current_length - 0.31
+		teker[i].rotation = Vector3(_don[i], fizik.tk[i].rotation.y, 0)
 
 func isik(fren: bool, acik: bool) -> void:
 	far.visible = acik; leke.visible = acik

@@ -20,6 +20,7 @@ var yollar_i := Izgara.new()
 var duvarlar := Izgara.new()
 var binalar := Izgara.new()
 var direk := Izgara.new()
+var bordur := Izgara.new() # kaldırım parçaları, fizik için
 var lamba := [] # gece en yakın ikisi gerçek ışık verir
 var istasyon := []
 var sanayi := []
@@ -275,6 +276,7 @@ func _kaldirim(Y: Yigin, yo: Dictionary) -> void: # bordürlü, yükseltilmiş k
 					if b0.distance_squared_to(b1) > 0.0004:
 						_ort(Y, PackedVector2Array([b0, h0, h1, b1]), KAL_Y, Color(1.55, 1.55, 1.5))
 						_ort(Y, PackedVector2Array([h0, d0, d1, h1]), KAL_Y)
+						bordur.ekle({"no": _sira(), "r": [b0, d0, d1, b1]}, b0.min(d1), b0.max(d1))
 						for z: Array in [[b0, b1, -si], [d0, d1, si]]:
 							var nn: Vector2 = z[2].normalized()
 							var na := maxi(1, ceili(z[0].distance_to(z[1]) / 5.0))

@@ -53,11 +53,12 @@ func her(dt: float) -> void:
 	if not n.ui.visible: n.yakitci.hide(); n.ui.show(); print("oy   ekran kapandı, açıldı")
 	if n.ui.yakit < 0.15: n.ui.yakit = 1.0; print("oy   depo dolduruldu")
 	var q := h.hedef(); var u := q.distance_to(p)
-	if u < _uz - 4.0 or h.su_an().t == "takip": _uz = u; _uzt = t
+	if u < _uz - 4.0 or h.su_an().t == "takip": _uz = u; _uzt = t; _uzk = t
+	if p.distance_to(_ank) > 60.0 and t - _uzk < 320.0: _ank = p; _uzt = t # yol dolanıyor, ilerliyoruz
 	if n.ui.sikis: n._yola_don(); print("oy   yola dön ", adi, " ", n.dunya.c.ll(p))
 	if t - _uzt > 100.0: # oyuncu burada bırakırdı
-		print("oy   TAKILDI ", adi, " hedefe ", int(u), " m, yer ", n.dunya.c.ll(p), " hedef ", n.dunya.c.ll(q), " yayan ", n.yayan, " karo ", n.dunya.karo(q) != null, " rota ", n.rota.yol.size())
-		_uz = 1e9; _uzt = t; takil += 1
+		print("oy   TAKILDI ", adi, " hedefe ", int(u), " m, yer ", n.dunya.c.ll(p), " hedef ", n.dunya.c.ll(q), " yayan ", n.yayan, " karo ", n.dunya.karo(q) != null, " rota ", n.rota.yol.size(), " i ", n.rota._i, " araba ", n.araba.p.distance_to(p), " hız ", snappedf(n.araba.hiz, 0.1), " vites ", n.araba.fizik.current_gear, " donuk ", n.araba.fizik.freeze, " zemin ", n.araba.zemin.hazir(n.araba.p), " teker ", n.araba.fizik.get_wheel_contact_count(), " yakıt ", n.ui.yakit, " açı ", snappedf(n.araba.a, 0.1))
+		_uz = 1e9; _uzt = t; _uzk = t; takil += 1
 		if n.yayan: n.yaya.koy(q + Vector2(0.8, 0), 0.0)
 		else: n.araba.koy(q, 0.0)
 		return
@@ -95,7 +96,7 @@ func yuru(dt: float) -> Vector2: # dünya düzleminde yön
 	var h: Hikaye = n.hikaye; var p: Vector2 = n.yaya.p; var q := h.hedef()
 	if q == Vector2.INF or h.konusma.size(): return Vector2.ZERO
 	var arac: bool = h.su_an().get("araba", false) or (n.araba_var and q.distance_to(p) > 260.0 and h.sure <= 0.0)
-	var y: Vector2 = (n.araba.p if arac and (not n._arabaya or n.rota.yol.size() < 2 or n.araba.p.distance_to(p) < 4.0) else _ileri(p, q, 2.2)) - p
+	var y: Vector2 = (n.araba.p if arac and (not n._arabaya or n.rota.yol.size() < 2 or n.araba.p.distance_to(p) < 24.0) else _ileri(p, q, 2.2)) - p
 	if h.su_an().t == "gizli": # nöbetçi bu yana bakarken bekle
 		for k: Dictionary in h._bek:
 			var g: Vector2 = p - k.p; var fy := Vector2(sin(k.n.rotation.y), cos(k.n.rotation.y))
@@ -115,7 +116,7 @@ func sur(dt: float) -> Dictionary:
 		z = _cizgi(h._ry, a.p, b); z2 = _cizgi(h._ry, a.p, b * 2.4)
 		if s.t == "takip": v = clampf((q.distance_to(a.p) - 25.0) * 0.6, 0.0, 15.0)
 	var f := Vector2(sin(a.a), cos(a.a)); var y := (z - a.p).normalized(); var ac := f.angle_to(y); var ac2 := absf(f.angle_to((z2 - a.p).normalized()))
-	g.yon = signf(ac) if absf(ac) > 0.06 else 0.0
+	g.yon = clampf(ac * 2.0, -1.0, 1.0)
 	v = minf(v, 15.0 / (1.0 + ac2 * 2.6)); var u := q.distance_to(a.p)
 	if not s.get("araba", false) or s.t == "git": v = minf(v, 2.0 + u * 0.28)
 	if not s.get("araba", false) and u < 24.0: v = 0.0
@@ -124,3 +125,5 @@ func sur(dt: float) -> Dictionary:
 	elif a.hiz > v + 1.0: g.fren = 1.0
 	if v == 0.0: g.el = true; g.fren = 1.0 if a.hiz > 0.6 else 0.0
 	return g
+var _ank := Vector2.INF
+var _uzk := 0.0

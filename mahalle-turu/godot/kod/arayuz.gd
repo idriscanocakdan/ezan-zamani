@@ -43,7 +43,7 @@ func _kutular() -> Dictionary:
 	var w := size.x
 	var h := size.y
 	if yaya:
-		var o := {"kos": Rect2(w - 150, h - 160, 116, 116), "nereye": Rect2(28, 212, 168, 56), "menu": Rect2(w - 104, 24, 80, 72)}
+		var o := {"kos": Rect2(w - 150, h - 160, 116, 116), "zipla": Rect2(w - 142, h - 278, 100, 100), "nereye": Rect2(28, 212, 168, 56), "menu": Rect2(w - 104, 24, 80, 72)}
 		if eylem: o["eylem"] = Rect2(w - 290, h - 190, 124, 124)
 		if dolmus: o["dolmus"] = Rect2(28, 280, 168, 56)
 		if araba_var: o["getir"] = Rect2(28, 348, 168, 56)
@@ -74,6 +74,7 @@ func _input(e: InputEvent) -> void:
 				if _kutular()[k].grow(8).has_point(e.position):
 					_parmak[e.index] = k
 					if k == "el": g.el = not g.el
+					elif k == "zipla": zipla = true
 					elif k == "kos": kos = not kos; _ogren("kos")
 					elif k in ["menu", "katla", "kurtar", "birak", "bakis", "radyo", "nereye", "yakit", "in", "eylem", "dolmus", "getir"]: dugme.emit(k)
 			if yaya and not _parmak.has(e.index) and e.position.x < size.x * 0.45 and e.position.y > size.y * 0.5: _joy_i = e.index; _joy_o = e.position; joy = Vector2.ZERO
@@ -85,6 +86,7 @@ func _input(e: InputEvent) -> void:
 				if _kutular()[k].grow(8).has_point(e.position): _parmak[e.index] = k
 
 var deneme_yon := 0.0
+var zipla := false
 static var ters: bool = Kayit.al("kam_ters", false)
 var _nerede := {} # parmakların son yeri
 func _dir_orta() -> float: var K := _kutular(); return (K.sol.end.x + K.sag.position.x) / 2.0
@@ -111,6 +113,7 @@ func _gorev_satiri(orta: float) -> void:
 	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, b).x + 36; var r := Rect2(size.x / 2 - w / 2, 222 + orta, w, 42)
 	_kut(r, SARI if hik.sure <= 0.0 or hik.sure > 10.0 else Color("#ff8a5c"), 10); _yaz(s, r.get_center(), b, Color("#101828"))
 func _yaya_ciz(K: Dictionary, orta: float) -> void:
+	_yuvarlak(K.zipla, "Zıpla", CAM)
 	_yuvarlak(K.kos, "Koş", SARI.darkened(0.1) if kos else CAM)
 	if eylem: _yuvarlak(K.eylem, eylem, Color(MAVI, 0.9))
 	_kut(K.nereye, Color(MAVI, 0.82), 22, 0, Color.WHITE); _yaz("Nereye?" if rota.hedef == Vector2.INF else "Tarifi bitir", K.nereye.get_center(), 22)
