@@ -4,10 +4,14 @@ import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { WebSocketServer } from 'ws';
+import { gzipSync } from 'node:zlib';
 import { buildQuery } from './js/geo.js';
+import { buildTile, findStreet } from './karo.mjs';
+import { hit, TR, renew } from './overture.mjs';
 
 const ROOT = import.meta.dirname, CACHE = process.env.ONBELLEK || path.join(ROOT, '.cache');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8' };
+const files = new Map();
 const UA = 'mahalle-turu/1.0', OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const MAX_PLAYERS = +process.env.OYUNCU || 300, MAX_PER_IP = 20, SEE = 700, GAP = 12;
 
@@ -25,6 +29,11 @@ function cached(kind, key, days, get) {
   flying.set(file, job); return job;
 }
 async function tile(box) {
+  const [s, w, n, e] = box.map(Number);
+  if (hit([w, s, e, n], TR)) try { return JSON.stringify(await buildTile(s, w, n, e)); } catch (x) { console.warn('overture', x.message); if (/40[34]/.test(x.message)) renew().catch(() => {}); }
+  return overpass(box);
+}
+async function overpass(box) {
   const ask = async url => {
     const r = await fetch(url, { method: 'POST', body: new URLSearchParams({ data: buildQuery(box) }), headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(25000) });
     if (!r.ok) throw new Error('overpass ' + r.status);
@@ -58,18 +67,26 @@ export const server = http.createServer(async (q, r) => {
           const s = (u.searchParams.get('q') || '').trim().toLocaleLowerCase('tr').slice(0, 120); if (!s) return send(400, '[]', h);
           return send(200, await cached('ara', s, 30, () => nominatim(s)), h);
         }
+        if (u.pathname === '/api/sokak') {
+          const s = (u.searchParams.get('q') || '').trim().slice(0, 80), la = +u.searchParams.get('lat'), lo = +u.searchParams.get('lon');
+          if (s.length < 2 || !hit([lo, la, lo, la], TR)) return send(400, '[]', h);
+          return send(200, await cached('sokak', [s, la.toFixed(2), lo.toFixed(2)].join(), 30, async () => JSON.stringify(await findStreet(s, la, lo))), h);
+        }
         if (u.pathname === '/api/karo') {
           const b = (u.searchParams.get('kutu') || '').split(',').map(Number);
           if (b.length !== 4 || !b.every(isFinite) || b[0] >= b[2] || b[1] >= b[3] || b[2] - b[0] > .007 || b[3] - b[1] > .03 || Math.abs(b[0]) > 75) return send(400, '{}', h);
           const box = b.map(v => v.toFixed(6));
-          return send(200, await cached('karo', 'v3' + box, 30, () => tile(box)), h);
+          return send(200, await cached('karo', 'v6' + box, 30, () => tile(box)), h);
         }
       } catch (e) { console.warn(u.pathname, e.message); return send(502, '{}', h); }
       return send(404, '{}', h);
     }
     const p = u.pathname === '/' ? '/index.html' : path.posix.normalize(decodeURIComponent(u.pathname));
-    if (!/^\/(index\.html|gizlilik\.html|style\.css|(js|vendor)\/[\w.-]+\.js)$/.test(p)) return send(404, 'Bulunamadı');
-    send(200, await readFile(path.join(ROOT, p)), { 'Content-Type': TYPES[path.extname(p)], 'Cache-Control': 'no-cache' });
+    if (!/^\/(index\.html|gizlilik\.html|style\.css|veri\/(turkiye|yerler)\.json|(js|vendor)\/[\w.-]+\.js)$/.test(p)) return send(404, 'Bulunamadı');
+    const z = /gzip/.test(q.headers['accept-encoding'] || ''); let f = files.get(p);
+    if (!f || process.env.NODE_ENV !== 'production') { const b = await readFile(path.join(ROOT, p)); files.set(p, f = { b, z: null }); }
+    if (z) f.z ||= gzipSync(f.b);
+    send(200, z ? f.z : f.b, { 'Content-Type': TYPES[path.extname(p)], 'Cache-Control': 'no-cache', Vary: 'Accept-Encoding', ...(z ? { 'Content-Encoding': 'gzip' } : {}) });
   } catch { send(404, 'Bulunamadı'); }
 });
 

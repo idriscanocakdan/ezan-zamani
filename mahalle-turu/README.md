@@ -1,12 +1,29 @@
 # Mahalle Turu
 
-İstediğin mahallede, başkalarıyla birlikte canlı araba sürdüğün 3B oyun. Yer adı yazılır, sokaklar ve binalar OpenStreetMap'ten kurulur.
+İstediğin mahallede, başkalarıyla birlikte canlı araba sürdüğün 3B oyun. Türkiye haritasından yer seçilir ya da adı yazılır; oyun o noktada başlar.
 
 ## Çalıştırma
 
 `npm ci && npm start`, sonra `http://localhost:8080`. Test: `npm test`.
 
 Tuşlar: ok tuşları veya WASD, boşluk drift, P el freni, H korna, C bakış, L far, N gece, Q/E sinyal, M ses.
+
+## Harita verisi
+
+Türkiye'nin her yeri aynı kurallarla kurulur; elle hazırlanmış mahalle yoktur.
+
+| Ne | Kaynak |
+| --- | --- |
+| Yollar, binalar, meydan, park, istasyon, kurumlar | Overture Maps (OpenStreetMap ve uydu görüntüsünden çıkarılmış binalar) |
+| Ağaçların yeri ve boyu | Meta/WRI 1 m ağaç yüksekliği haritası; 17 m ve üstü büyük çınar olarak çizilir |
+| Arazi örtüsü | Overture land cover (ESA WorldCover) |
+| Yokuşlar | AWS Terrain Tiles |
+
+`overture.mjs` veriyi S3'ten parça parça okur, `karo.mjs` 600 m'lik karoya çevirir. İlk istek 10-15 sn, aynı bölgedeki sonrakiler 1-2 sn sürer; karolar 30 gün önbellekte kalır. Türkiye dışında ve hata olursa Overpass kullanılır. `node tools/turkiye.mjs` il/ilçe haritasını ve yer listesini (`veri/`) yeniler.
+
+## Yakıt ve gelir
+
+Depo 12 km gider (`js/yakit.js`), istasyonda ücretsiz dolar, biterse çekici istasyona götürür. Ödüllü reklam ve sınırsız yakıt aboneliği için `gelir.reklam` ile `gelir.abone` bağlantı noktaları hazırdır, **henüz hiçbir reklam ağına ya da mağaza ödemesine bağlı değildir**; bağlanana kadar düğmeleri görünmez. Depo cihazda tutulur, aboneliğin sunucuda doğrulanması gerekir.
 
 ## Canlı sunucu
 
@@ -22,7 +39,7 @@ Yayından önce:
 
 1. Sunucuyu yayına al, adresini `js/config.js` içindeki `SERVER`'a yaz. Yazılmazsa uygulamada canlı sürüş çalışmaz.
 2. Uygulama kimliğine karar ver (`com.mahalleturu.app` geçicidir; ilk yüklemeden sonra **değiştirilemez**).
-3. Kendi harita kaynağını kur. Ortak Overpass ve Nominatim sunucuları sık sık 504 döner ve yayındaki bir uygulamanın yükünü kaldırmaz.
+3. Kalabalık ilçelerin karolarını önceden `/api/karo` ile ısıt; ilk oyuncu beklemesin.
 4. `gizlilik.html` adresini iki mağazaya da gir, imzalama anahtarlarını ekle.
 5. Google Play'de yeni kişisel hesaplar en az 12 kişiyle 14 gün kapalı test yapmak zorundadır. Aynı gün çıkmak için iki mağazada da onaydan sonra elle yayımlamayı seç.
 
@@ -32,4 +49,4 @@ Yokuşlar yaklaşık 30 m aralıklı açık yükseklik verisinden gelir ve yumu�
 
 Tabelalarda işletme adı ve logo bilerek kullanılmaz; yalnızca tür yazar (Market, Eczane, Hastane).
 
-Harita verisi © OpenStreetMap katkıda bulunanlar (ODbL). Yükseklik: AWS Terrain Tiles / Mapzen (SRTM, EU-DEM, ETOPO1; kaynak listesi: https://github.com/tilezen/joerd/blob/master/docs/attribution.md). `vendor/` içindeki three.js MIT lisanslıdır.
+Harita verisi © OpenStreetMap katkıda bulunanlar, Overture Maps Foundation (ODbL). Ağaçlar: Meta ve World Resources Institute (CC BY 4.0). Arazi örtüsü: ESA WorldCover (CC BY 4.0). Yükseklik: AWS Terrain Tiles / Mapzen (SRTM, EU-DEM, ETOPO1; kaynak listesi: https://github.com/tilezen/joerd/blob/master/docs/attribution.md). `vendor/` içindeki three.js MIT lisanslıdır.

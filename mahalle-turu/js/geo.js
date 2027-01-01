@@ -1,5 +1,6 @@
 // Harita verisi: yer arama (Nominatim), indirme (Overpass) ve OSM -> oyun nesneleri.
 import { BASE } from './config.js';
+import { yerler, findLocal } from './yerler.js';
 
 export const TILE = 600; // karo kenarı, metre
 
@@ -45,14 +46,22 @@ export function parseCoords(q) {
 const GENERIC = /(^|\s)(sokağı|sokak|sok|sk|caddesi|cadde|cad|cd|mahallesi|mahalle|mah|mh|bulvarı|bulvar|ilçesi|no|\d+)\.?(?=\s|$)/g;
 export function searchSteps(q) {
   const s = q.toLocaleLowerCase('tr').replace(/[,;/]+/g, ' ').replace(/\s+/g, ' ').trim(), core = s.replace(GENERIC, ' ').replace(/\s+/g, ' ').trim();
-  return { full: [...new Set([q.trim(), s, core])].filter(Boolean), words: [...new Set(core.split(' '))].filter(w => w.length > 2).slice(0, 4) };
+  return { full: [...new Set([q.trim(), s, core])].filter(Boolean), street: /(^|\s)(sokağı|sokak|sok|sk|caddesi|cadde|cad|cd|bulvarı|bulvar)\.?(?=\s|$)/.test(s), words: [...new Set(core.split(' '))].filter(w => w.length > 2).slice(0, 4) };
 }
 
 // Ad haritada yoksa boş dönmek yerine yazılanın içindeki ilçe/şehri bulur: {exact:false}
 export async function searchPlace(q) {
   const c = parseCoords(q);
   if (c) return { exact: true, list: [{ name: 'Seçtiğin nokta', detail: `${c.lat.toFixed(5)}, ${c.lon.toFixed(5)}`, ...c }] };
-  const { full, words } = searchSteps(q);
+  const { full, words, street } = searchSteps(q), all = await yerler().catch(() => []), loc = findLocal(all, words);
+  // "Ünye Atatürk Caddesi": ilçe listeden, sokak o ilçenin yollarından bulunur.
+  const area = loc.rest.length || street ? loc.rest.length ? loc.list[0] : findLocal(all, words.slice(0, 1)).list[0] || loc.list[0] : null;
+  if (area && words.length > 1) {
+    const rest = loc.rest.length ? loc.rest.join(' ') : words.filter(w => !findLocal([{ ...area, p: area.name.toLocaleLowerCase('tr'), u: '' }], [w]).list.length).join(' ');
+    const l = rest ? await api(`/api/sokak?q=${encodeURIComponent(rest)}&lat=${area.lat}&lon=${area.lon}`, 20000).catch(() => []) : [];
+    if (l.length) return { exact: true, list: l.map(s => ({ ...s, detail: [area.name, area.detail].filter(Boolean).join(', ') })) };
+  }
+  if (loc.list.length) return { exact: !loc.rest.length, list: loc.list };
   for (const s of full) { const l = await geocode(s); if (l.length) return { exact: true, list: l }; }
   const list = [];
   if (words.length > 1) for (const w of words) for (const p of (await geocode(w)).filter(p => /^(administrative|city|town|village|suburb|neighbourhood|quarter)$/.test(p.type)).slice(0, 2)) list.push(p);
@@ -85,7 +94,7 @@ let server = 0;
 
 export async function fetchOverpass(box) {
   const query = buildQuery(box);
-  const key = 'https://karo.local/v3/' + box.join('_');
+  const key = 'https://karo.local/v6/' + box.join('_');
   let cache = null;
   try { cache = await caches.open('mahalle-turu'); } catch { /* önbellek yok */ }
   const hit = await cache?.match(key).catch(() => null);
@@ -195,7 +204,7 @@ export function inside(x, z, ring) {
 }
 
 export function parseOSM(json, proj, seen = new Set()) {
-  const out = { ids: [], roads: [], buildings: [], greens: [], waters: [], plazas: [], rails: [], clear: [], places: [], trees: [], crossings: new Set(), pois: [] };
+  const out = { ids: [], roads: [], buildings: [], greens: [], waters: [], plazas: [], rails: [], clear: [], places: [], squares: [], props: [], fuel: [], trees: [], real: !!json.agac, crossings: new Set(), pois: [] };
   const P = g => proj.xz(g.lat, g.lon);
   const addBuilding = (id, t, outer, holes) => {
     if (t.building === 'no' || t.building === 'roof' || t.location === 'underground' || num(t.layer) < 0) return;
@@ -209,7 +218,7 @@ export function parseOSM(json, proj, seen = new Set()) {
     const mosque = t.building === 'mosque' || (t.amenity === 'place_of_worship' && t.religion === 'muslim');
     out.buildings.push({
       id, outer, holes, area: Math.abs(A), mosque, name: t.name || '', kind: t.building,
-      height: num(t.height), levels: num(t['building:levels']), shop: !!(t.shop || t.amenity),
+      roof: t['roof:colour'], wall: t['building:colour'], height: num(t.height), levels: num(t['building:levels']), shop: !!(t.shop || t.amenity),
     });
   };
   for (const e of json.elements || []) {
@@ -220,7 +229,9 @@ export function parseOSM(json, proj, seen = new Set()) {
       if (t.highway === 'crossing') { out.crossings.add(e.id); continue; }
       seen.add(key); out.ids.push(key);
       const [x, z] = P(e);
-      if (t.natural === 'tree') out.trees.push([x, z]);
+      if (t.natural === 'tree') out.trees.push([x, z, num(t.height), t.anit ? 2 : t.kaynak ? 0 : 1]);
+      else if (t.amenity === 'fuel') out.fuel.push({ x, z, name: 'Akaryakıt', letter: 'Y', color: '#0b6b4f' });
+      else if (t.amenity === 'fountain' || t.amenity === 'bench' || t.historic || t['tower:type'] || t.highway) out.props.push({ x, z, kind: t.amenity || (t.historic ? 'statue' : t['tower:type'] || t.highway) });
       else if (PLACE[t.amenity]) out.places.push({ x, z, ...PLACE[t.amenity] });
       else if (t.shop || t.amenity) out.pois.push({ x, z, name: SHOP[t.shop || t.amenity] || 'Dükkân' });
       continue;
@@ -259,9 +270,12 @@ export function parseOSM(json, proj, seen = new Set()) {
         id: e.id, pts, nodes, width: roadWidth(t), kind: t.highway, walk: WALK.has(t.highway), name: t.name || '',
         oneway: ['yes', '-1', '1'].includes(t.oneway) || t.junction === 'roundabout' || t.highway === 'motorway', lanes,
       });
+    } else if (t.natural === 'tree_row') { // ağaç sırası: 8 m arayla
+      for (let i = 1, s = 0; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (; s <= l; s += 8) out.trees.push([a[0] + (b[0] - a[0]) * s / l, a[1] + (b[1] - a[1]) * s / l, 0, 1]); s -= l; }
+    } else if (t.place === 'square' && ring) { out.plazas.push(ring); out.squares.push(ring);
     } else if (t.railway) { if (t.tunnel !== 'yes') out.rails.push(pts); }
-    else if (ring && ring.length > 2 && (t.amenity || t.historic || /^(industrial|military|railway|construction|brownfield|farmland|orchard)$/.test(t.landuse) || t.natural === 'beach')) out.clear.push(ring);
-    else if (ring && ring.length > 2) (t.natural === 'water' ? out.waters : out.greens).push({ ring, kind: t.leisure || t.landuse || t.natural });
+    else if (ring && ring.length > 2 && (t.amenity || t.historic || /^(industrial|military|railway|construction|brownfield)$/.test(t.landuse) || t.natural === 'beach')) out.clear.push(ring);
+    else if (ring && ring.length > 2) (t.natural === 'water' ? out.waters : out.greens).push({ ring, cover: !!t.ortu, kind: t.leisure || t.landuse || t.natural });
   }
   return out;
 }

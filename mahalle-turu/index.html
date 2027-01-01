@@ -14,15 +14,18 @@
 <body class="menu">
 <canvas id="view" aria-label="Oyun görüntüsü"></canvas>
 
+<canvas id="tr" aria-label="Türkiye haritası, başlamak istediğin yere dokun"></canvas>
+<div id="trz"><button data-do="trin" aria-label="Yakınlaş">+</button><button data-do="trout" aria-label="Uzaklaş">−</button></div>
 <main id="menu">
   <h1>Mahalle Turu</h1>
-  <p class="lead">Mahalleni yaz, arabaya atla.</p>
+  <p class="lead">Haritada yerini seç, oradan başla.</p>
   <form id="search" role="search">
-    <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Mahalle, sokak veya semt" aria-label="Mahalle, sokak veya semt">
+    <input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="İl, ilçe, mahalle veya sokak" aria-label="İl, ilçe, mahalle veya sokak">
     <button type="submit">Bul</button>
   </form>
   <div id="results" aria-live="polite"></div>
-  <div id="places"></div>
+  <div id="chosen"><p aria-live="polite"><b id="cName"></b><span id="cDetail"></span></p><button id="start">Başla</button></div>
+  <div id="places"><button type="button" id="me">Konumum</button><button type="button" id="demo">Deneme Mahallesi</button></div>
   <div class="paint"><span id="paintLabel">Araba rengi</span><div id="paints" role="group" aria-labelledby="paintLabel"></div></div>
 </main>
 
@@ -37,6 +40,7 @@
     <button data-do="exit" aria-label="Mahalle seç"><svg><use href="#i-exit"/></svg><span>Çıkış</span></button>
   </div>
   <div id="dash"><button data-do="sigL" aria-label="Sol sinyal"><svg><use href="#i-l"/></svg></button><div><b id="kmh">0</b><span>km/sa</span></div><button data-do="sigR" aria-label="Sağ sinyal"><svg><use href="#i-r"/></svg></button></div>
+  <div id="fuel" role="meter" aria-label="Yakıt" aria-valuemin="0" aria-valuemax="100"><i></i><span id="fuelT">Yakıt</span></div>
   <div id="steer"><button data-hold="left" aria-label="Sola"><svg><use href="#i-l"/></svg></button><button data-hold="right" aria-label="Sağa"><svg><use href="#i-r"/></svg></button></div>
   <div id="pedals">
     <div class="small"><button data-hold="horn">Korna</button><button data-hold="drift">Drift</button><button data-do="hand" aria-label="El freni">P</button></div>
@@ -49,9 +53,13 @@
   <p>Haritayı kaydır, gitmek istediğin sokağa dokun.</p>
   <div><button data-do="zin" aria-label="Yakınlaş">+</button><button data-do="zout" aria-label="Uzaklaş">−</button><button data-do="mapx">Kapat</button></div>
 </section>
+<section id="fuelbox" hidden role="dialog" aria-labelledby="fuelH"><div>
+  <h2 id="fuelH">Yakıt bitti</h2><p>Çekici seni ücretsiz olarak en yakın istasyona götürsün. Yolda kalmamak için depo azalınca istasyona uğra.</p>
+  <button id="ad" hidden>Reklam izle, depoyu doldur</button><button id="tow">Çekici çağır</button>
+</div></section>
 <div id="load" hidden><b id="loadName"></b><span id="loadText"></span><i></i><button id="cancel">Vazgeç</button></div>
 <div id="toast" role="status"></div>
-<a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıda bulunanlar, yükseklik: Mapzen</a>
+<a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıda bulunanlar, Overture Maps, Meta/WRI, Mapzen</a>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></symbol>

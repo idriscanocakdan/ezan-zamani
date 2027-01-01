@@ -27,7 +27,7 @@ export class World {
     this.tiles = new Map();
     this.mats = this.materials();
     const cars = M.parkedCar();
-    this.geos = { tree: M.tree(), lamp: M.lamp(), heater: M.heater(), carPaint: cars.paint, carTrim: cars.trim };
+    this.geos = { tree: M.tree(), treeFar: M.tree(0), plane: M.plane(), bench: M.bench(), fountain: M.fountain(), statue: M.statue(), signal: M.signalPole(), station: M.station(), lamp: M.lamp(), heater: M.heater(), carPaint: cars.paint, carTrim: cars.trim };
     this.night = false;
     this.terrain = new Terrain(scene, layer({}, 0));
     this.reset(null);
@@ -107,14 +107,23 @@ export class World {
     const m = new THREE.Mesh(geo.build(), mat);
     m.renderOrder = mat.userData.order || 10; m.castShadow = cast; m.receiveShadow = receive; m.userData.own = own;
     m.matrixAutoUpdate = false;
-    this.scene.add(m); t.meshes.push(m);
+    this.scene.add(m); t.meshes.push(m); m.userData.cell = m.boundingSphere;
     return m;
   }
 
-  // Örnekler 200 m'lik parçalara bölünür ki görüş dışındakiler çizilmesin.
+  // Uzaktaki ağaçlar sadeleşir, küçük eşya (araba, bank, direk) hiç çizilmez.
+  lod(x, z) {
+    const g = this.geos;
+    for (const t of this.tiles.values()) for (const m of t.meshes) {
+      const s = m.userData.cell; if (!s) continue; const d = Math.hypot(s.center.x - x, s.center.z - z) - s.radius;
+      if (m.geometry === g.tree || m.geometry === g.treeFar) m.geometry = d > 60 ? g.treeFar : g.tree; else if (m.geometry !== g.plane && m.geometry !== g.station) m.visible = d < 220;
+    }
+  }
+
+  // Örnekler 100 m'lik parçalara bölünür ki görüş dışındakiler çizilmesin.
   instances(t, geo, mat, list, colors) {
     const cells = new Map();
-    for (const e of list) { const k = Math.floor(e.x / 200) + ',' + Math.floor(e.z / 200); cells.has(k) ? cells.get(k).push(e) : cells.set(k, [e]); }
+    for (const e of list) { const k = Math.floor(e.x / 100) + ',' + Math.floor(e.z / 100); cells.has(k) ? cells.get(k).push(e) : cells.set(k, [e]); }
     for (const l of cells.values()) this.instanceCell(t, geo, mat, l, colors);
   }
 
@@ -178,15 +187,15 @@ export class World {
   // OpenStreetMap'te Türkiye'nin pek çok mahallesinde binalar eksik. Haritada boş görünen
   // yol kenarlarını tahminî binalarla doldurur; gerçek bina, yol, park, okul vb. üstüne koymaz.
   infill(t, D, all) { // all: komşu karoyla paylaşılanlar dahil; sonuç yükleme sırasına bağlı olmasın
-    const H = TILE / 2, x0 = t.i * TILE, z0 = t.j * TILE, roads = new Set();
+    const H = TILE / 2, x0 = t.i * TILE, z0 = t.j * TILE, roads = new Set(), own = new Set(all.roads.map(r => r.id));
     let len = 0;
-    for (const s of this.roads.near(x0, z0, H)) if (/^(primary|secondary|tertiary|residential|living_street|pedestrian)$/.test(s.road.kind)) { roads.add(s.road); len += Math.hypot(s.bx - s.ax, s.bz - s.az); }
+    for (const s of this.roads.near(x0, z0, H)) if (own.has(s.road.id) && /^(primary|secondary|tertiary|residential|living_street|pedestrian)$/.test(s.road.kind)) { roads.add(s.road); len += Math.hypot(s.bx - s.ax, s.bz - s.az); }
     t.real = all.buildings.length; t.guess = 0;
     if (len < 2500) return; // kırsal: boşluk gerçekten boşluktur
-    const keep = [...all.clear, ...all.plazas, ...all.greens.map(g => g.ring), ...all.waters.map(g => g.ring)];
+    const keep = [...all.clear, ...all.plazas, ...all.greens.filter(g => !(g.cover && g.kind !== 'wood')).map(g => g.ring), ...all.waters.map(g => g.ring)];
     const free = (x, z) => {
-      if (Math.abs(x - x0) > H || Math.abs(z - z0) > H || this.inBuilding(x, z)) return false;
-      for (const s of this.roads.near(x, z, 9)) if (closest(x, z, s).d < s.road.width / 2 + (s.road.walk ? .4 : 2.3)) return false;
+      if (Math.abs(x - x0) > H - 7 || Math.abs(z - z0) > H - 7 || this.inBuilding(x, z)) return false;
+      for (const s of this.roads.near(x, z, 9)) if (own.has(s.road.id) && closest(x, z, s).d < s.road.width / 2 + (s.road.walk ? .4 : 2.3)) return false;
       for (const l of all.rails) for (let i = 1; i < l.length; i++) if (closest(x, z, { ax: l[i - 1][0], az: l[i - 1][1], bx: l[i][0], bz: l[i][1] }).d < 4) return false;
       return !keep.some(r => inside(x, z, r));
     };
@@ -209,9 +218,10 @@ export class World {
     const [green, pave, curb, road, paint] = [.01, .02, .03, .04, .05].map(l => new Geo(this.terrain, l));
     const G = green.color('#7f9b55'), PK = green.color('#87a65a'), WT = green.color('#5d93ab'), PV = pave.color('#b9aea2'), PZ = pave.color('#c6bbab'), CB = curb.color('#d3d0c8');
     const AS = road.color('#86878a'), AS2 = road.color('#929294'), WH = paint.color('#eceae2'), RL = paint.color('#7c8083'), GR = paint.color('#77787a');
-    for (const g of D.greens) green.polygon(g.ring, [], 0, g.kind === 'park' || g.kind === 'garden' ? PK : G);
+    const TONE = { park: PK, garden: PK, farmland: green.color('#b9a866'), orchard: green.color('#8f9f57'), meadow: green.color('#93a65e'), scrub: green.color('#8b9a5f'), wood: green.color('#6d8a4a'), forest: green.color('#6d8a4a') };
+    for (const g of [...D.greens].sort((a, b) => b.cover - a.cover)) green.polygon(g.ring, [], 0, TONE[g.kind] || G); // önce uydu örtüsü, üstüne parklar
     for (const w of D.waters) green.polygon(w.ring, [], 0, WT);
-    for (const p of D.plazas) pave.polygon(p, [], 0, PZ, 4);
+    for (const p of D.plazas) pave.polygon(p, [], 0, D.squares.includes(p) ? pave.color('#d9cbb2') : PZ, 3);
     for (const r of D.roads) {
       if (r.walk) { pave.ribbon(r.pts, r.width, PZ, true, 0, 4); continue; }
       if (r.kind !== 'service' && r.width >= 5) { pave.ribbon(r.pts, r.width + 5, PV, true, 0, 4); curb.ribbon(r.pts, r.width + .5, CB); }
@@ -257,7 +267,7 @@ export class World {
     const heaters = [], signs = [];
     t.edges = [];
     for (const b of D.buildings) {
-      const R = rng(b.id % 2147483647), col = solid.color(PLASTER[Math.floor(R() * PLASTER.length)]);
+      const R = rng(b.id % 2147483647), col = solid.color(b.wall || PLASTER[Math.floor(R() * PLASTER.length)]);
       const seed = [Math.floor(R() * 4), Math.floor(R() * 4)];
       let lv = b.levels || (b.area < 45 ? 1 : b.area < 130 ? 2 + Math.floor(R() * 2) : b.area > 2500 ? 3 : 3 + Math.floor(R() * 4));
       if (!b.levels && /^(house|detached|garage|hut|shed|kiosk)$/.test(b.kind)) lv = b.kind === 'house' || b.kind === 'detached' ? 2 : 1;
@@ -323,7 +333,7 @@ export class World {
     const solid2 = new Geo();
     this.mesh(t, solid, this.mats.solid, { cast: true });
     this.instances(t, this.geos.heater, this.mats.solid, heaters);
-    const boards = this.boards(t, D.places, solid2);
+    const boards = this.boards(t, [...D.fuel.slice(0, 6), ...D.places], solid2);
     if (signs.length || boards.length) {
       const g = new Geo(), W = [1, 1, 1];
       signs.forEach((s, i) => {
@@ -377,7 +387,7 @@ export class World {
   }
 
   roof(g, b, H, tall, R, heaters) { // H mutlak, tall binanın kendi yüksekliği
-    const p = b.outer, red = g.color(TILES[Math.floor(R() * 4)]);
+    const p = b.outer, red = g.color(b.roof || TILES[Math.floor(R() * 4)]);
     const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cz = p.reduce((s, q) => s + q[1], 0) / p.length;
     if (b.mosque) {
       g.polygon(p, b.holes, H, g.color('#a9a596'));
@@ -411,13 +421,31 @@ export class World {
   buildProps(t, D) {
     const trees = [], lamps = [], cars = []; let R = rng(t.i * 7919 + t.j * 104729 + 77);
     const pole = (x, z, r) => this.poles.add({ owner: t, x, z, r }, x, z, x, z);
-    const tree = (x, z) => {
-      if (trees.length > 900 || this.onRoad(x, z, .5) || this.inBuilding(x, z)) return;
+    const planes = [], kit = { bench: [], fountain: [], statue: [], signal: [], station: [] };
+    const put = (kind, x, z, r, rad) => { kit[kind].push({ x, z, r }); if (rad) pole(x, z, rad); };
+    const clearOf = (x, z, d) => { for (const p of this.poles.near(x, z, d + 2)) if (Math.hypot(p.x - x, p.z - z) < d + p.r) return false; return !this.onRoad(x, z, d * .6) && !this.inBuilding(x, z); };
+    const facing = (x, z) => { const n = this.nearestRoad(x, z, 60, r => !r.walk); return n ? Math.atan2(n.px - x, n.pz - z) : 0; };
+    for (const f of D.fuel) this.stationAt(t, f, put);
+    for (const p of D.props) {
+      if (p.kind === 'fountain' && clearOf(p.x, p.z, 2.4)) put('fountain', p.x, p.z, 0, 2.7);
+      if (p.kind === 'statue' && clearOf(p.x, p.z, 1.8)) put('statue', p.x, p.z, facing(p.x, p.z), 1.7);
+      if (p.kind === 'bench' && clearOf(p.x, p.z, .6)) put('bench', p.x, p.z, facing(p.x, p.z), .5);
+      if (p.kind === 'traffic_signals') { const n = this.nearestRoad(p.x, p.z, 25, r => !r.walk); if (n) { const s = n.seg, a = Math.atan2(s.bx - s.ax, s.bz - s.az), o = n.road.width / 2 + .8, x = n.px - Math.cos(a) * o, z = n.pz + Math.sin(a) * o; if (!this.onRoad(x, z, .3)) put('signal', x, z, a + Math.PI, .15); } }
+    }
+    // Meydan: kaydında bank yoksa kenarına bank dizilir, ortası boş kalır.
+    for (const q of D.squares) {
+      const cx = q.reduce((s, p) => s + p[0], 0) / q.length, cz = q.reduce((s, p) => s + p[1], 0) / q.length;
+      walk([...q, q[0]], 13, 6, (x, z, ux, uz) => { let nx = -uz, nz = ux; if (!inside(x + nx * 2, z + nz * 2, q)) { nx = -nx; nz = -nz; } const px = x + nx * 2.2, pz = z + nz * 2.2; if (kit.bench.length < 60 && inside(px, pz, q) && clearOf(px, pz, 1)) put('bench', px, pz, Math.atan2(cx - px, cz - pz), .5); });
+    }
+    const tree = (x, z, h = 0, src = 1) => {
+      if (trees.length > 1100 || this.onRoad(x, z, .5) || this.inBuilding(x, z)) return;
       for (const p of this.poles.near(x, z, 2)) if (Math.hypot(p.x - x, p.z - z) < 2) return;
-      trees.push({ x, z, r: R() * 6.3, s: .8 + R() * .55 }); pole(x, z, .25);
+      if (src === 2 || h >= 17) { planes.push({ x, z, r: R() * 6.3, s: h ? Math.min(1.7, Math.max(.8, h / 14)) : 1.25 }); pole(x, z, .95); return; } // çınar
+      trees.push({ x, z, r: R() * 6.3, s: h ? Math.min(3, Math.max(.7, h / 5.6)) : .8 + R() * .55 }); pole(x, z, .25);
     };
-    D.trees.forEach(p => tree(...p));
-    for (const g of D.greens) {
+    [...D.trees].sort((a, b) => b[3] - a[3] || b[2] - a[2]).forEach(p => tree(...p));
+    // Gerçek ağaç haritası varsa rastgele ağaç dikilmez.
+    if (!D.real) for (const g of D.greens) {
       if (g.kind === 'pitch' || g.kind === 'meadow') continue;
       const xs = g.ring.map(p => p[0]), zs = g.ring.map(p => p[1]), x0 = Math.min(...xs), z0 = Math.min(...zs), w = Math.max(...xs) - x0, d = Math.max(...zs) - z0;
       const n = Math.min(160, w * d / (g.kind === 'grass' ? 170 : 85));
@@ -433,7 +461,7 @@ export class World {
         if (this.onRoad(px, pz, .3) || this.inBuilding(px, pz)) return;
         lamps.push({ x: px, z: pz, r: Math.atan2(uz * side, -ux * side) }); pole(px, pz, .15);
       });
-      walk(r.pts, 12, 5, (x, z, ux, uz) => { for (const s of [-1, 1]) if (R() < (MAIN.has(r.kind) ? .5 : .16)) { const o = s * (r.width / 2 + 1.3); tree(x - uz * o, z + ux * o); } });
+      if (!D.real) walk(r.pts, 12, 5, (x, z, ux, uz) => { for (const s of [-1, 1]) if (R() < (MAIN.has(r.kind) ? .5 : .16)) { const o = s * (r.width / 2 + 1.3); tree(x - uz * o, z + ux * o); } });
       if (r.width >= 5.8 && /residential|unclassified|living_street/.test(r.kind)) {
         const s = r.id % 2 ? 1 : -1;
         walk(r.pts, 5.6, 4, (x, z, ux, uz) => {
@@ -446,7 +474,8 @@ export class World {
         });
       }
     }
-    this.instances(t, this.geos.tree, this.mats.solid, trees);
+    this.instances(t, this.geos.tree, this.mats.solid, trees); this.instances(t, this.geos.plane, this.mats.solid, planes);
+    for (const k in kit) this.instances(t, this.geos[k], this.mats.solid, kit[k]);
     this.instances(t, this.geos.lamp, this.mats.solid, lamps);
     this.instances(t, this.geos.carPaint, this.mats.solid, cars, true);
     this.instances(t, this.geos.carTrim, this.mats.solid, cars);
@@ -461,6 +490,23 @@ export class World {
     this.mats.pool ||= poolMaterial();
     const m = this.mesh(t, pool, this.mats.pool, { receive: false });
     if (m) { m.visible = this.night; t.pool = m; }
+  }
+
+  // İstasyon yol kenarında boş yer arar; bulamazsa kaldırıma yalnızca dolum noktası konur.
+  stationAt(t, f, put) {
+    const n = this.nearestRoad(f.x, f.z, 120, r => !r.walk); if (!n) return;
+    const s = n.seg, l = Math.hypot(s.bx - s.ax, s.bz - s.az), ux = (s.bx - s.ax) / l, uz = (s.bz - s.az) / l, d = Math.sign((f.x - n.px) * -uz + (f.z - n.pz) * ux) || 1, c = n.road.width / 2 + 7;
+    Object.assign(f, { px: n.px, pz: n.pz, ok: true });
+    for (let k = 0; k < 30; k++) for (const e of [d, -d]) {
+      const o = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4, x = n.px + ux * o - uz * c * e, z = n.pz + uz * o + ux * c * e; let ok = true;
+      for (let a = -6; a <= 6 && ok; a += 3) for (let b = -4; b <= 4 && ok; b += 2) { const px = x + ux * a - uz * b, pz = z + uz * a + ux * b; if (this.onRoad(px, pz, .5) || this.inBuilding(px, pz)) ok = false; }
+      if (!ok) continue;
+      put('station', x, z, Math.atan2(uz * e, -ux * e)); for (const a of [-4, -2, 2, 4]) this.poles.add({ owner: t, x: x + ux * a, z: z + uz * a, r: .5 }, x + ux * a, z + uz * a, x + ux * a, z + uz * a);
+      Object.assign(f, { px: n.px + ux * o, pz: n.pz + uz * o }); return;
+    }
+  }
+  nearestFuel(x, z) {
+    let b = null; for (const t of this.tiles.values()) for (const f of t.path ? t.data.fuel : []) if (f.ok) { const d = Math.hypot(f.px - x, f.pz - z); if (!b || d < b.d) b = { f, d }; } return b;
   }
 
   setNight(on) {

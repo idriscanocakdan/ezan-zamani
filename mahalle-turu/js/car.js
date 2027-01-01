@@ -42,7 +42,7 @@ export class Car {
     const fx = Math.sin(this.a), fz = Math.cos(this.a), rx = -fz, rz = fx;
     let vf = this.vx * fx + this.vz * fz, vr = this.vx * rx + this.vz * rz;
     const v0 = vf;
-    if (inp.gas) vf += (vf < -.3 ? 9 : 5.4 * (1 - clamp(vf / 41, 0, 1))) * dt;
+    if (inp.gas && !this.empty) vf += (vf < -.3 ? 9 : 5.4 * (1 - clamp(vf / 41, 0, 1))) * dt;
     if (inp.brake) vf = vf > .4 ? Math.max(0, vf - 10.5 * dt) : Math.max(-8, vf - 3.6 * dt);
     if (inp.hand) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 7 * dt);
     vf -= vf * (.0009 * Math.abs(vf) + (inp.gas ? .01 : .12)) * dt * 3;
@@ -60,7 +60,7 @@ export class Car {
     this.a += this.yaw * dt;
     const grip = (loose ? 3.6 : inp.hand ? 5 : 15) * dt;
     vr -= clamp(vr, -grip, grip);
-    if (loose && inp.gas) vf += 1.5 * dt;
+    if (loose && inp.gas && !this.empty) vf += 1.5 * dt;
     this.slip = Math.abs(vr); this.acc = (vf - v0) / dt; this.speed = vf;
     this.vx = fx * vf + rx * vr; this.vz = fz * vf + rz * vr;
     this.x += this.vx * dt; this.z += this.vz * dt;
