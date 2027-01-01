@@ -1,0 +1,9 @@
+node_modules/
+www/
+.cache/
+godot/addons/*/bin/
+godot/addons/admob/*/bin/
+godot/addons/admob/downloads/
+/godot/android/
+/android/
+/ios/

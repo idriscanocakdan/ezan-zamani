@@ -1,0 +1,60 @@
+# Ünye'yi TestFlight'a yükler. App Store'a inceleme gönderimi yapmaz.
+# Çalışması için mahalle-turu/testflight.txt değişmeli ya da elle başlatılmalı.
+# Gizli değerler: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID
+name: TestFlight
+on:
+  push:
+    branches: [main, claude/quirky-goldberg-4gqfed]
+    paths: ['mahalle-turu/testflight.txt']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testflight
+env:
+  GODOT: 4.8-stable
+  SABLON: 4.8.stable
+  KIMLIK: com.idriscanocakdan.unye
+defaults:
+  run:
+    shell: bash
+    working-directory: mahalle-turu
+jobs:
+  yukle:
+    runs-on: macos-26
+    timeout-minutes: 75
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Anahtarlar ve Apple'daki uygulama kaydı
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
+            if [ -z "${!v}" ]; then echo "::error::$v eksik (GitHub Secrets)"; exit 1; fi
+          done
+          mkdir -p "$RUNNER_TEMP/asc" && (umask 077; printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey.p8")
+          echo "ASC_P8=$RUNNER_TEMP/asc/AuthKey.p8" >> "$GITHUB_ENV"
+          echo "YAPI=$(date -u +%Y%m%d%H%M)" >> "$GITHUB_ENV"
+          ASC_P8="$RUNNER_TEMP/asc/AuthKey.p8" node tools/appstore.mjs kayit
+      - uses: actions/cache@v4
+        id: onbellek
+        with: { path: ~/godot, key: "godot-ios-${{ env.GODOT }}" }
+      - if: steps.onbellek.outputs.cache-hit != 'true'
+        run: bash tools/ios.sh kur
+      - name: Derle ve denetle
+        run: bash tools/ios.sh arsiv
+      - name: Sanal iPhone'da aç
+        run: bash tools/ios.sh dene
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: iphone-goruntuleri, path: mahalle-turu/godot/cikti/dene, if-no-files-found: ignore }
+      - name: İmzala ve yükle
+        run: bash tools/ios.sh yukle
+      - name: Apple işlesin, iç teste açılsın
+        run: node tools/appstore.mjs bekle
+      - if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

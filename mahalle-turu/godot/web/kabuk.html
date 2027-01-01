@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Ünye</title>
+<meta name="claude:search" content="Ünye sokaklarında geçen, tek kişilik, hikâyeli 3B açık dünya oyununun deneme sürümü. Oyuncu bir sokak seçer, yürür, araba sürer, görevleri tamamlar.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+html,body,#canvas{margin:0;padding:0;border:0}
+body{background:#1b2338;color:#fff;overflow:hidden;touch-action:none;font:600 18px/1.5 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#canvas{display:block}#canvas:focus{outline:none}
+#bekle{position:fixed;inset:0;background:linear-gradient(90deg,rgba(13,20,41,.86),rgba(13,20,41,0) 75%),#8d7f86 url(giris.jpg) center/cover;color:#fff6e6;display:grid;align-content:center;justify-items:start;gap:16px;padding:0 max(56px,6vw)}
+#bekle h1{margin:0;font-size:clamp(52px,16vh,110px);line-height:1}
+#bekle p{margin:0;max-width:34ch}
+#cubuk{width:min(300px,60vw);height:8px;border-radius:4px;background:rgba(255,246,230,.25);overflow:hidden}
+#cubuk i{display:block;height:100%;width:0;background:#ffc71f}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="bekle"><h1>Ünye</h1><div id="cubuk"><i></i></div><p id="yazi">Yükleniyor</p></div>
+<script src="$GODOT_URL"></script>
+<script>
+{
+  const ayar = $GODOT_CONFIG; ayar.ensureCrossOriginIsolationHeaders = false;
+  // Motor ve oyun dosyası sıkıştırılmış gelir, tarayıcı açar: indirme üçte birine iner.
+  const asil = window.fetch.bind(window);
+  window.fetch = async (u, o) => {
+    const ad = String(u && u.url || u); if (!/index\.(wasm|pck)$/.test(ad)) return asil(u, o);
+    // Oyun dosyası iki parça olabilir (index.pck.1.gz, index.pck.2.gz): ikisi birden iner, sırayla birleşir.
+    let p = ad.endsWith('pck') ? await Promise.all([1, 2].map(i => asil(ad + '.' + i + '.gz', o))) : [];
+    if (!p.length || p.some(r => !r.ok)) p = [await asil(ad + '.gz', o)];
+    if (!p[0].ok) return asil(u, o);
+    const govde = new ReadableStream({ async start(c) {
+      try { for (const r of p) { const k = r.body.getReader(); for (let x; !(x = await k.read()).done;) c.enqueue(x.value); } c.close(); } catch (e) { c.error(e); }
+    } });
+    return new Response(govde.pipeThrough(new DecompressionStream('gzip')), { headers: { 'Content-Type': ad.endsWith('wasm') ? 'application/wasm' : 'application/octet-stream' } });
+  };
+  const yazi = document.getElementById('yazi'), cubuk = document.querySelector('#cubuk i');
+  const hata = e => { yazi.textContent = 'Oyun açılamadı: ' + (e && e.message || e); };
+  new Engine(ayar).startGame({ onProgress: (o, t) => {
+    if (!t) return; cubuk.style.width = Math.min(100, o / t * 100) + '%';
+    yazi.textContent = o < t ? `Yükleniyor %${Math.round(o / t * 100)}` : 'Neredeyse hazır';
+  } }).then(() => document.getElementById('bekle').remove(), hata);
+}
+</script>
+</body>
+</html>

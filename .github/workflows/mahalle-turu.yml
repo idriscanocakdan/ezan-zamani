@@ -1,0 +1,72 @@
+name: Mahalle Turu
+on:
+  push:
+    paths: ['mahalle-turu/**', '.github/workflows/mahalle-turu.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  GODOT: 4.8-stable
+  SABLON: 4.8.stable
+defaults:
+  run:
+    shell: bash
+    working-directory: mahalle-turu
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npm test
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: actions/cache@v4
+        id: onbellek
+        with: { path: ~/godot, key: "godot-android-${{ env.GODOT }}" }
+      - if: steps.onbellek.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot/sablon && cd ~/godot
+          B=https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v$GODOT
+          curl -fsSL -o g.zip ${B}_linux.x86_64.zip && unzip -q g.zip && mv Godot_v${GODOT}_linux.x86_64 godot && rm g.zip
+          curl -fsSL -o s.tpz ${B}_export_templates.tpz && unzip -q -j s.tpz 'templates/android*' templates/version.txt -d sablon && rm s.tpz
+      - name: Paketi üret
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot godot/cikti
+          ln -s ~/godot/sablon ~/.local/share/godot/export_templates/$SABLON
+          keytool -genkeypair -keyalg RSA -keysize 2048 -validity 10000 -alias androiddebugkey -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US" -keystore ~/godot/debug.keystore 2>/dev/null || true
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/debug_keystore_pass = "android"\n' "$JAVA_HOME" "$ANDROID_HOME" "$HOME/godot/debug.keystore" > ~/.config/godot/editor_settings-4.8.tres
+          git clone -q https://github.com/godot-sdk-integrations/godot-google-play-billing /tmp/odeme
+          git -C /tmp/odeme checkout -q e494f370ee591fa11823ad2749a070ed1149de99
+          (cd /tmp/odeme && ./gradlew -q assemble)
+          cp -r /tmp/odeme/addons/GodotGooglePlayBilling/bin godot/addons/GodotGooglePlayBilling/
+          ~/godot/godot --headless --path godot --import
+          ls godot/addons/admob/android/bin godot/addons/GodotGooglePlayBilling/bin/*
+          mkdir -p godot/cikti
+          ~/godot/godot --headless --path godot --install-android-build-template --export-debug Android "$PWD/godot/cikti/mahalle-turu.apk"
+          ls -la godot/cikti && test -s godot/cikti/mahalle-turu.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: mahalle-turu-android-deneme, path: mahalle-turu/godot/cikti/mahalle-turu.apk }
+  ios:
+    runs-on: macos-15 # macos-26 sunucuları dolu olunca iş hiç başlamıyor
+    env: { DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: onbellek
+        with: { path: ~/godot, key: "godot-ios-${{ env.GODOT }}" }
+      - if: steps.onbellek.outputs.cache-hit != 'true'
+        run: bash tools/ios.sh kur
+      - name: Yayın paketini imzasız derle ve denetle
+        run: bash tools/ios.sh arsiv
+      - name: Sanal iPhone'da aç
+        run: bash tools/ios.sh dene
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: iphone-goruntuleri, path: mahalle-turu/godot/cikti/dene, if-no-files-found: ignore }

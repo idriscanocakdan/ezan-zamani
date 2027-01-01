@@ -1,0 +1,15 @@
+Ünye gizlilik bilgisi
+
+Oyun ad, e-posta ya da telefon numarası istemez. Oyun tek kişiliktir, başka oyunculara bilgi göndermez. Telefonunun gerçek konumunu okumaz.
+
+Cihazında kalanlar: hikâyede kaldığın yer, kredin, araban, ayarların ve oyun içindeki konumun yalnızca cihazında saklanır. Oyunu silersen bunlar da silinir.
+
+Reklam: telefon uygulamasında reklamları Google AdMob gösterir. AdMob cihaz kimliği, internet adresi ve yaklaşık konum gibi bilgileri işleyebilir. Oyun kişiselleştirilmemiş reklam ister. Ayrıntı: policies.google.com/technologies/partner-sites
+
+Satın alma: ödemeyi uygulama mağazası alır. Kart bilgin oyuna gelmez; oyun yalnızca satın aldığın ürünleri öğrenir.
+
+Kullanım koşulları
+
+Kredi yalnızca oyun içinde geçer, gerçek paraya çevrilmez. Aylık yol yardımı, iptal edilene kadar her ay kendiliğinden yenilenir; mağaza hesabından dilediğin an iptal edebilirsin.
+
+Oyundaki kişiler, şirketler ve olaylar kurgudur. Binaların görünüşü temsilîdir. Gerçek trafikte kurallara uy, araç kullanırken oynama.
