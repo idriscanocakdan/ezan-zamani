@@ -87,7 +87,7 @@ static func gunes(yon: Vector3, guc: float, pus: float) -> void: # alçak güne�
 	m.huzme_g.set_shader_parameter("gunes_yon", yon); m.huzme_g.set_shader_parameter("guc", huzme * guc * pus)
 static func gece(k: float) -> void:
 	m.huzme_l.set_shader_parameter("guc", k * huzme * m.pus)
-	m.cephe.set_shader_parameter("gece", k); m.tabela.emission_energy_multiplier = k * 0.9; m.lamba_isik.emission_energy_multiplier = k * 5.0; m.isik_m.set_shader_parameter("guc", k * 0.36); m.far_m.set_shader_parameter("guc", 0.05 + k * 0.28)
+	m.cephe.set_shader_parameter("gece", k); m.tabela.emission_energy_multiplier = k * 0.9; m.lamba_isik.emission_energy_multiplier = k * 5.0; m.isik_m.set_shader_parameter("guc", k * 0.95); m.far_m.set_shader_parameter("guc", 0.05 + k * 0.28)
 
 static func _silindir(y: Yigin, a: Vector3, b: Vector3, r0: float, r1: float, col: Color, s := 7) -> void:
 	var d := (b - a).normalized()

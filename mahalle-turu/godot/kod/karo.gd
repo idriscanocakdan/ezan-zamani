@@ -20,6 +20,7 @@ var yollar_i := Izgara.new()
 var duvarlar := Izgara.new()
 var binalar := Izgara.new()
 var direk := Izgara.new()
+var lamba := [] # gece en yakın ikisi gerçek ışık verir
 var istasyon := []
 var sanayi := []
 var park := [] # park etmiş arabalar: [nokta, açı, model, renk]
@@ -31,6 +32,12 @@ var coklu := [] # [mesh, [Transform3D], [Color] , menzil, gölge]
 var no := 0
 var R := RandomNumberGenerator.new()
 
+# İş parçacığı olmayan tarayıcıda kurulum karelere bölünür; iş parçacığında bitis hiç dolmaz ve beklenmez.
+var bitis := 0x7fffffffffffffff
+static var dilim := 6000 # kare başına en çok bu kadar mikrosaniye
+func ara() -> void:
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	bitis = Time.get_ticks_usec() + dilim
 func _init(pi: int, pj: int, pc: Cografya) -> void:
 	i = pi; j = pj; c = pc; no = (pi + 5000) * 10000 * 100000 + (pj + 5000) * 100000
 
@@ -43,6 +50,7 @@ func arazi_kur(pix: Callable) -> void:
 	var k0 := i * 40 - 20 - P
 	var l0 := j * 40 - 20 - P
 	for a in NN:
+		if Time.get_ticks_usec() > bitis: await ara()
 		for b in NN: y0[a * NN + b] = pix.call((k0 + a) * G, (l0 + b) * G)
 
 func y(p: Vector2) -> float:
@@ -107,6 +115,7 @@ func _sayi(v: Variant) -> float: return str(v).to_float() if v != null else 0.0
 
 func oku(el: Array) -> void:
 	for e: Dictionary in el:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var t: Dictionary = e.get("tags", {})
 		if e.type == "node":
 			var p := c.xz(e.lat, e.lon)
@@ -312,16 +321,20 @@ func _suda(p: Vector2, pay := 0.0) -> bool:
 func _sular() -> void:
 	yz = y0.duplicate()
 	for s: Array in _su + _dere:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var k := Rect2(s[0][0], Vector2.ZERO)
 		for p: Vector2 in s[0]: k = k.expand(p)
 		s.append(k)
 	var Y := Yigin.new()
 	var es := Yigin.new()
 	for s: Array in _su:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var r: PackedVector2Array = s[0]
 		var dz: bool = s[1] == "deniz"
 		for a in NN: # yatağı oy
+			if Time.get_ticks_usec() > bitis: await ara()
 			for b in NN:
+				if Time.get_ticks_usec() > bitis: await ara()
 				var p := Vector2((i * 40 - 20 - P + a) * G, (j * 40 - 20 - P + b) * G)
 				if s[2].has_point(p) and Geometry2D.is_point_in_polygon(p, r): yz[a * NN + b] = minf(y0[a * NN + b], 0.0) - 2.5 if dz else y0[a * NN + b] - 2.0
 		var ak := Color(0.5, 0.5, 1.0 if dz else 0.0)
@@ -337,9 +350,11 @@ func _sular() -> void:
 			deniz = true
 			var m := merkez()
 			for e: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+				if Time.get_ticks_usec() > bitis: await ara()
 				if Geometry2D.is_point_in_polygon(m + e * 299.0, r): deniz_kenar.append(Vector2i(e))
 		var c := r.duplicate(); c.append(r[0]) # kıyı: yol geçmeyen yerde araba suya giremez
 		for z: Array in _yuru(c, 4.0, 2.0):
+			if Time.get_ticks_usec() > bitis: await ara()
 			var o := (z[0] as Vector2) - merkez()
 			if absf(o.x) > 300.0 or absf(o.y) > 300.0 or _yola_uzak(z[0], 20.0).d < 1.8: continue
 			var e: Vector2 = z[1]
@@ -349,58 +364,72 @@ func _sular() -> void:
 			if kum: continue
 			if s[1] != "gol": es.kutu(Vector3(z[0].x, (maxf(y(z[0]), 0.4) if dz else y(z[0])) - 1.1, z[0].y), Vector3(e.x, 0, e.y), Vector3(-e.y, 0, e.x), Vector3(4.05, 2.9, 0.55), Color("#a39d90"))
 	for s: Array in _dere:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var n0 := Y.v.size()
 		_serit(Y, s[0], s[1])
 		for a in range(n0, Y.v.size(), 6):
+			if Time.get_ticks_usec() > bitis: await ara()
 			var p := Vector2(Y.v[a].x, Y.v[a].z)
 			var u := Vector2.ZERO
 			var en := INF
 			for k in s[0].size() - 1:
+				if Time.get_ticks_usec() > bitis: await ara()
 				var z := p.distance_to(Geometry2D.get_closest_point_to_segment(p, s[0][k], s[0][k + 1]))
 				if z < en: en = z; u = (s[0][k + 1] - s[0][k]).normalized()
 			for b in range(a, mini(a + 6, Y.v.size())): Y.c[b] = Color(0.5 + u.x * 0.5, 0.5 + u.y * 0.5, 0.0)
 		for yan: float in [-1.0, 1.0]: # taşlı kıyı
+			if Time.get_ticks_usec() > bitis: await ara()
 			var kn := PackedVector2Array()
 			for q: Array in _yuru(s[0], 2.2, 1.0):
+				if Time.get_ticks_usec() > bitis: await ara()
 				var q2: Vector2 = q[0] + Vector2(-q[1].y, q[1].x) * yan * (s[1] / 2.0 + 0.2)
 				if _yola_uzak(q2, 12.0).d > 0.8: es.kutu(ust(q2, 0.05), Vector3(q[1].x, 0, q[1].y), Vector3(-q[1].y, 0, q[1].x), Vector3(1.5 + fmod(absf(q2.x), 0.9), 0.35 + fmod(absf(q2.y), 0.25), 0.7), Color("#8f8a7e"))
 	# köprü: su üstünden geçen yolun iki yanına korkuluk
 	for yo: Dictionary in yollar:
+		if Time.get_ticks_usec() > bitis: await ara()
 		for z: Array in _yuru(yo.p, 2.0, 1.0):
+			if Time.get_ticks_usec() > bitis: await ara()
 			if not _suda(z[0], 1.0): continue
 			var e: Vector2 = z[1]
 			for yan: float in [-1.0, 1.0]:
+				if Time.get_ticks_usec() > bitis: await ara()
 				var q: Vector2 = z[0] + Vector2(-e.y, e.x) * yan * (yo.en / 2.0 + (1.9 if not yo.yaya and yo.tur != "service" else 0.1))
 				if _yola_uzak(q, 14.0).d < 0.3: continue
 				var X := Vector3(e.x, 0, e.y); var Z := Vector3(-e.y, 0, e.x)
 				es.kutu(ust(q, -0.45), X, Z, Vector3(2.05, 1.1, 0.4), Color("#b3aea2"))
 				es.kutu(ust(q, 1.0), X, Z, Vector3(2.05, 0.07, 0.07), Color("#3f6a86")); es.kutu(ust(q, 0.6), X, Z, Vector3(2.05, 0.05, 0.05), Color("#3f6a86")); es.kutu(ust(q, 0.55), X, Z, Vector3(0.07, 0.95, 0.07), Color("#3f6a86"))
-	_koy(Y, Malzeme.m.su, false); _koy(es, Malzeme.m.esya, true)
+	await _koy(Y, Malzeme.m.su, false); await _koy(es, Malzeme.m.esya, true)
 
 func _zemin() -> void:
-	_sular(); _oyuk = true
+	await _sular(); _oyuk = true
 	var Y := Yigin.new()
 	for a in 40:
+		if Time.get_ticks_usec() > bitis: await ara()
 		for b in 40:
+			if Time.get_ticks_usec() > bitis: await ara()
 			var o := Vector2((i * 40 - 20 + a) * G, (j * 40 - 20 + b) * G)
 			var k := [o, o + Vector2(G, 0), o + Vector2(G, G), o + Vector2(0, G)]
 			for u: Array in [[0, 1, 2], [0, 2, 3]]:
+				if Time.get_ticks_usec() > bitis: await ara()
 				Y.ucgen(ust(k[u[0]]), ust(k[u[1]]), ust(k[u[2]]), Vector3.UP)
 	var sik := {} # binaların sıklaştığı yerde zemin beton, seyrekte çim
 	for b: Dictionary in _bina:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var q := Vector2i((b.m / 30.0).round())
 		for x in [-1, 0, 1]:
+			if Time.get_ticks_usec() > bitis: await ara()
 			for z in [-1, 0, 1]: sik[q + Vector2i(x, z)] = sik.get(q + Vector2i(x, z), 0.0) + sqrt(b.alan) * (1.0 if x == 0 and z == 0 else 0.4)
 	for a in Y.v.size():
+		if Time.get_ticks_usec() > bitis: await ara()
 		var q := Vector2(Y.v[a].x, Y.v[a].z); Y.n[a] = nor(q)
 		Y.c[a] = Color(1, 1, 1, 1.0 - clampf((sik.get(Vector2i((q / 30.0).round()), 0.0) - 8.0) / 22.0, 0.0, 1.0))
-	_koy(Y, Malzeme.m.zemin, false)
+	await _koy(Y, Malzeme.m.zemin, false)
 	var ye := Yigin.new()
 	for r: PackedVector2Array in _yesil: _alan(ye, r)
-	_koy(ye, Malzeme.m.cim, false)
+	await _koy(ye, Malzeme.m.cim, false)
 	var ku := Yigin.new()
 	for r: PackedVector2Array in _plaj: _alan(ku, r)
-	_koy(ku, Malzeme.m.kum, false); _oyuk = false
+	await _koy(ku, Malzeme.m.kum, false); _oyuk = false
 	var me := Yigin.new()
 	for r: PackedVector2Array in _meydan: _alan(me, r)
 	var ka := Yigin.new()
@@ -409,8 +438,10 @@ func _zemin() -> void:
 	var ci := Yigin.new(); var cd := Yigin.new(); var cb := Yigin.new()
 	var say := {}
 	for yo: Dictionary in yollar:
+		if Time.get_ticks_usec() > bitis: await ara()
 		for d: Variant in yo.dugum: say[str(d)] = say.get(str(d), 0) + 1
 	for yo: Dictionary in yollar:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var p: PackedVector2Array = yo.p
 		if yo.yaya and yo.ad != Unye.CARSI:
 			_serit(me if yo.tur == "pedestrian" else ka, p, yo.en)
@@ -427,11 +458,13 @@ func _zemin() -> void:
 		_serit(asf, p, yo.en)
 		_disk(asf, p[0], yo.en / 2.0); _disk(asf, p[-1], yo.en / 2.0)
 		for k in range(1, p.size() - 1):
+			if Time.get_ticks_usec() > bitis: await ara()
 			if (p[k] - p[k - 1]).normalized().dot((p[k + 1] - p[k]).normalized()) < 0.9: _disk(asf, p[k], yo.en / 2.0)
 		if yo.en >= 7.0 and yo.tur in ["primary", "secondary", "tertiary", "trunk", "residential"]:
 			var uz := 0.0
 			for k in p.size() - 1: uz += p[k].distance_to(p[k + 1])
 			for q: Array in _yuru(p, 9.0, 7.0):
+				if Time.get_ticks_usec() > bitis: await ara()
 				uz -= 9.0
 				if uz < 3.0: break
 				if yo.tur == "residential" and yo.en < 7.5: continue
@@ -439,18 +472,21 @@ func _zemin() -> void:
 			if yo.tur in ["primary", "secondary", "trunk"]:
 				for s: float in [-1.0, 1.0]: _serit(ci, p, 0.13, s * (yo.en / 2.0 - 0.35))
 	for o: Array in otopark:
+		if Time.get_ticks_usec() > bitis: await ara()
 		if not o[1].is_empty(): _alan(asf, o[1]); _park_cizgi(ci, o[1])
-	_trafik(ci, say)
+	await _trafik(ci, say)
 	# yaya geçitleri
 	for yo: Dictionary in yollar:
+		if Time.get_ticks_usec() > bitis: await ara()
 		if yo.yaya: continue
 		for k in mini(yo.dugum.size(), yo.p.size()):
+			if Time.get_ticks_usec() > bitis: await ara()
 			if _gecit.has(str(yo.dugum[k])):
 				var d: Vector2 = (yo.p[mini(k + 1, yo.p.size() - 1)] - yo.p[maxi(k - 1, 0)]).normalized()
 				var s := Vector2(-d.y, d.x)
 				var x: float = -yo.en / 2.0 + 0.5
 				while x < yo.en / 2.0 - 0.3: _serit(ci, PackedVector2Array([yo.p[k] + s * x - d * 1.5, yo.p[k] + s * x + d * 1.5]), 0.48); x += 0.96
-	_koy(me, Malzeme.m.meydan, false); _koy(ka, Malzeme.m.kaldirim, false); _koy(asf, Malzeme.m.asfalt, false); _koy(ty, Malzeme.m.tasyol, false); _koy(cd, Malzeme.m.carsi, false); _koy(cb, Malzeme.m.kusak, false); _koy(ci, Malzeme.m.cizgi, false, 240.0)
+	await _koy(me, Malzeme.m.meydan, false); await _koy(ka, Malzeme.m.kaldirim, false); await _koy(asf, Malzeme.m.asfalt, false); await _koy(ty, Malzeme.m.tasyol, false); await _koy(cd, Malzeme.m.carsi, false); await _koy(cb, Malzeme.m.kusak, false); await _koy(ci, Malzeme.m.cizgi, false, 240.0)
 
 # ---------- saha ve stadyum
 static func _dik_kutu(r: PackedVector2Array) -> Dictionary: # en küçük alanlı dikdörtgen
@@ -470,6 +506,7 @@ func _sahalar() -> void:
 	var ye := Yigin.new()
 	var es := Yigin.new()
 	for s: Array in _saha:
+		if Time.get_ticks_usec() > bitis: await ara()
 		if s[0].size() < 3: continue
 		var q := _dik_kutu(s[0])
 		if q.L < 24.0 or q.L > 160.0 or q.L / q.W > 2.6: continue
@@ -478,6 +515,7 @@ func _sahalar() -> void:
 		var buyuk: bool = q.L > 80.0
 		# biçilmiş çim şeritleri
 		for k in 10:
+			if Time.get_ticks_usec() > bitis: await ara()
 			if k % 2: _serit(ye, PackedVector2Array([m + u * (a * (k / 5.0 - 1.0) + a / 10) - v * w, m + u * (a * (k / 5.0 - 1.0) + a / 10) + v * w]), a / 5)
 		var ciz := func(p: PackedVector2Array) -> void: _serit(ci, p, 0.14)
 		ciz.call(PackedVector2Array([m - u * a - v * w, m + u * a - v * w, m + u * a + v * w, m - u * a + v * w, m - u * a - v * w]))
@@ -486,14 +524,16 @@ func _sahalar() -> void:
 		for k in 25: da.append(m + Vector2.from_angle(TAU * k / 24) * (9.15 if buyuk else w * 0.25))
 		ciz.call(da)
 		for y2: float in [-1.0, 1.0]:
+			if Time.get_ticks_usec() > bitis: await ara()
 			for o: Array in ([[16.5, 20.15], [5.5, 9.16]] if buyuk else [[a * 0.25, w * 0.5]]):
+				if Time.get_ticks_usec() > bitis: await ara()
 				ciz.call(PackedVector2Array([m + u * y2 * a - v * o[1], m + u * y2 * (a - o[0]) - v * o[1], m + u * y2 * (a - o[0]) + v * o[1], m + u * y2 * a + v * o[1]]))
 			var g := 3.66 if buyuk else 1.6
 			var gy := 2.44 if buyuk else 2.0
 			for z: float in [-g, g]: Malzeme._silindir(es, ust(m + u * y2 * a + v * z), ust(m + u * y2 * a + v * z, gy), 0.06, 0.06, Color.WHITE, 6); _dik(m + u * y2 * a + v * z, 0.1)
 			Malzeme._silindir(es, ust(m + u * y2 * a - v * g, gy), ust(m + u * y2 * a + v * g, gy), 0.06, 0.06, Color.WHITE, 6)
 		if s[1].size() > 2 and not _bina.any(func(b: Dictionary) -> bool: return b.kamu == "stadyum" and b.m.distance_to(m) < 120.0): _tribun(es, m, u, v, a, w, s[1])
-	_koy(ye, Malzeme.m.cim_acik, false); _koy(ci, Malzeme.m.cizgi, false, 260.0); _koy(es, Malzeme.m.esya, true)
+	await _koy(ye, Malzeme.m.cim_acik, false); await _koy(ci, Malzeme.m.cizgi, false, 260.0); await _koy(es, Malzeme.m.esya, true)
 
 func _tribun(es: Yigin, m: Vector2, u: Vector2, v: Vector2, a: float, w: float, r: PackedVector2Array) -> void:
 	var h0 := y(m)
@@ -563,6 +603,7 @@ func _sur(Y: Yigin) -> void:
 	var g := FastNoiseLite.new(); g.seed = 9; g.frequency = 0.09
 	var yol := 0.0
 	for a in SUR.size() - 1:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var p := o + Vector2(SUR[a][0], SUR[a][1]); var q := o + Vector2(SUR[a + 1][0], SUR[a + 1][1])
 		var m := (p + q) / 2.0; var l := p.distance_to(q)
 		if absf(m.x - i * 600.0) > 300.0 or absf(m.y - j * 600.0) > 300.0: yol += l; continue
@@ -570,16 +611,19 @@ func _sur(Y: Yigin) -> void:
 		for z: Vector2 in [s, -s]: duvarlar.ekle({"no": _sira(), "a": p + z, "b": q + z}, p + z, q + z)
 		var n := ceili(l / 1.6)
 		for k in n:
+			if Time.get_ticks_usec() > bitis: await ara()
 			var t0 := l * k / n; var t1 := l * (k + 1) / n
 			var a0 := p + d * t0; var a1 := p + d * t1
 			var h0 := y(a0) + 7.3 + g.get_noise_1d(yol + t0) * 1.5; var h1 := y(a1) + 7.3 + g.get_noise_1d(yol + t1) * 1.5
 			for z: Vector2 in [s, -s]:
+				if Time.get_ticks_usec() > bitis: await ara()
 				var nr := Vector3(z.x, 0, z.y).normalized()
 				var b0 := y(a0) - 1.0; var b1 := y(a1) - 1.0
 				Y.dort(Vector3(a0.x + z.x, b0, a0.y + z.y), Vector3(a1.x + z.x, b1, a1.y + z.y), Vector3(a1.x + z.x, h1, a1.y + z.y), Vector3(a0.x + z.x, h0, a0.y + z.y), nr, Color.WHITE, Vector2(yol + t0, -b0) / 2.6, Vector2(yol + t1, -b1) / 2.6, Vector2(yol + t1, -h1) / 2.6, Vector2(yol + t0, -h0) / 2.6)
 			Y.dort(Vector3(a0.x + s.x, h0, a0.y + s.y), Vector3(a1.x + s.x, h1, a1.y + s.y), Vector3(a1.x - s.x, h1, a1.y - s.y), Vector3(a0.x - s.x, h0, a0.y - s.y), Vector3.UP, Color(0.85, 0.9, 0.8), Vector2(yol + t0, 0) / 2.6, Vector2(yol + t1, 0) / 2.6, Vector2(yol + t1, 1.3) / 2.6, Vector2(yol + t0, 1.3) / 2.6)
 		yol += l
 	for u: int in [0, SUR.size() - 1]: # kırık uçlar
+		if Time.get_ticks_usec() > bitis: await ara()
 		var p := o + Vector2(SUR[u][0], SUR[u][1]); var q := o + Vector2(SUR[1 if u == 0 else u - 1][0], SUR[1 if u == 0 else u - 1][1])
 		if absf(p.x - i * 600.0) > 300.0 or absf(p.y - j * 600.0) > 300.0: continue
 		var d := (p - q).normalized(); var s := Vector2(d.y, -d.x) * 0.65; var b := y(p)
@@ -616,8 +660,9 @@ func _binalar() -> void:
 	var ba := Yigin.new() # balkon ve tente: uzakta çizilmez
 	var ts := Yigin.new() # taş yapılar
 	var go := Yigin.new() # duvar dibi gölgesi
-	_sur(ts); Unye.arasta_lamba(self, es); Unye.iskele(self, es); Unye.anit(self, es)
+	await _sur(ts); Unye.arasta_lamba(self, es); Unye.iskele(self, es); Unye.anit(self, es)
 	for z: Array in Unye.KURUM:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var q := c.xz(z[1], z[2])
 		if absf(q.x - i * 600.0) > 300.0 or absf(q.y - j * 600.0) > 300.0: continue
 		_kurum = _kurum.filter(func(w: Array) -> bool: return w[1] != z[0] or w[0].distance_to(q) > 150.0)
@@ -626,19 +671,24 @@ func _binalar() -> void:
 		if z[0] == "Sanayi Sitesi": sanayi.append(q)
 	var ham := []
 	for z: Array in HAMAM:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var hu := 22.0; var hb := -1
 		for b: Dictionary in _bina:
+			if Time.get_ticks_usec() > bitis: await ara()
 			var u: float = c.xz(z[0], z[1]).distance_to(b.m)
 			if b.tur != "mosque" and u < hu: hu = u; hb = b.no
 		ham.append(hb)
 	var de := Yigin.new() # klima, çanak, yağmur borusu: yalnızca yakında
 	var tab := [] # tabela asılabilecek dükkân cepheleri
 	for b: Dictionary in _bina:
+		if Time.get_ticks_usec() > bitis: await ara()
 		for a in b.r.size():
+			if Time.get_ticks_usec() > bitis: await ara()
 			var q: Vector2 = b.r[(a + 1) % b.r.size()]
 			if b.r[a].distance_to(q) > 0.05: duvarlar.ekle({"no": _sira(), "a": b.r[a], "b": q, "bina": b.no}, b.r[a], q)
 	var gur := FastNoiseLite.new(); gur.seed = 5; gur.frequency = 1.0 / 160.0 # komşu binalar benzer boyda
 	for b: Dictionary in _bina:
+		if Time.get_ticks_usec() > bitis: await ara()
 		R.seed = b.no
 		var r: PackedVector2Array = b.r
 		var saray: bool = c.xz(Unye.TASCAMI[0], Unye.TASCAMI[1]).distance_to(b.m) < 12.0 and b.tur == "mosque"
@@ -653,6 +703,7 @@ func _binalar() -> void:
 		var carsi := 0 # Orta Çarşı ya da arasta cephesi
 		if not cami and km == "" and k != 1.0:
 			for a in r.size():
+				if Time.get_ticks_usec() > bitis: await ara()
 				var p := r[a]; var q := r[(a + 1) % r.size()]
 				if p.distance_to(q) < 3.5: continue
 				var yy := _yola_uzak((p + q) / 2.0 + Vector2(q.y - p.y, p.x - q.x).normalized() * 1.5, 11.0)
@@ -678,6 +729,7 @@ func _binalar() -> void:
 		var cik := {}
 		if km == "" and not cami and k > 1.0 and b.alan > 60.0 and not carsi and R.randf() < (0.9 if eski else 0.72):
 			for a in r.size():
+				if Time.get_ticks_usec() > bitis: await ara()
 				var p := r[a]; var q := r[(a + 1) % r.size()]; var l := p.distance_to(q)
 				if l < 4.5: continue
 				var n2 := Vector2(q.y - p.y, p.x - q.x) / l
@@ -689,8 +741,10 @@ func _binalar() -> void:
 		if km == "okul": okullar.append(b.m)
 		var yakin_dukkan := false
 		for p: Array in _poi:
+			if Time.get_ticks_usec() > bitis: await ara()
 			if (p[0] as Vector2).distance_to(b.m) < sqrt(b.alan) * 0.75 + 4.0: yakin_dukkan = true
 		for a in r.size():
+			if Time.get_ticks_usec() > bitis: await ara()
 			var p := r[a]
 			var q := r[(a + 1) % r.size()]
 			var l := p.distance_to(q)
@@ -701,6 +755,7 @@ func _binalar() -> void:
 			var yola := _yola_uzak(orta, 16.0) if l > 3.5 else {"d": INF}
 			var gp := maxi(1, ceili(l / 7.0))
 			for g in gp:
+				if Time.get_ticks_usec() > bitis: await ara()
 				var g0 := p + d * l * g / gp; var g1 := p + d * l * (g + 1) / gp; var n0 := go.v.size()
 				for bk: Array in [[0.0, 0.35, 0.60, 0.28], [0.35, 1.8, 0.28, 0.0]]:
 					var gs := go.v.size(); go.dort(ust(g0 + n2 * bk[0], 0.15), ust(g1 + n2 * bk[0], 0.15), ust(g1 + n2 * bk[1], 0.15), ust(g0 + n2 * bk[1], 0.15), Vector3.UP)
@@ -791,18 +846,22 @@ func _binalar() -> void:
 	# dükkân tabelaları: her işletme en yakın boş cepheye
 	var dolu := {}
 	for p: Array in _poi:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var en := 15.0
 		var se := -1
 		for t in tab.size():
+			if Time.get_ticks_usec() > bitis: await ara()
 			if dolu.has(t): continue
 			var u: float = (tab[t][0] as Vector2).distance_to(p[0])
 			if u < en: en = u; se = t
 		if se >= 0: dolu[se] = true; _tabela(ta, tab[se], p[1], 3.06, minf(tab[se][4] - 0.5, 4.2))
 	for p: Array in _kurum:
+		if Time.get_ticks_usec() > bitis: await ara()
 		if p.size() < 3 and _bayrak.any(func(q: Vector2) -> bool: return q.distance_to(p[0]) < 90.0): continue
 		var en := 60.0
 		var se := []
 		for s: Dictionary in duvarlar.yakin(p[0], 60.0):
+			if Time.get_ticks_usec() > bitis: await ara()
 			var l: float = s.a.distance_to(s.b)
 			var m: Vector2 = (s.a + s.b) / 2.0
 			var u: float = m.distance_to(p[0])
@@ -818,6 +877,7 @@ func _binalar() -> void:
 		var bk := (yk.q - g) as Vector2; bk = bk.normalized() if bk.length() > 0.5 else Vector2.RIGHT
 		var dp: Vector2 = g
 		for _a in 40: # yolun hemen kıyısına kadar yaklaş
+			if Time.get_ticks_usec() > bitis: await ara()
 			if _yola_uzak(dp, 60.0).d < 2.0 or _icinde(dp + bk * 1.5): break
 			dp += bk
 		if _icinde(dp): continue
@@ -825,8 +885,8 @@ func _binalar() -> void:
 		for s: float in [-1.1, 1.1]: es.kutu(to + t * s + Vector3(0, 1.5, 0), t, nn, Vector3(0.09, 3.0, 0.09), Color("#6d7378"))
 		es.kutu(to + Vector3(0, 2.75, 0), t, nn, Vector3(2.6, 0.62, 0.08), Color("#1a56b0"), true)
 		_tabela(ta, [dp, to - t * 1.3, t, nn, 2.6], "Otopark", 2.75, 2.5); _dik(dp, 0.2)
-	_koy(bakir, Malzeme.m.bakir, false, 60.0)
-	_koy(ce, Malzeme.m.cephe, true, 0.0, true); _koy(ca, Malzeme.m.kiremit, true, 0.0, true); _koy(es, Malzeme.m.esya, true); _koy(ba, Malzeme.m.esya, true, 190.0); _koy(de, Malzeme.m.esya, false, 85.0); _koy(ts, Malzeme.m.tas, true, 0.0, true); _koy(go, Malzeme.m.golge, false, 150.0); _koy(ta, Malzeme.m.tabela, false, 260.0)
+	await _koy(bakir, Malzeme.m.bakir, false, 60.0)
+	await _koy(ce, Malzeme.m.cephe, true, 0.0, true); await _koy(ca, Malzeme.m.kiremit, true, 0.0, true); await _koy(es, Malzeme.m.esya, true); await _koy(ba, Malzeme.m.esya, true, 190.0); await _koy(de, Malzeme.m.esya, false, 85.0); await _koy(ts, Malzeme.m.tas, true, 0.0, true); await _koy(go, Malzeme.m.golge, false, 150.0); await _koy(ta, Malzeme.m.tabela, false, 260.0)
 
 const TIP := {"okul": ["#edc27a", "#b5482e"], "hastane": ["#eef4f5", "#1f8fa8"], "polis": ["#e6ebf2", "#1d4f9e"], "itfaiye": ["#e9dfd2", "#b3261e"], "resmi": ["#ddd0b6", "#8b6f47"], "sanayi": ["#b4bfc4", "#56707e"], "stadyum": ["#cfd3d3", "#2f6f55"]}
 const LEVHA := {"okul": "Okul", "hastane": "Hastane", "polis": "Polis", "itfaiye": "İtfaiye"}
@@ -926,15 +986,19 @@ static func limit(tur: String) -> int: return {"motorway": 120, "trunk": 90, "pr
 func _trafik(ci: Yigin, say: Dictionary) -> void:
 	var dug := {}
 	for yo: Dictionary in yollar:
+		if Time.get_ticks_usec() > bitis: await ara()
 		if yo.yaya or yo.tur == "service": continue
 		for k in mini(yo.dugum.size(), yo.p.size()):
+			if Time.get_ticks_usec() > bitis: await ara()
 			var a := str(yo.dugum[k])
 			if say.get(a, 0) < 2: continue
 			if not dug.has(a): dug[a] = [yo.p[k], []]
 			for s: int in [-1, 1]:
+				if Time.get_ticks_usec() > bitis: await ara()
 				if k + s >= 0 and k + s < yo.p.size(): dug[a][1].append([(yo.p[k + s] - yo.p[k]).normalized(), yo, s])
 	var kav := []
 	for a: String in dug:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var m: Vector2 = dug[a][0]
 		if absf(m.x - i * 600.0) > 280.0 or absf(m.y - j * 600.0) > 280.0: continue
 		var kol: Array = dug[a][1]
@@ -943,6 +1007,7 @@ func _trafik(ci: Yigin, say: Dictionary) -> void:
 	kav.sort_custom(func(x: Array, z: Array) -> bool: return x[0] > z[0] if x[0] != z[0] else x[1].x < z[1].x)
 	var koyulan := []
 	for z: Array in kav:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var m: Vector2 = z[1]
 		if koyulan.any(func(q: Vector2) -> bool: return q.distance_to(m) < 120.0): continue
 		koyulan.append(m)
@@ -951,6 +1016,7 @@ func _trafik(ci: Yigin, say: Dictionary) -> void:
 		for q: Array in z[2]: gen = maxf(gen, q[1].en)
 		var eks := (z[2][0][0] as Vector2).angle()
 		for q: Array in z[2]:
+			if Time.get_ticks_usec() > bitis: await ara()
 			if q[1].tek and q[2] > 0: continue # yalnızca kavşaktan çıkan kol
 			var t: Vector2 = -q[0]
 			var sag := Vector2(-t.y, t.x)
@@ -960,8 +1026,10 @@ func _trafik(ci: Yigin, say: Dictionary) -> void:
 			var b0 := 0.1 if not q[1].tek else -en / 2.0 + 0.2
 			_serit(ci, PackedVector2Array([dur + sag * b0, dur + sag * (en / 2.0 - 0.15)]), 0.4)
 	for yo: Dictionary in yollar:
+		if Time.get_ticks_usec() > bitis: await ara()
 		if not yo.tur in TRAFIK: continue
 		for k in yo.p.size() - 1:
+			if Time.get_ticks_usec() > bitis: await ara()
 			var p := (yo.p[k] + yo.p[k + 1]) / 2.0 as Vector2
 			if yo.p[k].distance_to(yo.p[k + 1]) < 32.0 or absf(p.x - i * 600.0) > 290.0 or absf(p.y - j * 600.0) > 290.0: continue
 			if koyulan.any(func(q: Vector2) -> bool: return q.distance_to(p) < 70.0) or eds.any(func(q: Dictionary) -> bool: return q.p.distance_to(p) < 330.0 and q.p.distance_to(p) > 0.1): continue
@@ -1113,15 +1181,18 @@ func _esyalar() -> void:
 	_agac.sort_custom(func(a: Array, b: Array) -> bool: return [int(a[2]), a[1]] > [int(b[2]), b[1]])
 	R.seed = 77 + i * 1000 + j
 	for z: Dictionary in isik:
+		if Time.get_ticks_usec() > bitis: await ara()
 		for ad: String in ["trafik", "trafik_i"]: koy.call(ad, z.direk, atan2(-z.yon.x, -z.yon.y), 1.0, Color(z.ofs, z.grup, 0.0))
 		_dik(z.direk, 0.15)
 	for z: Dictionary in eds:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var q: Vector2 = z.p + Vector2(-z.yon.y, z.yon.x) * (z.en / 2.0 + 0.8)
 		if _icinde(q): continue
 		koy.call("eds", q, atan2(-z.yon.x, -z.yon.y), 1.0); _dik(q, 0.15); etiket.append([ust(q, 2.75) - Vector3(z.yon.x, 0, z.yon.y) * 0.08, str(z.limit), atan2(-z.yon.x, -z.yon.y)])
 	var ce := c.xz(Unye.CINAR[0], Unye.CINAR[1]); var tasi := Yigin.new(); var kablo := Yigin.new(); var rk2 := Yigin.new(); var rogar := []
-	if absf(ce.x - i * 600.0) < 300.0 and absf(ce.y - j * 600.0) < 300.0: koy.call("ulu", ce, 0.7, 1.0); Unye.cinar_dibi(self, ce, tasi); _koy(tasi, Malzeme.m.esya, true)
+	if absf(ce.x - i * 600.0) < 300.0 and absf(ce.y - j * 600.0) < 300.0: koy.call("ulu", ce, 0.7, 1.0); Unye.cinar_dibi(self, ce, tasi); await _koy(tasi, Malzeme.m.esya, true)
 	for a: Array in _agac:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var p: Vector2 = a[0]
 		if p.distance_to(ce) < 15.0: continue
 		if Unye.bolge(c, Unye.CAMLIK, p):
@@ -1133,34 +1204,48 @@ func _esyalar() -> void:
 		if buyuk: koy.call("cinar", p, R.randf() * TAU, clampf((a[1] if a[1] > 0.0 else 18.0) / 17.0, 0.9, 1.6)); _dik(p, 0.95)
 		else: koy.call("agac" if R.randf() < 0.6 else "agac2", p, R.randf() * TAU, clampf((a[1] if a[1] > 0.0 else 6.5) / 7.0, 0.6, 2.2), Color.WHITE * R.randf_range(0.85, 1.1)); _dik(p, 0.22)
 	for m: PackedVector2Array in _meydan:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var o := Vector2.ZERO
 		for p in m: o += p / m.size()
 		var t := m.duplicate(); t.append(m[0])
+		for q: Array in _yuru(t, 23.0, 3.0): # meydanın çevresinde sokak lambaları, içe bakar
+			var n := Vector2(-q[1].y, q[1].x)
+			if not Geometry2D.is_point_in_polygon(q[0] + n * 2.0, m): n = -n
+			var p: Vector2 = q[0] + n * 1.3
+			if Geometry2D.is_point_in_polygon(p, m) and _bos(p, 0.6): koy.call("lamba", p, atan2(n.x, n.y), 1.0); koy.call("isik", p + n * 1.9, 0.0, 1.25, Color.WHITE, true); _dik(p, 0.12); lamba.append(ust(p + n * 1.75, 6.5))
 		for q: Array in _yuru(t, 12.0, 6.0):
+			if Time.get_ticks_usec() > bitis: await ara()
 			var s := Vector2(-q[1].y, q[1].x)
 			if not Geometry2D.is_point_in_polygon(q[0] + s * 2.2, m): s = -s
 			if Geometry2D.is_point_in_polygon(q[0] + s * 2.2, m) and _bos(q[0] + s * 2.2, 1.0): koy.call("bank", q[0] + s * 2.2, atan2(s.x, s.y), 1.0); _dik(q[0] + s * 2.2, 0.6)
 	for yo: Dictionary in yollar: # çarşının gölgelik ağaçları
+		if Time.get_ticks_usec() > bitis: await ara()
 		if yo.ad != Unye.CARSI: continue
 		R.seed = yo.no; var s := 1.0
 		for q: Array in _yuru(yo.p, 15.0, 7.0):
+			if Time.get_ticks_usec() > bitis: await ara()
 			s = -s; var p: Vector2 = q[0] + Vector2(-q[1].y, q[1].x) * s * (yo.en / 2.0 + 0.2)
 			if _bos(p, 1.0, -9.0): koy.call("cinar", p, R.randf() * TAU, R.randf_range(0.42, 0.58)); _dik(p, 0.35)
 	for o: Array in otopark:
+		if Time.get_ticks_usec() > bitis: await ara()
 		if o[1].is_empty(): continue
 		R.seed = int(absf(o[0].x * 7.0 + o[0].y * 13.0))
 		for z: Array in _park_yerleri(o[1]):
+			if Time.get_ticks_usec() > bitis: await ara()
 			if R.randf() > 0.45 or absf(z[0].x - i * 600.0) > 300.0 or absf(z[0].y - j * 600.0) > 300.0: continue
 			var rk := ["#f2f2ef", "#c9ccce", "#8b9094", "#23262a", "#7d1a1e", "#24406e"]
 			koy.call("oto", z[0], atan2(z[1].x, z[1].y), R.randf_range(0.96, 1.03), Color(rk[R.randi() % rk.size()]), true)
 			for s: float in [-1.25, 0.0, 1.25]: _dik(z[0] + z[1] * s, 0.85)
 	for e: Array in _esya:
+		if Time.get_ticks_usec() > bitis: await ara()
 		if _bos(e[0], 0.8): koy.call("bank", e[0], R.randf() * TAU, 1.0); _dik(e[0], 0.6)
 	for yo: Dictionary in yollar:
+		if Time.get_ticks_usec() > bitis: await ara()
 		if yo.yaya or yo.tur in ["service", "motorway"]: continue
 		R.seed = yo.no
 		var s := 1.0; var tel := []; var lam := 0; var sokak: bool = yo.tur in ["residential", "living_street", "unclassified"]
 		for q: Array in _yuru(yo.p, 27.0, 9.0):
+			if Time.get_ticks_usec() > bitis: await ara()
 			s = -s
 			var n: Vector2 = Vector2(-q[1].y, q[1].x) * s
 			var p: Vector2 = q[0] + n * (yo.en / 2.0 + 0.55)
@@ -1180,55 +1265,65 @@ func _esyalar() -> void:
 							var t_ := w / 8.0; var yn := ta_.lerp(tb_, t_) - Vector3(0, 4.0 * t_ * (1.0 - t_) * (0.55 + 0.2 * tk_), 0)
 							kablo.dort(on, yn, yn + Vector3(0, 0.025, 0), on + Vector3(0, 0.025, 0), Vector3(q[1].y, 0, -q[1].x), Color("#1b1c1e")); kablo.dort(on, yn, yn + Vector3(0, 0.025, 0), on + Vector3(0, 0.025, 0), Vector3(-q[1].y, 0, q[1].x), Color("#1b1c1e")); on = yn
 				tel.append(tp)
-			if _bos(p, 0.5, 0.3): koy.call("lamba", p, atan2(-n.x, -n.y), 1.0); koy.call("isik", p - n * 1.9, 0.0, 1.0, Color.WHITE, true); _dik(p, 0.12)
+			if _bos(p, 0.5, 0.3): koy.call("lamba", p, atan2(-n.x, -n.y), 1.0); koy.call("isik", p - n * 1.9, 0.0, 1.0, Color.WHITE, true); _dik(p, 0.12); lamba.append(ust(p - n * 1.75, 6.5))
 		if not yo.tur in ["residential", "living_street", "unclassified", "tertiary"] or yo.en < 6.0: continue
 		var renk := ["#f2f2ef", "#c9ccce", "#8b9094", "#23262a", "#7d1a1e", "#24406e", "#e9e6da", "#4f5a4d", "#b9a67f"]
 		for q: Array in _yuru(yo.p, 5.6, 9.0):
+			if Time.get_ticks_usec() > bitis: await ara()
 			if R.randf() > 0.34: continue
 			var n: Vector2 = Vector2(-q[1].y, q[1].x)
 			var p: Vector2 = q[0] + n * (yo.en / 2.0 - 0.75)
 			var uygun := absf(p.x - i * 600.0) < 300.0 and absf(p.y - j * 600.0) < 300.0
 			for w: Dictionary in yollar_i.yakin(p, 14.0): # kavşağa park etme
+				if Time.get_ticks_usec() > bitis: await ara()
 				if w.yol != yo and not w.yol.yaya and p.distance_to(Geometry2D.get_closest_point_to_segment(p, w.a, w.b)) < w.yol.en / 2.0 + 5.0: uygun = false
 			for d: Dictionary in direk.yakin(p, 3.0):
+				if Time.get_ticks_usec() > bitis: await ara()
 				if d.p.distance_to(p) < 2.0 + d.r: uygun = false
 			if not uygun: continue
 			koy.call("oto", p, atan2(q[1].x, q[1].y), R.randf_range(0.96, 1.03), Color(renk[R.randi() % renk.size()]), true)
 			for o: float in [-1.25, 0.0, 1.25]: _dik(p + q[1] * o, 0.85)
-	for f: Array in [["agac", 0.0, true], ["agac2", 0.0, true], ["cinar", 0.0, true], ["ulu", 0.0, true], ["fistik", 0.0, true], ["lamba", 260.0, true], ["bank", 120.0, false], ["isik", 230.0, false], ["trafik", 230.0, true], ["trafik_i", 260.0, false], ["eds", 200.0, true]]: _bol(Malzeme.m[f[0]], K[f[0]], f[1], f[2])
+	for f: Array in [["agac", 0.0, true], ["agac2", 0.0, true], ["cinar", 0.0, true], ["ulu", 0.0, true], ["fistik", 0.0, true], ["lamba", 260.0, true], ["bank", 120.0, false], ["isik", 230.0, false], ["trafik", 230.0, true], ["trafik_i", 260.0, false], ["eds", 200.0, true]]: await _bol(Malzeme.m[f[0]], K[f[0]], f[1], f[2])
 	for rg: Vector2 in rogar:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var o := ust(rg, 0.045); var nn := nor(rg)
 		for a in 12: rk2.ucgen(o, o + Vector3(cos(TAU * a / 12), 0, sin(TAU * a / 12)) * 0.34, o + Vector3(cos(TAU * (a + 1) / 12), 0, sin(TAU * (a + 1) / 12)) * 0.34, nn, Color.WHITE, Vector2(0.5, 0.5), Vector2(0.5 + cos(TAU * a / 12) * 0.48, 0.5 + sin(TAU * a / 12) * 0.48), Vector2(0.5 + cos(TAU * (a + 1) / 12) * 0.48, 0.5 + sin(TAU * (a + 1) / 12) * 0.48))
-	_koy(rk2, Malzeme.m.rogar, false, 60.0); _koy(kablo, Malzeme.m.esya, false, 120.0)
+	await _koy(rk2, Malzeme.m.rogar, false, 60.0); await _koy(kablo, Malzeme.m.esya, false, 120.0)
 	for m: PackedVector2Array in _meydan: # meydan kenarında çiçeklikler
+		if Time.get_ticks_usec() > bitis: await ara()
 		var mo := Vector2.ZERO
 		for p in m: mo += p / m.size()
 		for p in m:
+			if Time.get_ticks_usec() > bitis: await ara()
 			var z := p.move_toward(mo, 3.0)
 			if _bos(z, 1.2): _es("saksi2", ust(z, 0.1), (mo - z).angle(), 1.3); _dik(z, 0.7)
-	for ad: String in _esm: _bol(Malzeme.m.es[ad], _esm[ad], {"klima": 60.0, "ortulu": 160.0, "fener": 160.0}.get(ad, 70.0), ad in ["ortulu", "fener", "masa", "cop"])
+	for ad: String in _esm: await _bol(Malzeme.m.es[ad], _esm[ad], {"klima": 60.0, "ortulu": 160.0, "fener": 160.0}.get(ad, 70.0), ad in ["ortulu", "fener", "masa", "cop"])
 	var gr := [[[], []], [[], []], [[], []], [[], []]]; var tk := [] # park etmiş arabalar karışık modelde
 	for a in K.oto[0].size():
+		if Time.get_ticks_usec() > bitis: await ara()
 		var t: Transform3D = K.oto[0][a]
 		var kv := Vector2(t.origin.x, t.origin.z); var ke := Vector2(t.basis.z.x, t.basis.z.z).normalized()
 		if yollar_i.yakin(kv, 11.0).any(func(s: Dictionary) -> bool: return not s.yol.yaya and absf((s.b - s.a).normalized().dot(ke)) < 0.85 and Geometry2D.get_closest_point_to_segment(kv, s.a, s.b).distance_to(kv) < 9.0): continue # kavşak ağzına park edilmez
-		if int(absf(t.origin.x * 7.0 + t.origin.z * 11.0)) % 23 == 0: _bol(Malzeme.m.es.ortulu, [[t], [Color.WHITE]], 160.0, true); continue # örtülü araba
+		if int(absf(t.origin.x * 7.0 + t.origin.z * 11.0)) % 23 == 0: await _bol(Malzeme.m.es.ortulu, [[t], [Color.WHITE]], 160.0, true); continue # örtülü araba
 		var u: int = [0, 1, 0, 1, 2, 0, 1, 3][int(absf(t.origin.x * 3.0 + t.origin.z * 5.0)) % 8]; var o: float = ArabaModel.ARAC[u].get("teker", 1.0)
 		gr[u][0].append(t); gr[u][1].append(K.oto[1][a]); park.append([Vector2(t.origin.x, t.origin.z), atan2(t.basis.z.x, t.basis.z.z), u, K.oto[1][a]])
 		for w: Vector3 in Araba.TEKER: tk.append(t * Transform3D(Basis().scaled(Vector3.ONE * o), Vector3(w.x, 0.31 * o, w.z)))
-	for u in 4: _bol(Malzeme.m.park[u][0], gr[u], 220.0, true); _bol(Malzeme.m.park[u][1], [gr[u][0], []], 220.0, false)
-	_bol(Malzeme.m.park_teker, [tk, []], 110.0, false)
+	for u in 4: await _bol(Malzeme.m.park[u][0], gr[u], 220.0, true); await _bol(Malzeme.m.park[u][1], [gr[u][0], []], 220.0, false)
+	await _bol(Malzeme.m.park_teker, [tk, []], 110.0, false)
 
 func _koy(Y: Yigin, mat: Material, golge: bool, menzil := 0.0, teget := false) -> void: # 200 m'lik hücreler
 	var h := {}
 	for a in range(0, Y.v.size(), 3):
+		if Time.get_ticks_usec() > bitis: await ara()
 		var q := Vector2i(floori(Y.v[a].x / 200.0), floori(Y.v[a].z / 200.0))
 		var z: Yigin = h.get(q)
 		if z == null: z = Yigin.new(); z.iki = Y.iki; h[q] = z
 		for b in 3:
+			if Time.get_ticks_usec() > bitis: await ara()
 			z.v.append(Y.v[a + b]); z.n.append(Y.n[a + b]); z.c.append(Y.c[a + b]); z.u.append(Y.u[a + b])
 			if Y.iki: z.u2.append(Y.u2[a + b])
 	for z: Yigin in h.values():
+		if Time.get_ticks_usec() > bitis: await ara()
 		var me := ArrayMesh.new()
 		if teget: z.tangentli(me, mat)
 		else: z.ekle(me, mat)
@@ -1237,20 +1332,24 @@ func _koy(Y: Yigin, mat: Material, golge: bool, menzil := 0.0, teget := false) -
 func _bol(me: Mesh, k: Array, menzil: float, golge: bool) -> void: # 150 m'lik öbekler: görünmeyen çizilmez
 	var h := {}
 	for a in k[0].size():
+		if Time.get_ticks_usec() > bitis: await ara()
 		var o: Vector3 = k[0][a].origin
 		var q := Vector2i(floori(o.x / 150.0), floori(o.z / 150.0))
 		if not h.has(q): h[q] = []
 		h[q].append(a)
 	for q: Vector2i in h:
+		if Time.get_ticks_usec() > bitis: await ara()
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = not k[1].is_empty(); mm.mesh = me; mm.instance_count = h[q].size()
 		for a in h[q].size():
+			if Time.get_ticks_usec() > bitis: await ara()
 			mm.set_instance_transform(a, k[0][h[q][a]])
 			if mm.use_colors: mm.set_instance_color(a, k[1][h[q][a]])
 		coklu.append([mm, menzil, golge])
 
 func kur(el: Array) -> void:
-	oku(el)
+	await oku(el)
 	for yo: Dictionary in yollar:
+		if Time.get_ticks_usec() > bitis: await ara()
 		for k in yo.p.size() - 1: yollar_i.ekle({"no": _sira(), "a": yo.p[k], "b": yo.p[k + 1], "yol": yo}, yo.p[k], yo.p[k + 1])
-	_zemin(); _sahalar(); _binalar(); _esyalar()
+	await _zemin(); await _sahalar(); await _binalar(); await _esyalar()

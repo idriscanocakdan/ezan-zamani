@@ -55,6 +55,7 @@ func _ayar() -> void:
 	_yazi("Ses", 20); var s := HSlider.new(); s.max_value = 1.0; s.step = 0.05; s.value = Kayit.al("ses", 1.0); s.custom_minimum_size.y = 48; s.value_changed.connect(func(v: float) -> void: Kayit.yaz("ses", v)); _l.add_child(s)
 	var ad := ["Yüksek", "Orta", "Düşük", "En akıcı"]
 	_dugme("Grafik: " + (ad[kalite.no] if kalite.kilit else "Otomatik (%s)" % ad[kalite.no].to_lower()), ACIK, func() -> void: kalite.sonraki(); _ayar(), KOYU)
+	_dugme("Kamera sürükleme: " + ("ters" if Arayuz.ters else "normal"), ACIK, func() -> void: Arayuz.ters = not Arayuz.ters; Kayit.yaz("kam_ters", Arayuz.ters); _ayar(), KOYU)
 	_dugme("Satın alımları geri yükle", ACIK, func() -> void: magaza.yenile(); kapat("geriyukle"), KOYU)
 	if reklam.ayar_gerekli(): _dugme("Reklam gizlilik ayarları", ACIK, func() -> void: kapat("gizlilik"), KOYU)
 	_dugme("Hikâyeye baştan başla", ACIK, _sor, KOYU); _dugme("Geri", Arayuz.MAVI, _ana)

@@ -59,6 +59,8 @@ func _kutular() -> Dictionary:
 func _input(e: InputEvent) -> void:
 	if not is_visible_in_tree() or yukleniyor: _parmak.clear(); return
 	e = make_input_local(e)
+	if e is InputEventScreenDrag and not yaya and not _parmak.has(e.index): bak += e.relative; return # sürerken etrafa bak
+	if (e is InputEventScreenDrag or e is InputEventScreenTouch): _nerede[e.index] = e.position
 	if yaya and e is InputEventScreenDrag:
 		if e.index == _joy_i:
 			joy = ((e.position - _joy_o) / 70.0).limit_length(1.0)
@@ -77,13 +79,27 @@ func _input(e: InputEvent) -> void:
 			if yaya and not _parmak.has(e.index) and e.position.x < size.x * 0.45 and e.position.y > size.y * 0.5: _joy_i = e.index; _joy_o = e.position; joy = Vector2.ZERO
 		else: _parmak.erase(e.index)
 	elif e is InputEventScreenDrag and _parmak.get(e.index, "") in ["sol", "sag", "gaz", "fren"]:
-		for k: String in ["sol", "sag", "gaz", "fren"]:
-			if _kutular()[k].grow(8).has_point(e.position): _parmak[e.index] = k
+		if _parmak[e.index] in ["sol", "sag"]: _parmak[e.index] = "sol" if e.position.x < _dir_orta() else "sag" # direksiyon parmağı bırakılana kadar direksiyondur
+		else:
+			for k: String in ["gaz", "fren"]:
+				if _kutular()[k].grow(8).has_point(e.position): _parmak[e.index] = k
 
+var deneme_yon := 0.0
+static var ters: bool = Kayit.al("kam_ters", false)
+var _nerede := {} # parmakların son yeri
+func _dir_orta() -> float: var K := _kutular(); return (K.sol.end.x + K.sag.position.x) / 2.0
+func _direksiyon() -> float: # oransal: oka ne kadar dıştan basarsan o kadar kırar
+	for i: int in _parmak:
+		if _parmak[i] in ["sol", "sag"]:
+			var x: float = ((_nerede.get(i, Vector2.ZERO) as Vector2).x - _dir_orta()) / 100.0
+			return signf(x) * pow(clampf((absf(x) - 0.06) / 0.94, 0.0, 1.0), 1.25)
+	return 0.0
 func yon() -> Vector2: # yürüyüş: x sağa, y ileri
 	var t := func(k: Key) -> float: return 1.0 if Input.is_physical_key_pressed(k) else 0.0
 	var v := Vector2(t.call(KEY_D) + t.call(KEY_RIGHT) - t.call(KEY_A) - t.call(KEY_LEFT), t.call(KEY_W) + t.call(KEY_UP) - t.call(KEY_S) - t.call(KEY_DOWN))
-	return v.limit_length(1.0) if v != Vector2.ZERO else Vector2(joy.x, -joy.y)
+	if v != Vector2.ZERO: return v.limit_length(1.0)
+	var j := Vector2(joy.x, -joy.y); var b := j.length()
+	return j / b * clampf((b - 0.14) / 0.80, 0.0, 1.0) if b > 0.14 else Vector2.ZERO # parmak titremesi yürütmesin
 func sifirla() -> void: _parmak.clear(); _joy_i = -1; joy = Vector2.ZERO; eylem = ""; dolmus = ""; g.el = false
 func _yuvarlak(r: Rect2, t: String, c: Color, b := 24) -> void:
 	draw_circle(r.get_center(), r.size.x / 2, c, true, -1, true); draw_circle(r.get_center(), r.size.x / 2, Color(1, 1, 1, 0.8), false, 3, true); _yaz(t, r.get_center(), b)
@@ -129,7 +145,7 @@ func oku() -> Dictionary:
 	var t := func(k: Key) -> bool: return Input.is_physical_key_pressed(k)
 	g.gaz = 1.0 if "gaz" in b or t.call(KEY_UP) or t.call(KEY_W) else 0.0
 	g.fren = 1.0 if "fren" in b or t.call(KEY_DOWN) or t.call(KEY_S) else 0.0
-	g.yon = (1.0 if "sag" in b or t.call(KEY_RIGHT) or t.call(KEY_D) else 0.0) - (1.0 if "sol" in b or t.call(KEY_LEFT) or t.call(KEY_A) else 0.0)
+	g.yon = clampf(deneme_yon + _direksiyon() + (1.0 if t.call(KEY_RIGHT) or t.call(KEY_D) else 0.0) - (1.0 if t.call(KEY_LEFT) or t.call(KEY_A) else 0.0), -1.0, 1.0)
 	g.drift = "drift" in b or t.call(KEY_SPACE); g.korna = "korna" in b or t.call(KEY_H)
 	if g.gaz > 0.0 and g.el: g.el = false
 	for k: String in ["gaz", "yon", "fren"]:

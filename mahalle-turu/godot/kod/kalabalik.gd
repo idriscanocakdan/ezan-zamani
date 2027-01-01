@@ -29,7 +29,8 @@ func guncelle(dt: float, p: Vector2, gece: float) -> void:
 		o.bak -= dt
 		if o.bak < 0.0: o.bak = 0.4; if not Yaya.gecer(d, z): o.s = -o.s; o.u += o.s * 1.2
 		o.n.position = Vector3(o.q.x, Yaya.zemin(d, o.q), o.q.y); o.n.rotation.y = lerp_angle(o.n.rotation.y, atan2(q[1].x, q[1].y), minf(1.0, dt * 6.0))
-		if z.distance_to(p) < 55.0: o.n.canlan(dt, o.v)
+		var uz := z.distance_to(p); o.can = o.get("can", 0.0) + dt # uzaktakiler seyrek canlanır
+		if uz < 55.0 and o.can > (0.0 if uz < 14.0 else 0.05 if uz < 30.0 else 0.1): o.n.canlan(o.can, o.v); o.can = 0.0
 func _gorunur(a: Vector2, b: Vector2) -> bool:
 	for s: Dictionary in d.yakin("duvarlar", (a + b) / 2.0, a.distance_to(b) / 2.0):
 		if Geometry2D.segment_intersects_segment(a, b, s.a, s.b) != null: return false

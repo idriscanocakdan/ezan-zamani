@@ -58,13 +58,8 @@ func _cal() -> void:
 func deklansor() -> void: _c.eds.play()
 func guncelle(dt: float, ar: Araba, g: Dictionary, yagis: float) -> void:
 	var v := absf(ar.hiz)
-	var vites := 0
-	for s: float in [6.0, 12.0, 19.0, 27.0]:
-		if v > s: vites += 1
-	var alt: float = [0.0, 6.0, 12.0, 19.0, 27.0][vites]
-	var ust_: float = [6.0, 12.0, 19.0, 27.0, 42.0][vites]
-	var dev := 0.85 + (v - alt) / (ust_ - alt) * (1.5 if vites == 0 else 0.95) + (0.35 if vites else 0.0)
-	var k := minf(1.0, dt * 7.0)
+	var dev := 0.62 + ar.devir * 1.55
+	var k := minf(1.0, dt * 12.0)
 	_c.motor.pitch_scale = lerpf(_c.motor.pitch_scale, 0.5 if ar.bos_depo and v < 0.5 else dev, k)
 	_c.motor.volume_db = lerpf(_c.motor.volume_db, -60.0 if ar.bos_depo else (-15.0 if g.gaz > 0.0 else -22.0), k)
 	_radyo.stream_paused = yaya

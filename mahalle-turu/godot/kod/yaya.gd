@@ -43,6 +43,7 @@ static func gecer(dd: Dunya, q: Vector2) -> bool: # bina içi ve su kapalı
 	for b: Dictionary in dd.yakin("binalar", q, 0.5):
 		if Geometry2D.is_point_in_polygon(q, b.r): return false
 	var k := dd.karo(q)
+	if k == null and dd.karolar.has(Dunya.hucre(q)): return false # orası daha kuruluyor
 	if k and not iskelede(dd, q):
 		for s: Array in k._su:
 			if Geometry2D.is_point_in_polygon(q, s[0]): return false

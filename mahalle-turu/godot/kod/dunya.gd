@@ -9,6 +9,8 @@ var dugum := {}
 var pik := {}       # yükseklik karoları
 var nesil := 0
 signal geldi(k: Vector2i)
+var dilimli := "--dilimli" in OS.get_cmdline_user_args() # denemede tarayıcı gibi kurar
+var _kuran := false
 
 func sifirla(pc: Cografya) -> void:
 	nesil += 1; c = pc
@@ -78,12 +80,21 @@ func iste(k: Vector2i) -> bool:
 	var ka := Karo.new(k.x, k.y, c)
 	var d := pik.duplicate()
 	var metin: PackedByteArray = r2[0]
-	var is_ := WorkerThreadPool.add_task(func() -> void:
-		ka.arazi_kur(func(x: float, z: float) -> float: return _yuk(x, z, d))
-		var j: Variant = JSON.parse_string(metin.get_string_from_utf8())
-		ka.kur(j.elements if j else []))
-	while OS.has_feature("threads") and not WorkerThreadPool.is_task_completed(is_): await get_tree().process_frame
-	WorkerThreadPool.wait_for_task_completion(is_)
+	if OS.has_feature("threads") and not dilimli:
+		var is_ := WorkerThreadPool.add_task(func() -> void:
+			ka.arazi_kur(func(x: float, z: float) -> float: return _yuk(x, z, d))
+			var j: Variant = JSON.parse_string(metin.get_string_from_utf8())
+			ka.kur(j.elements if j else []))
+		while not WorkerThreadPool.is_task_completed(is_): await get_tree().process_frame
+		WorkerThreadPool.wait_for_task_completion(is_)
+	else: # tarayıcı: sırayla ve karelere bölerek, oyun akmaya devam etsin
+		while _kuran: await get_tree().process_frame
+		if n != nesil: return false
+		_kuran = true; ka.bitis = Time.get_ticks_usec() + Karo.dilim
+		await ka.arazi_kur(func(x: float, z: float) -> float: return _yuk(x, z, d))
+		await ka.ara()
+		var j: Variant = JSON.parse_string(metin.get_string_from_utf8()); await ka.ara()
+		await ka.kur(j.elements if j else []); _kuran = false
 	if n != nesil: return false
 	karolar[k] = ka
 	var kok := Node3D.new(); add_child(kok); dugum[k] = kok
@@ -91,6 +102,7 @@ func iste(k: Vector2i) -> bool:
 		var mi := MeshInstance3D.new(); mi.mesh = q[0]; kok.add_child(mi)
 		if q[1] > 0.0: mi.visibility_range_end = q[1]
 		if not q[2]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if Time.get_ticks_usec() > ka.bitis: await ka.ara(); if n != nesil: return false
 	for q: Array in ka.coklu:
 		var mm := MultiMeshInstance3D.new(); mm.multimesh = q[0]
 		if q[1] > 0.0: mm.visibility_range_end = q[1] + 75.0
@@ -113,7 +125,16 @@ func iste(k: Vector2i) -> bool:
 
 static func hucre(p: Vector2) -> Vector2i: return Vector2i((p / Cografya.KARO).round())
 
-func guncelle(p: Vector2) -> void:
+func eksik(p: Vector2, r: float) -> bool: # yakında hâlâ kurulan parça var mı
+	for a in [-1, 1]:
+		for b in [-1, 1]:
+			var k := hucre(p + Vector2(a, b) * r)
+			if karolar.has(k) and karolar[k] == null: return true
+	return false
+func guncelle(p: Vector2, v := Vector2.ZERO) -> void:
+	if v.length() > 3.0: # gidilen yöndeki parça önce
+		var o := hucre(p + v.normalized() * 380.0)
+		if not karolar.has(o): iste(o)
 	for a in [-1, 0, 1]:
 		for b in [-1, 0, 1]:
 			var k := hucre(p + Vector2(a, b) * 230.0)

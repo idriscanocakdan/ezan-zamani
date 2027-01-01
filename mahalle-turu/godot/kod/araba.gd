@@ -10,6 +10,14 @@ var _dir := 0.0
 var _sap := 0.0
 var _ivme := 0.0
 var _don := 0.0
+var _gy := 0.0 # yumuşatılmış direksiyon
+var _gz := 0.0 # yumuşatılmış gaz
+var vites := 0
+var devir := 0.2 # 0..1, motor sesi ve ibre için
+var _vt := 0.0 # vites geçiş süresi
+var _yay := Vector4.ZERO # kaporta yayı: öne-arkaya, hızı, yana, hızı
+const VITES := [0.0, 6.0, 12.0, 19.0, 27.0, 42.0] # m/sn
+const TORK := [1.30, 1.12, 1.0, 0.92, 0.84]
 var _saglam := Vector2.INF
 var bos_depo := false
 var bakimsiz := false
@@ -95,7 +103,7 @@ func _lamba(ad: String, o: Vector3, e: Vector2, r: Color, g: float) -> void:
 	isiklar[ad].append(q)
 
 func koy(pp: Vector2, pa: float) -> void:
-	p = pp; a = pa; _v = Vector2.ZERO; _dir = 0; _sap = 0; hiz = 0; _saglam = Vector2.INF; hayalet = 5.0; poz(0)
+	p = pp; a = pa; _gy = 0.0; _gz = 0.0; vites = 0; devir = 0.14; _yay = Vector4.ZERO; _v = Vector2.ZERO; _dir = 0; _sap = 0; hiz = 0; _saglam = Vector2.INF; hayalet = 5.0; poz(0)
 
 func adim(dt: float, g: Dictionary, oteki: Array) -> void:
 	carpma = 0.0
@@ -114,8 +122,10 @@ func _alt(dt: float, g: Dictionary, oteki: Array) -> void:
 	var vf := _v.dot(f)
 	var vr := _v.dot(r)
 	var v0 := vf
-	var gaz: float = 0.0 if bos_depo else g.gaz * (0.7 if bakimsiz else 1.0)
-	if gaz > 0.0: vf += (9.0 if vf < -0.3 else 5.4 * (1.0 - clampf(vf / 41.0, 0, 1))) * gaz * dt
+	var gi: float = 0.0 if bos_depo else g.gaz
+	_gz = move_toward(_gz, gi, (4.5 if gi > _gz else 9.0) * dt); _gy = move_toward(_gy, g.yon, (4.0 if absf(g.yon) > absf(_gy) else 7.0) * dt); _vt -= dt
+	var gaz := _gz * (0.7 if bakimsiz else 1.0) * (0.25 if _vt > 0.0 else 1.0) # vites geçerken güç kesilir
+	if gaz > 0.0: vf += (9.0 if vf < -0.3 else 5.4 * TORK[vites] * (0.86 + 0.26 * sin(PI * clampf(devir, 0.0, 1.0))) * (1.0 - clampf(vf / 41.0, 0, 1))) * gaz * dt
 	if g.fren > 0.0: vf = maxf(0.0, vf - 10.5 * dt) if vf > 0.4 else maxf(-8.0, vf - 3.6 * dt)
 	if g.el: vf -= signf(vf) * minf(absf(vf), 7.0 * dt)
 	vf -= vf * (0.0009 * absf(vf) + (0.01 if gaz > 0.0 else 0.035)) * dt * 3.0
@@ -123,7 +133,7 @@ func _alt(dt: float, g: Dictionary, oteki: Array) -> void:
 	var yokus := -e.dot(f) * 8.0
 	if not g.el and not (g.fren > 0.0 and absf(vf) < 0.4) and (absf(vf) > 0.15 or absf(yokus) > 0.6 or gaz > 0.0): vf += yokus * dt
 	elif gaz <= 0.0 and g.fren <= 0.0 and absf(vf) < 0.15: vf = 0.0
-	var ist: float = g.yon * 0.58 / (1.0 + absf(vf) / 10.0)
+	var ist: float = _gy * 0.56 / (1.0 + absf(vf) / 10.0)
 	_dir += clampf(ist - _dir, -2.2 * dt, 2.2 * dt)
 	var kay: bool = g.drift and absf(vf) > 4.0
 	var yw := -vf * tan(_dir) / 2.55
@@ -135,6 +145,12 @@ func _alt(dt: float, g: Dictionary, oteki: Array) -> void:
 	vr -= clampf(vr, -tut, tut)
 	if kay and gaz > 0.0: vf += 1.5 * dt
 	_ivme = (vf - v0) / dt; hiz = vf
+	var hm := absf(vf)
+	if vites < 4 and hm > VITES[vites + 1]: vites += 1; _vt = 0.20
+	elif vites > 0 and hm < VITES[vites] - 1.6: vites -= 1
+	var dv := clampf((hm - VITES[vites]) / (VITES[vites + 1] - VITES[vites]), 0.0, 1.0); dv = 0.14 + 0.86 * dv if vites == 0 else 0.38 + 0.62 * dv
+	if hm < 1.0: dv = maxf(dv, 0.14 + _gz * 0.35)
+	devir = lerpf(devir, dv, minf(1.0, dt * (14.0 if _vt > 0.0 else 9.0)))
 	_v = f * vf + r * vr
 	p += _v * dt
 	_carp(oteki)
@@ -176,9 +192,11 @@ func poz(dt: float) -> void:
 	transform = zemine(d, p, a)
 	_don += hiz * dt / 0.31
 	direksiyon.rotation.z = -_dir * 5.0; ibre.rotation.z = deg_to_rad(-135.0 + clampf(absf(hiz) * 3.6 / 160.0, 0, 1) * 270.0)
-	var k := minf(1.0, 7.0 * dt)
-	govde.rotation.x += (clampf(_ivme * -0.0055, -0.05, 0.05) - govde.rotation.x) * k
-	govde.rotation.z += (clampf(_sap * hiz * -0.006, -0.06, 0.06) - govde.rotation.z) * k
+	for _i in 2: # süspansiyon: hızlanınca arkaya, frende öne, virajda dışa yatar ve yaylanır
+		var u := dt / 2.0; _yay.y += ((clampf(_ivme * -0.0068, -0.06, 0.06) - _yay.x) * 120.0 - _yay.y * 12.0) * u; _yay.x += _yay.y * u
+		_yay.w += ((clampf(_sap * hiz * -0.0080, -0.075, 0.075) - _yay.z) * 105.0 - _yay.w * 11.0) * u; _yay.z += _yay.w * u
+	govde.rotation.x = _yay.x; govde.rotation.z = _yay.z
+	var yol_ := minf(absf(hiz) / 20.0, 1.0); govde.position.y = (sin(_don * 0.21) + 0.6 * sin(_don * 0.47 + 1.3)) * 0.006 * yol_
 	for i in 4: teker[i].rotation = Vector3(_don, -_dir * 1.1 if i < 2 else 0.0, 0)
 	for m: GeometryInstance3D in [govde.get_child(0), govde.get_child(1)]: m.transparency = 0.45 if hayalet > 0.0 else 0.0
 
