@@ -2,8 +2,8 @@ class_name Insan
 extends Node3D
 # Yürüyen insan: oyuncu, hikâye kişileri ve sokaktakiler. Ön yüz +z.
 # Modeller ve hareket kayıtları Microsoft Rocketbox'tan (MIT); tools/karakter.gd ve karakter_doku.py çevirir.
-const ERKEK := ["e1", "e2", "e3", "e4", "e5", "temel", "dursun"]
-const KADIN := ["k1", "k2", "k3", "k4", "hacer", "fadime"]
+const ERKEK := ["e1", "e3", "e4", "e5", "e6", "e7", "e8"] # hikâye kişileri sokakta ikinci kez görünmez
+const KADIN := ["k1", "k2", "k3", "k4", "k5", "k6"]
 var _g: Node3D
 var _s: Skeleton3D
 var _a := AnimationPlayer.new()
@@ -62,4 +62,4 @@ func canlan(dt: float, hiz: float) -> void:
 	if g > 0.0: _ek("REyeBlinkTop", Vector3(0, 0, -g * 0.45)); _ek("LEyeBlinkTop", Vector3(0, 0, -g * 0.45))
 static func rastgele(R: RandomNumberGenerator) -> Dictionary:
 	var k := R.randf() < 0.46; var l := KADIN if k else ERKEK; var t: String = l[R.randi() % l.size()]
-	return {"kadin": k, "tip": t, "boy": R.randf_range(0.95, 1.03), "agir": t in ["temel", "hacer", "e1"]}
+	return {"kadin": k, "tip": t, "boy": R.randf_range(0.95, 1.03), "agir": t in ["e1", "e7"]}

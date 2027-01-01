@@ -284,7 +284,7 @@ func _process(dt: float) -> void:
 	if not yayan and ui.yakit <= 0.0 and absf(araba.hiz) < 0.5 and ui.visible and not menu.visible: ui.hide(); yakitci.ac(0.0, BAKIM - km)
 	_bakim(gidilen); _gid += gidilen / 1000.0
 	if _gid > 0.1: hayat.say("km", _gid); _gid = 0.0
-	hayat.konum = ben(); hayat.bos_ekran = ui.visible; hayat.guncelle(dt, ben(), yaya.hiz if yayan else araba.hiz, hava.simdi() + 10800.0, ui.visible and not menu.visible and araba_var and not yayan and hikaye.sure <= 0.0)
+	hayat.konum = ben(); hayat.bos_ekran = ui.visible; hayat.guncelle(dt, ben(), yaya.hiz if yayan else araba.hiz, hava.simdi() + 10800.0, ui.visible and not menu.visible and araba_var and not yayan and hikaye.sure <= 0.0 and not (not hikaye.bitti() and hikaye.su_an().t in ["takip", "yaris"]))
 	var ist := dunya.istasyon(araba.p)
 	if not yayan and ist != Vector2.INF and ist.distance_to(araba.p) < 25.0 and absf(araba.hiz) < 1.5:
 		if ui.yakit < 1.0 and ui.yakit + dt * 0.22 >= 1.0: hayat.say("yakit"); soyle("Depo doldu"); Kayit.yaz("yakit", 1.0)
@@ -439,21 +439,30 @@ func _resimler() -> void:
 		for o: Dictionary in kalabalik.l: o.n._hiz = o.v; o.n.canlan(randf(), o.v)
 	if arg.has("bolum"): # hikâyeyi baştan sona oynat: her hedefe ışınlan, konuş
 		var say := 0; var eski := ""
-		while not hikaye.bitti() and say < 900:
+		while not hikaye.bitti() and say < 6000:
 			say += 1; await get_tree().process_frame
 			if not hikaye.konusma.is_empty(): hikaye._harf = 999.0; hikaye.gec(); continue
 			if hikaye.hedefler.is_empty(): continue
 			var h := hikaye.hedef(); var s: Dictionary = hikaye.su_an()
 			if "%d.%d" % [hikaye.no, hikaye.adim] != eski: eski = "%d.%d" % [hikaye.no, hikaye.adim]; print("yak ", eski, " ", hikaye.satir(), " kredi ", gorev.kredi, " araba ", araba_var)
 			if dunya.karo(h) == null: await _dolmus(); continue
-			if not hikaye._kesin: hikaye._coz(); continue
+			if s.t == "takip": hikaye._rs += 5.0
+			if s.t in ["takip", "yaris"] and not yayan: araba.koy((h if s.t == "yaris" else h + Vector2(25, 0)), 0.0); await get_tree().create_timer(0.02).timeout
+			if s.t in ["takip", "yaris"]:
+				if say % 60 == 0: print("yak rakip ", hikaye._rakip != null, " ", hikaye._rs, "/", hikaye._rb, " risk ", hikaye._risk, " hedefe ", h.distance_to(ben()), " ", hikaye.satir(), " ", ui.ileti, " ui ", ui.visible, " rol ", gorev.rol, " yayan ", yayan)
+				if not yayan: continue
+			if not hikaye._kesin:
+				hikaye._coz()
+				if not s.t in ["takip", "yaris"] and not s.has("sirali"): continue
 			if s.get("araba", false):
 				if yayan: yaya.koy(araba.p + Vector2(cos(araba.a), -sin(araba.a)) * 1.6, 0.0); await get_tree().process_frame; print("yak düğme ", ui.eylem); _bin()
+				if s.t in ["takip", "yaris"]: continue
 				araba.koy(h, 0.0); continue
 			if not yayan: _in(); print("yak indi ", yayan, " ", yaya.p.distance_to(araba.p)); continue
 			yaya.koy(h + Vector2(0.8, 0), 0.0)
 			if not Yaya.gecer(dunya, h): print("HATA hedef kapalı yerde ", eski, " ", h)
 			if hikaye.eylem(): hikaye.konus()
+		print("yak kalıcı ", Kayit.al("kalici", []))
 		print("yak bölüm bitti ", hikaye.bitti(), " kredi ", gorev.kredi, " kare ", say)
 	if arg.has("bakim"):
 		km = BAKIM; _bakim(0.0); var bs := dunya.sanayi(araba.p); print("yak bakim: sanayi ", bs, " istasyon ", dunya.istasyon(araba.p), " bakımsız ", araba.bakimsiz)

@@ -21,12 +21,12 @@ Oyun "Hangi cadde, sokakta başlamak istersin?" diye sorar; Deniz seçilen sokak
 Borç büyüktür, süre fındık hasadına kadardır. Fadime limanda iş verir: gece tutulan hamsiyi bozulmadan lokantalara yetiştir. Birileri kasaları çalmakta, balıkçıyı borca itmektedir. Deniz kamyoneti takip eder, yolun sonu Karayel'in deposudur.
 ### 3. Çarşı
 Esnaf tek tek satmaya zorlanıyor. Deniz dükkân dükkân gezer, çay içer, ikna eder. Dursun'un kemençesi kaybolur; horon gecesi yaklaşırken şehir baştan başa aranır. Selim'le sahil yolunda ilk büyük yarış. Gece birlikte horon tepilir, çarşı "satmıyoruz" der.
-### 4. Yayla
-Temel Usta sırrını açar: dede borcunu ödemişti, makbuzu yaylada bir bakırın çift tabanında sakladı. Sis, dik yol, yıkık köprü. Karayel'in adamları da peşinde. Selim babasının dükkânını da Karayel'in aldığını öğrenir ve yolu açar. Bakır bulunur, tabanı boştur: biri önce davranmıştır.
+### 4. Sis
+Temel Usta sırrını açar: dede borcunu ödemişti, makbuzu sırttaki eski evde bir bakırın çift tabanında sakladı. Dik yol, sırttaki eski ev. Karayel'in adamları da peşinde. Selim babasının dükkânını da Karayel'in aldığını öğrenir ve yolu açar. Bakır bulunur, tabanı boştur: biri önce davranmıştır.
 ### 5. Fındık
 Hasat zamanı bütün mahalle bahçeye iner. Çuvallar yağmurdan önce fabrikaya yetişmeli. Karayel yolu kapatır; balıkçılar, esnaf, minibüsçüler konvoy kurar. Makbuzun kimde olduğu ortaya çıkar: Hacer Nine. Baştan beri bilir, "Sana para değil, Ünye lazımdı uşağum" der.
-### 6. Kale
-Final: ihale sabahı. Makbuz belediyeye yetişecek, bütün yollar tutulmuş. Oyuncunun o güne dek yardım ettiği herkes bir yolu açar: kaç kişiye yardım ettiyse o kadar kolay. Karayel kaybeder ama kovulmaz; çarşıda çayını kendi öder, kimse yanına oturmaz. Son sahne kalede gün batımı, kemençe, aşağıda ışıkları yanan şehir.
+### 6. Bütün Ünye
+Final: ihale sabahı. Makbuz belediyeye yetişecek, bütün yollar tutulmuş. Oyuncunun o güne dek yardım ettiği herkes bir yolu açar: kaç kişiye yardım ettiyse o kadar kolay. Karayel kaybeder ama kovulmaz; çarşıda çayını kendi öder, kimse yanına oturmaz. Son sahne iskelenin ucunda gün batımı ve kemençe.
 
 **Finalden sonra:** şehir açık kalır. Dükkân Deniz'indir, çalışanı ve geliri vardır; yan görevler, yarışlar ve keşifler sürer.
 

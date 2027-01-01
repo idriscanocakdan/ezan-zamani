@@ -11,6 +11,7 @@ var saat_kay := 0.0 # yalnızca denemede kullanılır
 var gece := 0.0
 var _yon := Vector3.UP
 var _gok_t := 0.0
+var web := RenderingServer.get_current_rendering_method() == "gl_compatibility" # bu çizici gölgeyi daha koyu verir
 const GOK := "shader_type sky;
 uniform vec3 g = vec3(0,1,0); uniform float bulut = 0.3; uniform float gece = 0.0; uniform float zaman = 0.0;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
@@ -49,7 +50,7 @@ func _ready() -> void:
 	var k := Sky.new(); k.sky_material = gok; k.radiance_size = Sky.RADIANCE_SIZE_128; k.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.background_mode = Environment.BG_SKY; env.sky = k; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.fog_enabled = true; env.fog_aerial_perspective = 0.7; env.fog_sun_scatter = 0.15; env.fog_sky_affect = 0.0
-	env.adjustment_enabled = true; env.adjustment_saturation = 1.08; env.adjustment_contrast = 1.0; env.tonemap_agx_contrast = 1.35
+	env.adjustment_enabled = true; env.adjustment_saturation = 1.08; env.adjustment_contrast = 1.0; env.tonemap_agx_contrast = 1.1 if web else 1.35; if web: env.adjustment_saturation = 0.94
 	env.glow_enabled = true; env.glow_intensity = 0.35; env.glow_bloom = 0.02
 	var w := WorldEnvironment.new(); w.environment = env; add_child(w)
 	yagis.amount = 1400; yagis.lifetime = 1.1; yagis.visibility_aabb = AABB(Vector3(-20, -16, -20), Vector3(40, 32, 40)); yagis.emitting = false
@@ -86,11 +87,11 @@ func guncelle(dt: float, la: float, lo: float, nerede: Vector3, hemen := false) 
 	_yon = g if g.y > 0.015 else ay
 	gunes.look_at_from_position(Vector3.ZERO, -_yon, Vector3.UP if absf(_yon.y) < 0.99 else Vector3.RIGHT)
 	gunes.light_color = Color(1.0, 0.50, 0.24).lerp(Color(1.0, 0.94, 0.85), smoothstep(0.0, 0.38, g.y)) if g.y > 0.015 else Color(0.55, 0.66, 1.0)
-	gunes.light_energy = lerpf(0.25, 2.7 if not OS.has_feature("web") else 2.3, smoothstep(0.01, 0.3, g.y)) * (1.0 - kapali * 0.82) if g.y > 0.015 else 0.10 * (1.0 - kapali * 0.6)
+	gunes.light_energy = lerpf(0.25, 2.7 if not web else 2.3, smoothstep(0.01, 0.3, g.y)) * (1.0 - kapali * 0.82) if g.y > 0.015 else 0.10 * (1.0 - kapali * 0.6)
 	gunes.shadow_opacity = 1.0 - kapali * 0.5
 	env.ambient_light_energy = lerpf(2.1, 1.1, gun); env.ambient_light_sky_contribution = 0.55 if gece < 0.5 else 0.5; env.glow_enabled = gece > 0.3
 	env.ambient_light_color = Color(0.20, 0.25, 0.40).lerp(Color(0.64, 0.57, 0.49), gun)
-	env.tonemap_exposure = lerpf(1.4, 1.14, gun)
+	env.tonemap_exposure = lerpf(2.3, 1.25, gun) if web else lerpf(1.45, 1.3, gun)
 	env.fog_density = 0.0013 + _h.sis * 0.022 + clampf(_h.yagis, 0.0, 3.0) * 0.0014
 	env.fog_light_color = Color(0.03, 0.04, 0.07).lerp(Color(0.66, 0.75, 0.84), gun).lerp(Color(0.72, 0.52, 0.42), smoothstep(-0.1, 0.0, g.y) * (1.0 - smoothstep(0.04, 0.25, g.y)) * 0.6)
 	Malzeme.m.cephe.set_shader_parameter("gunes_yon", _yon); Malzeme.m.cephe.set_shader_parameter("gunes_guc", gunes.light_energy / 2.7 * gun)
