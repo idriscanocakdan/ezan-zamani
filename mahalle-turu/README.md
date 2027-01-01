@@ -50,3 +50,8 @@ Yokuşlar yaklaşık 30 m aralıklı açık yükseklik verisinden gelir ve yumu�
 Tabelalarda işletme adı ve logo bilerek kullanılmaz; yalnızca tür yazar (Market, Eczane, Hastane).
 
 Harita verisi © OpenStreetMap katkıda bulunanlar, Overture Maps Foundation (ODbL). Ağaçlar: Meta ve World Resources Institute (CC BY 4.0). Arazi örtüsü: ESA WorldCover (CC BY 4.0). Yükseklik: AWS Terrain Tiles / Mapzen (SRTM, EU-DEM, ETOPO1; kaynak listesi: https://github.com/tilezen/joerd/blob/master/docs/attribution.md). `vendor/` içindeki three.js MIT lisanslıdır.
+
+## Mağaza ve reklam kurulumu
+- **Google Play ürünleri:** tek seferlik `arac_1`, `arac_2`, `arac_3`, `arac_4`; aylık abonelik `yakit_ay` (tek temel plan). Fiyatları Play Console belirler.
+- **AdMob:** `godot/project.godot` içinde `mahalle/reklam_giris_*` (uygulama açılışı) ve `mahalle/reklam_odul_*` (ödüllü) birim kimlikleri, `admob/general/android/app_id` ve `admob/general/ios/app_id` uygulama kimlikleri. Boşken Google'ın deneme reklamları çıkar.
+- Deneme paketinde satın alma ücretsiz açılır. App Store satın alması henüz bağlı değildir.

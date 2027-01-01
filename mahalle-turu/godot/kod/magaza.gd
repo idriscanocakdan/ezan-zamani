@@ -2,7 +2,7 @@ class_name Magaza
 extends Node
 # Gerçek parayla alınanlar. Fiyatı ve satışı Google Play yönetir; oyun yalnızca hakkı okur. App Store bağlantısı henüz yok.
 # Hız ya da kazanç avantajı satılmaz: arabaların hepsi aynı sürülür.
-const ABONE := ["yakit_hafta", "yakit_ay", "yakit_yil"]
+const ABONE := ["yakit_ay"] # aylık yol yardımı: çekici ve dolum ücretsiz
 const TEK := ["arac_1", "arac_2", "arac_3", "arac_4"]
 var hak := {}
 var fiyat := {}
@@ -67,7 +67,7 @@ func _onayla(p: Dictionary) -> void: # Google, onaylanmayan satın almayı üç 
 
 static func deneme() -> bool: return OS.is_debug_build() or OS.has_feature("web")
 func var_mi(u: String) -> bool: return hak.get(u, false)
-func sinirsiz() -> bool: return ABONE.any(var_mi)
+func abone() -> bool: return ABONE.any(var_mi)
 func odedi() -> bool: return hak.values().any(func(v: Variant) -> bool: return v == true)
 func yazi(u: String) -> String: return fiyat.get(u, "Denemede ücretsiz" if deneme() else "Yakında")
 func al(u: String) -> void:

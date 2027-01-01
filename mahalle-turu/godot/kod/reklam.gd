@@ -64,6 +64,7 @@ func _goster(r: Object, oynat: Callable) -> void:
 	await _kapandi
 	AudioServer.set_bus_mute(0, false); r.destroy()
 
+func odul_var() -> bool: return _odul_reklam != null if var_mi() else Magaza.deneme()
 # İzlenirse true. Reklam yoksa beklemeden false döner, yenisi arkada yüklenir.
 func odullu() -> bool:
 	if not var_mi(): return Magaza.deneme()

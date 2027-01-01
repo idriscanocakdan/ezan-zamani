@@ -156,10 +156,12 @@ func yerler(p: Vector2, r := 260.0) -> Array: # doğma adayları, yakından uza�
 			if bos: o.append([z, atan2(q[1].x, q[1].y), z.distance_to(p) + (120.0 if s.yol.tur == "service" else 0.0)])
 	o.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
 	return o.slice(0, 40)
-func istasyon(p: Vector2) -> Vector2:
+func istasyon(p: Vector2) -> Vector2: return _en_yakin(p, "istasyon")
+func sanayi(p: Vector2) -> Vector2: return _en_yakin(p, "sanayi")
+func _en_yakin(p: Vector2, ne: String) -> Vector2:
 	var b := Vector2.INF
 	for k: Karo in karolar.values():
 		if not k: continue
-		for s: Vector2 in k.istasyon:
+		for s: Vector2 in k.get(ne):
 			if s.distance_to(p) < b.distance_to(p): b = s
 	return b

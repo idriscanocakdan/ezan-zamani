@@ -12,6 +12,7 @@ var _ivme := 0.0
 var _don := 0.0
 var _saglam := Vector2.INF
 var bos_depo := false
+var bakimsiz := false
 var hayalet := 0.0 # doğduktan sonra çarpışmasız geçen süre
 var carpma := 0.0
 var govde := Node3D.new()
@@ -78,7 +79,7 @@ func _alt(dt: float, g: Dictionary, oteki: Array) -> void:
 	var vf := _v.dot(f)
 	var vr := _v.dot(r)
 	var v0 := vf
-	var gaz: float = 0.0 if bos_depo else g.gaz
+	var gaz: float = 0.0 if bos_depo else g.gaz * (0.7 if bakimsiz else 1.0)
 	if gaz > 0.0: vf += (9.0 if vf < -0.3 else 5.4 * (1.0 - clampf(vf / 41.0, 0, 1))) * gaz * dt
 	if g.fren > 0.0: vf = maxf(0.0, vf - 10.5 * dt) if vf > 0.4 else maxf(-8.0, vf - 3.6 * dt)
 	if g.el: vf -= signf(vf) * minf(absf(vf), 7.0 * dt)

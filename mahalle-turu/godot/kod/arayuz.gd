@@ -12,7 +12,6 @@ var yer := ""
 var saat := ""
 var hava := ""
 var yakit := 1.0
-var sinirsiz := false
 var ileti := ""
 var ileti_t := 0.0
 var yukleniyor := true
@@ -115,7 +114,7 @@ func _draw() -> void:
 	if flas > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, minf(1.0, flas * 2.5)))
 	_harita(Vector2(112, 112), 84.0)
 	var yr := Rect2(28, 212, 168, 26)
-	_kut(yr, CAM, 8); _kut(Rect2(yr.position, Vector2(maxf(16, yr.size.x * yakit), 26)), Color("#2f8f5b") if yakit > 0.2 else Color("#d3202a"), 8); _yaz("Yakıt" if not sinirsiz else "Sınırsız yakıt", yr.get_center(), 16)
+	_kut(yr, CAM, 8); _kut(Rect2(yr.position, Vector2(maxf(16, yr.size.x * yakit), 26)), Color("#2f8f5b") if yakit > 0.2 else Color("#d3202a"), 8); _yaz("Yakıt", yr.get_center(), 16)
 	if canli.ben: _yaz("%d kişi canlı" % (canli.liste().size() + 1) if canli.acik else "Tek kişilik", Vector2(112, 258), 17)
 	if ar.hayalet > 0.0: _yaz("Hayalet: çarpışma yok", Vector2(size.x / 2, 148 + orta), 18, SARI)
 	if ileti_t > 0.0: var iw := f.get_string_size(ileti, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40; _kut(Rect2(size.x / 2 - iw / 2, 168 + orta, iw, 46), Color("#101828"), 10); _yaz(ileti, Vector2(size.x / 2, 191 + orta), 20)

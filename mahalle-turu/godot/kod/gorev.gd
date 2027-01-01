@@ -17,6 +17,8 @@ var _ic: BoxContainer
 var _kutu := PanelContainer.new()
 signal soyle(s: String)
 signal kapandi
+signal teslim(n: int, temiz: bool)
+signal gunluk
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP; hide()
@@ -29,7 +31,7 @@ func _ready() -> void:
 	var z := VBoxContainer.new(); z.add_theme_constant_override("separation", 8); h.add_child(z)
 	z.add_child(_yazi("Polis", 28, 380, Color("#1d4f9e"))); z.add_child(_yazi("Kırmızıda geçen ya da sınırı çok aşan oyuncu aranır. 14 metre yaklaş, 4 saniye peşinde kal, 50 kredi kazan.", 18, 380))
 	z.add_child(_dugme("Polis ol", Color("#1d4f9e"), _polis))
-	z.add_child(_yazi("Cezalar", 22, 380, Color("#a3141c"))); z.add_child(_yazi("Kırmızı ışık 60, EDS 25 ile 100 kredi arası.", 18, 380))
+	z.add_child(_yazi("Günlük hayat ve görevler", 22, 380, Color("#a3141c"))); z.add_child(_yazi("Öğün, çay, okul ve alışveriş işleri. Her gün üç yeni görev.", 18, 380)); z.add_child(_dugme("Günlük işleri aç", Color("#0b6b4f"), func() -> void: hide(); gunluk.emit()))
 	var g := _dugme("Kapat", Color("#e6eaf3"), _kapat); g.add_theme_color_override("font_color", Color("#1d2a44")); z.add_child(g)
 	_kutu.resized.connect(_ortala); resized.connect(_ortala)
 	canli.mesaj.connect(_mesaj); canli.koptu.connect(_koptu); rota.vardi.connect(_vardi)
@@ -82,17 +84,18 @@ func ceza(ne: String, n: int, agir: bool) -> bool:
 	soyle.emit("%s. Ceza: %d kredi" % [ne, n]); return true
 func birak() -> void:
 	if rol == "": return
-	canli.yolla({"t": "is-birak"}); rol = ""; is_ = {}; durum = {}
+	if rol != "hayat": canli.yolla({"t": "is-birak"})
+	rol = ""; is_ = {}; durum = {}
 func _koptu() -> void:
 	aranma = 0.0
 	if rol == "kargo": is_.yerel = true
-	elif rol: rol = ""; durum = {}; soyle.emit("Bağlantı koptu, görev bitti")
+	elif rol == "polis": rol = ""; durum = {}; soyle.emit("Bağlantı koptu, görev bitti")
 func _vardi() -> void:
 	if rol != "kargo": return
 	if is_.yerel: _teslim(int(is_.odul), 0 if is_.ihlal else roundi(is_.odul * 0.25))
 	else: canli.yolla({"t": "is-bitir"})
 func _teslim(n: int, temiz: int) -> void:
-	_kazan(n + temiz); rol = ""; is_ = {}; durum = {}
+	_kazan(n + temiz); teslim.emit(n + temiz, temiz > 0); rol = ""; is_ = {}; durum = {}
 	soyle.emit("Teslim edildi: +%d kredi" % (n + temiz) + (", %d temiz sürüş bonusu" % temiz if temiz else ""))
 func _kazan(n: int) -> void:
 	kredi = maxi(0, kredi + n)
@@ -115,7 +118,8 @@ func satir() -> String:
 	if aranma > 0.0: return "Aranıyorsun · %d sn kaç" % ceili(aranma)
 	if rol == "kargo": return "%s · %d kredi%s" % [is_.yuk, is_.odul, "" if is_.ihlal else " · temiz sürüş"]
 	if rol == "": return ""
+	if rol == "hayat": return "%s · %d kredi" % [is_.yuk, is_.odul]
 	if not durum.has("kim"): return "Polis · yakında aranan yok"
 	return "Polis · %s %s" % [durum.kim, Arayuz._uz(durum.m)]
-func renk() -> Color: return Color("#a3141c") if aranma > 0.0 else (Color("#8a5a00") if rol == "kargo" else Color("#1d4f9e"))
+func renk() -> Color: return Color("#a3141c") if aranma > 0.0 else (Color("#8a5a00") if rol == "kargo" else (Color("#0b6b4f") if rol == "hayat" else Color("#1d4f9e")))
 func cubuk() -> float: return tehdit if aranma > 0.0 else (durum.get("dolum", 0.0) if rol == "polis" else 0.0)

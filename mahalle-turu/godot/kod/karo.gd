@@ -21,6 +21,8 @@ var duvarlar := Izgara.new()
 var binalar := Izgara.new()
 var direk := Izgara.new()
 var istasyon := []
+var sanayi := []
+var mekan := [] # [nokta, tür]: günlük hayat işlerinin gidilecek yerleri
 var agir := [] # [düğüm üretici verileri]
 var parca := [] # [mesh, menzil, gölge]
 var coklu := [] # [mesh, [Transform3D], [Color] , menzil, gölge]
@@ -109,8 +111,8 @@ func oku(el: Array) -> void:
 			if t.get("highway") == "crossing": _gecit[str(e.id)] = p
 			elif t.get("natural") == "tree": _agac.append([p, _sayi(t.get("height")), t.has("anit")])
 			elif t.get("amenity") == "fuel": istasyon.append(p)
-			elif KURUM.has(t.get("amenity", "")): _kurum.append([p, KURUM[t.amenity]])
-			elif DUKKAN.has(t.get("shop", "")): _poi.append([p, DUKKAN[t.shop]])
+			elif KURUM.has(t.get("amenity", "")): _kurum.append([p, KURUM[t.amenity]]); mekan.append([p, KURUM[t.amenity]])
+			elif DUKKAN.has(t.get("shop", "")): _poi.append([p, DUKKAN[t.shop]]); mekan.append([p, DUKKAN[t.shop]])
 			elif t.get("amenity") == "bench": _esya.append([p, "bank"])
 		elif e.type == "relation":
 			if t.has("building"):
@@ -447,6 +449,7 @@ func _binalar() -> void:
 		var cami: bool = b.tur == "mosque"
 		var k: float = b.k if b.k > 0.0 else (b.h / 3.1 if b.h > 3.0 else 0.0)
 		var km: String = b.kamu
+		if km == "sanayi": sanayi.append(b.m)
 		if km == "stadyum" and _saha_yakin(b.m) != null: _basamak(es, b, _saha_yakin(b.m)); continue
 		if k <= 0.0 and km: k = {"okul": 3.0 if b.alan < 900.0 else 4.0, "hastane": 3.0 if b.alan < 500.0 else 6.0, "itfaiye": 2.0, "sanayi": 2.0, "stadyum": 3.0}.get(km, 3.0)
 		if k <= 0.0: k = 1.0 if b.alan < 45.0 else (2.0 + R.randi() % 2 if b.alan < 110.0 else 3.0 + R.randi() % 4)
