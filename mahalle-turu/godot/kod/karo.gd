@@ -163,30 +163,97 @@ static func _yuru(p: PackedVector2Array, adim: float, bas := 0.0) -> Array: # [n
 	return o
 
 # ---------- yüzeyler
+func _ucgen_no(p: Vector2) -> Vector3i:
+	var a := floori(p.x / G); var b := floori(p.y / G)
+	return Vector3i(a, b, 1 if p.x / G - a > p.y / G - b else 0)
+func _ort(Y: Yigin, r: PackedVector2Array, kal: float, col := Color.WHITE) -> void: # dışbükey parçayı arazi üçgenlerine keserek tam oturtur
+	var t := _ucgen_no(r[0])
+	var tek := true
+	var k := Rect2(r[0], Vector2.ZERO)
+	for p in r:
+		k = k.expand(p)
+		if tek and _ucgen_no(p) != t: tek = false
+	if tek:
+		var nr := nor(r[0])
+		for x in range(1, r.size() - 1): Y.ucgen(ust(r[0], kal), ust(r[x], kal), ust(r[x + 1], kal), nr, col)
+		return
+	for a in range(floori(k.position.x / G), floori(k.end.x / G) + 1):
+		for b in range(floori(k.position.y / G), floori(k.end.y / G) + 1):
+			var o := Vector2(a, b) * G
+			for u: PackedVector2Array in [PackedVector2Array([o, o + Vector2(G, 0), o + Vector2(G, G)]), PackedVector2Array([o, o + Vector2(G, G), o + Vector2(0, G)])]:
+				for s in Geometry2D.intersect_polygons(r, u):
+					var nr := nor(s[0])
+					for x in range(1, s.size() - 1): Y.ucgen(ust(s[0], kal), ust(s[x], kal), ust(s[x + 1], kal), nr, col)
+
 func _serit(Y: Yigin, p: PackedVector2Array, en: float, kay := 0.0, kal := 0.02) -> void:
-	var q := PackedVector2Array([p[0]])
+	var eski := []
+	for k in p.size():
+		var s := _yan(p, k)
+		var sira := [p[k] + s * (kay - en / 2.0), p[k] + s * (kay + en / 2.0)]
+		if k and p[k].distance_squared_to(p[k - 1]) > 0.0001: _ort(Y, PackedVector2Array([eski[0], eski[1], sira[1], sira[0]]), kal)
+		eski = sira
+static func _yan(p: PackedVector2Array, k: int) -> Vector2: # köşede iki parçanın ortak dikmesi
+	var d0 := (p[k] - p[maxi(0, k - 1)]).normalized()
+	var d1 := (p[mini(p.size() - 1, k + 1)] - p[k]).normalized()
+	var d := (d0 + d1).normalized()
+	if d == Vector2.ZERO: d = d1 if d1 != Vector2.ZERO else (d0 if d0 != Vector2.ZERO else Vector2.RIGHT)
+	return Vector2(-d.y, d.x) / maxf(0.55, absf(d.dot(d1 if d1 != Vector2.ZERO else d0)))
+
+const KAL_EN := 2.2
+const KAL_Y := 0.11
+func _kaldirim(Y: Yigin, yo: Dictionary) -> void: # bordürlü, yükseltilmiş kaldırım; başka yolun asfaltına taşmaz
+	var p: PackedVector2Array = yo.p
+	var en: float = yo.en / 2.0
 	for k in p.size() - 1:
 		var l := p[k].distance_to(p[k + 1])
-		var n := maxi(1, ceili(l / 6.0))
-		for a in range(1, n + 1): q.append(p[k].lerp(p[k + 1], float(a) / n))
-	var m := 1 if en < 1.0 else maxi(2, ceili(en / 4.0))
-	var eski := []
-	for k in q.size():
-		var d0 := (q[k] - q[maxi(0, k - 1)]).normalized()
-		var d1 := (q[mini(q.size() - 1, k + 1)] - q[k]).normalized()
-		var d := (d0 + d1).normalized()
-		if d == Vector2.ZERO: d = d1 if d1 != Vector2.ZERO else d0
-		var s := Vector2(-d.y, d.x) / maxf(0.55, absf(d.dot(d1 if d1 != Vector2.ZERO else d0)))
-		var sira := []
-		for a in m + 1: sira.append(q[k] + s * (kay + en * (float(a) / m - 0.5)))
-		if k:
-			var nr := nor(q[k])
-			for a in m: Y.dort(ust(eski[a], kal), ust(eski[a + 1], kal), ust(sira[a + 1], kal), ust(sira[a], kal), nr)
-		eski = sira
+		if l < 0.05: continue
+		var ad := []
+		for w: Dictionary in yollar_i.yakin((p[k] + p[k + 1]) / 2.0, l / 2.0 + en + KAL_EN + 6.0):
+			if not w.yol.yaya and w.yol != yo: ad.append([w.a, w.b, w.yol.en / 2.0])
+		var n := 1 if ad.is_empty() else ceili(l / 2.0)
+		var s0 := _yan(p, k); var s1 := _yan(p, k + 1)
+		for yon: float in [-1.0, 1.0]:
+			var e0 := p[k] + s0 * yon * en; var e1 := p[k + 1] + s1 * yon * en
+			var g0 := _acik(e0, s0 * yon, ad); var oi := e0; var os := s0 * yon
+			for a in range(1, n + 1):
+				var t := float(a) / n
+				var ic := e0.lerp(e1, t); var si := (s0.lerp(s1, t)) * yon
+				var g := _acik(ic, si, ad)
+				if g > 0.3 or g0 > 0.3:
+					var b0 := oi; var b1 := ic
+					if g <= 0.3 or g0 <= 0.3: # kavşakta bittiği yeri bul
+						var u := 0.0; var v := 1.0
+						for _x in 4:
+							var m := (u + v) / 2.0
+							if (_acik(oi.lerp(ic, m), os.lerp(si, m), ad) > 0.3) == (g0 > 0.3): u = m
+							else: v = m
+						if g0 > 0.3: b1 = oi.lerp(ic, u)
+						else: b0 = oi.lerp(ic, v)
+					var d0 := b0 + os * maxf(g0, 0.3); var d1 := b1 + si * maxf(g, 0.3)
+					var h0 := b0 + os * 0.16; var h1 := b1 + si * 0.16
+					if b0.distance_squared_to(b1) > 0.0004:
+						_ort(Y, PackedVector2Array([b0, h0, h1, b1]), KAL_Y, Color(1.55, 1.55, 1.5))
+						_ort(Y, PackedVector2Array([h0, d0, d1, h1]), KAL_Y)
+						for z: Array in [[b0, b1, -si], [d0, d1, si]]:
+							var nn: Vector2 = z[2].normalized()
+							var na := maxi(1, ceili(z[0].distance_to(z[1]) / 5.0))
+							for c in na:
+								var q0: Vector2 = z[0].lerp(z[1], float(c) / na); var q1: Vector2 = z[0].lerp(z[1], float(c + 1) / na)
+								Y.dort(ust(q0, -0.06), ust(q1, -0.06), ust(q1, KAL_Y), ust(q0, KAL_Y), Vector3(nn.x, 0, nn.y), Color(1.3, 1.3, 1.25))
+				g0 = g; oi = ic; os = si
+func _acik(ic: Vector2, yan: Vector2, ad: Array) -> float: # iç kenardan dışa ne kadar boşluk var
+	var g := KAL_EN
+	for w: Array in ad:
+		for x: float in [0.15, 0.8, 1.5, 2.2]:
+			if x > g: break
+			var q := ic + yan * x
+			if q.distance_to(Geometry2D.get_closest_point_to_segment(q, w[0], w[1])) < w[2]: g = minf(g, maxf(0.0, x - 0.35)); break
+	return g
 
 func _disk(Y: Yigin, p: Vector2, r: float) -> void:
-	var nr := nor(p)
-	for k in 12: Y.ucgen(ust(p, 0.02), ust(p + Vector2.from_angle(TAU * k / 12) * r, 0.02), ust(p + Vector2.from_angle(TAU * (k + 1) / 12) * r, 0.02), nr)
+	var o := PackedVector2Array()
+	for k in 12: o.append(p + Vector2.from_angle(TAU * k / 12) * r)
+	_ort(Y, o, 0.02)
 
 func _alan(Y: Yigin, r: PackedVector2Array) -> void: # çokgeni arazi üçgenlerine keserek döşer
 	var k := Rect2(r[0], Vector2.ZERO)
@@ -287,7 +354,14 @@ func _zemin() -> void:
 			var k := [o, o + Vector2(G, 0), o + Vector2(G, G), o + Vector2(0, G)]
 			for u: Array in [[0, 1, 2], [0, 2, 3]]:
 				Y.ucgen(ust(k[u[0]]), ust(k[u[1]]), ust(k[u[2]]), Vector3.UP)
-	for a in Y.v.size(): Y.n[a] = nor(Vector2(Y.v[a].x, Y.v[a].z))
+	var sik := {} # binaların sıklaştığı yerde zemin beton, seyrekte çim
+	for b: Dictionary in _bina:
+		var q := Vector2i((b.m / 30.0).round())
+		for x in [-1, 0, 1]:
+			for z in [-1, 0, 1]: sik[q + Vector2i(x, z)] = sik.get(q + Vector2i(x, z), 0.0) + sqrt(b.alan) * (1.0 if x == 0 and z == 0 else 0.4)
+	for a in Y.v.size():
+		var q := Vector2(Y.v[a].x, Y.v[a].z); Y.n[a] = nor(q)
+		Y.c[a] = Color(1, 1, 1, 1.0 - clampf((sik.get(Vector2i((q / 30.0).round()), 0.0) - 8.0) / 22.0, 0.0, 1.0))
 	_koy(Y, Malzeme.m.zemin, false)
 	var ye := Yigin.new()
 	for r: PackedVector2Array in _yesil: _alan(ye, r)
@@ -308,7 +382,7 @@ func _zemin() -> void:
 		if yo.yaya:
 			_serit(me if yo.tur == "pedestrian" else ka, p, yo.en)
 			continue
-		if yo.tur != "service": _serit(ka, p, yo.en + 4.4)
+		if yo.tur != "service": _kaldirim(ka, yo)
 		_serit(asf, p, yo.en)
 		_disk(asf, p[0], yo.en / 2.0); _disk(asf, p[-1], yo.en / 2.0)
 		for k in range(1, p.size() - 1):

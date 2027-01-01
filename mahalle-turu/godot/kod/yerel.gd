@@ -5,6 +5,11 @@ static func karo(kutu: String) -> Array:
 	if not FileAccess.file_exists(y): return []
 	return [FileAccess.get_file_as_bytes(y).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)]
 
+static func var_mi(la: float, lo: float) -> bool: # bu yerin haritası pakette var mı
+	var c := Cografya.new(la, lo); var k := Dunya.hucre(c.xz(la, lo))
+	return var_kutu(c.kutu(k.x, k.y))
+static func var_kutu(kutu: String) -> bool: return FileAccess.file_exists("res://veri/paket/" + kutu.replace(",", "_") + ".gz")
+
 static func _yollar(d: Dunya) -> Array:
 	var o := []
 	for k: Variant in d.karolar.values():

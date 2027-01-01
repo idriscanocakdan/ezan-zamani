@@ -51,10 +51,12 @@ func ac(hedefe: bool) -> void:
 	tamam.text = "Yol tarifi al" if hedefe else "Başla"; tamam.disabled = hedefe; geri.visible = hedefe or d.c != null
 	if not hedefe: sec({"ad": "Ünye", "ust": "Ordu", "la": 41.1262, "lo": 37.2854}); harita.k = 210; harita.m = Vector2(37.2854, Harita.my(41.05))
 	else: harita.k = 6000; harita.m = Vector2(konum.y, Harita.my(konum.x)); harita.igne = Vector2.INF
-	if not hedefe and d.sunucu == "": not_.text = "Deneme sürümü: şimdilik Ünye merkezde sürebilirsin."
+	if not hedefe and d.sunucu == "": not_.text = "Şimdilik yalnızca Ünye açık. Diğer şehirler sırada."
 	harita.queue_redraw()
 func sec(y: Dictionary) -> void:
 	_sec = y; tamam.disabled = false; not_.text = str(y.ad) + (", " + y.ust if y.get("ust", "") else "")
+	if d.sunucu == "" and not hedef_modu and not Yerel.var_mi(y.la, y.lo): # olmayan haritayı bekletme
+		tamam.disabled = true; not_.text += " henüz açık değil. Şimdilik Ünye'de sürebilirsin."
 func _tamam() -> void:
 	if _sec.is_empty(): return
 	hide(); (hedef if hedef_modu else basla).emit(_sec.la, _sec.lo, str(_sec.ad))

@@ -7,6 +7,9 @@ uniform vec3 ton : source_color = vec3(1.0);
 uniform float olcek = 4.0;
 uniform float kat = 0.0;
 uniform float puruz = 0.9;
+uniform float soluk = 0.0;
+uniform bool karisik = false;
+uniform sampler2D renk2 : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 varying vec3 dunya;
 void vertex() {
 	dunya = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -18,7 +21,10 @@ void vertex() {
 void fragment() {
 	vec2 u = dunya.xz / olcek;
 	float buyuk = texture(renk, u * 0.073).g;
-	ALBEDO = texture(renk, u).rgb * ton * COLOR.rgb * mix(0.82, 1.16, buyuk);
+	vec3 r = texture(renk, u).rgb;
+	r = mix(r, vec3(dot(r, vec3(0.35, 0.5, 0.15))), soluk) * ton;
+	if (karisik) { float k = smoothstep(0.35, 0.65, COLOR.a + (buyuk - 0.35) * 0.9); r = mix(r, texture(renk2, u * 1.6).rgb * vec3(0.92, 0.98, 0.78), k); }
+	ALBEDO = r * COLOR.rgb * mix(0.82, 1.16, buyuk);
 	NORMAL_MAP = texture(normal_d, u).rgb;
 	NORMAL_MAP_DEPTH = 0.8;
 	ROUGHNESS = puruz;

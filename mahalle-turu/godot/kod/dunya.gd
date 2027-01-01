@@ -54,6 +54,7 @@ func _yuk(x: float, z: float, d: Dictionary) -> float: # çatı gürültüsünü
 
 func iste(k: Vector2i) -> bool:
 	if karolar.has(k): return karolar[k] != null
+	if sunucu == "" and not Yerel.var_kutu(c.kutu(k.x, k.y)): return false # pakette yok, yükseklik için bekleme
 	karolar[k] = null
 	var n := nesil
 	var m := Vector2(k) * Cografya.KARO

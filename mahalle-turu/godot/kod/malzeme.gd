@@ -19,11 +19,11 @@ static func duz(puruz := 0.8, metal := 0.0) -> StandardMaterial3D:
 
 static func hazirla() -> void:
 	if not m.is_empty(): return
-	m.zemin = yer("zemin", 0.0, 5.0, Color(0.95, 0.93, 0.88))
+	m.zemin = yer("asfalt", 0.0, 5.0, Color(1.35, 1.32, 1.25)); m.zemin.set_shader_parameter("soluk", 0.7); m.zemin.set_shader_parameter("karisik", true); m.zemin.set_shader_parameter("renk2", load("res://gorsel/cim_renk.jpg"))
 	m.cim = yer("cim", 1.0, 3.0, Color(0.95, 1.0, 0.8))
 	m.cim_acik = yer("cim", 1.5, 3.0, Color(1.0, 1.0, 0.72))
 	m.meydan = yer("meydan", 2.0, 3.0, Color(1.0, 0.96, 0.88))
-	m.kaldirim = yer("kaldirim", 3.0, 2.0, Color(0.95, 0.93, 0.9))
+	m.kaldirim = yer("kaldirim", 3.0, 1.5, Color(1.25, 1.23, 1.18)); m.kaldirim.set_shader_parameter("soluk", 0.8)
 	m.asfalt = yer("asfalt", 4.0, 4.0, Color(0.86, 0.87, 0.90), 0.85)
 	m.cizgi = yer("asfalt", 5.0, 5.0, Color(1.5, 1.5, 1.45), 0.7)
 	m.su = ShaderMaterial.new(); m.su.shader = load("res://golgelendirici/su.gdshader"); m.su.set_shader_parameter("dalga", load("res://gorsel/dalga.png"))
