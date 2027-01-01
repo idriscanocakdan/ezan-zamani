@@ -61,18 +61,11 @@ jobs:
         id: onbellek
         with: { path: ~/godot, key: "godot-ios-${{ env.GODOT }}" }
       - if: steps.onbellek.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p ~/godot/sablon && cd ~/godot
-          B=https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v$GODOT
-          curl -fsSL -o g.zip ${B}_macos.arm64.zip && unzip -q g.zip && rm g.zip
-          curl -fsSL -o s.tpz ${B}_export_templates.tpz && unzip -q -j s.tpz templates/ios.zip templates/version.txt -d sablon && rm s.tpz
-      # İmzasız derleme: kodun iPhone için derlendiğini gösterir, mağazaya yüklenemez.
-      - name: Xcode projesini üret ve derle
-        run: |
-          D="$HOME/Library/Application Support/Godot/export_templates"; mkdir -p "$D" godot/cikti/ios
-          ln -s ~/godot/sablon "$D/$SABLON"
-          G=$(ls -d ~/godot/*.app | head -1)/Contents/MacOS/Godot
-          $G --headless --path godot --import
-          $G --headless --path godot --export-debug iOS cikti/ios/MahalleTuru.xcodeproj
-          ls godot/cikti/ios
-          xcodebuild -project godot/cikti/ios/MahalleTuru.xcodeproj -scheme MahalleTuru -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build | tail -30
+        run: bash tools/ios.sh kur
+      - name: Yayın paketini imzasız derle ve denetle
+        run: bash tools/ios.sh arsiv
+      - name: Sanal iPhone'da aç
+        run: bash tools/ios.sh dene
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: iphone-goruntuleri, path: mahalle-turu/godot/cikti/dene, if-no-files-found: ignore }

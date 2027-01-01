@@ -38,10 +38,14 @@ Oyun Godot 4.8 ile yapılır (`godot/`). GitHub Actions her gönderimde deneme A
 Yayından önce:
 
 1. Sunucuyu yayına al, adresini `js/config.js` içindeki `SERVER`'a yaz. Yazılmazsa uygulamada canlı sürüş çalışmaz.
-2. Uygulama kimliğine karar ver (`com.mahalleturu.app` geçicidir; ilk yüklemeden sonra **değiştirilemez**).
+2. Uygulama kimliği `com.idriscanocakdan.unye`; ilk yüklemeden sonra **değiştirilemez**.
 3. Kalabalık ilçelerin karolarını önceden `/api/karo` ile ısıt; ilk oyuncu beklemesin.
 4. `gizlilik.html` adresini iki mağazaya da gir, imzalama anahtarlarını ekle.
 5. Google Play'de yeni kişisel hesaplar en az 12 kişiyle 14 gün kapalı test yapmak zorundadır. Aynı gün çıkmak için iki mağazada da onaydan sonra elle yayımlamayı seç.
+
+### TestFlight
+
+`testflight.txt` değişip gönderilince `.github/workflows/testflight.yml` oyunu Mac makinesinde derler, imzalar ve TestFlight'a yükler. App Store'a inceleme gönderimi yapmaz. GitHub > Settings > Secrets and variables > Actions altında dört gizli değer ister: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`, `APPLE_TEAM_ID`. Sertifika gerekmez, imzayı Apple bulutta yapar (anahtar rolü Admin olmalı).
 
 ## Sınırlar
 
