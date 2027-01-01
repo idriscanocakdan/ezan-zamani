@@ -1,0 +1,116 @@
+class_name Malzeme
+# Bütün karoların paylaştığı malzemeler ve modeller.
+static var m := {}
+
+static func yer(doku: String, kat: float, olcek: float, ton := Color.WHITE, puruz := 0.9) -> ShaderMaterial:
+	var s := ShaderMaterial.new()
+	s.shader = load("res://golgelendirici/yer.gdshader")
+	s.set_shader_parameter("renk", load("res://gorsel/%s_renk.jpg" % doku))
+	s.set_shader_parameter("normal_d", load("res://gorsel/%s_normal.jpg" % doku))
+	s.set_shader_parameter("kat", kat); s.set_shader_parameter("olcek", olcek)
+	s.set_shader_parameter("ton", ton); s.set_shader_parameter("puruz", puruz)
+	return s
+
+static func duz(puruz := 0.8, metal := 0.0) -> StandardMaterial3D:
+	var s := StandardMaterial3D.new()
+	s.vertex_color_use_as_albedo = true; s.vertex_color_is_srgb = true
+	s.roughness = puruz; s.metallic = metal
+	return s
+
+static func hazirla() -> void:
+	if not m.is_empty(): return
+	m.zemin = yer("zemin", 0.0, 5.0, Color(0.95, 0.93, 0.88))
+	m.cim = yer("cim", 1.0, 3.0, Color(0.95, 1.0, 0.8))
+	m.meydan = yer("meydan", 2.0, 3.0, Color(1.0, 0.96, 0.88))
+	m.kaldirim = yer("kaldirim", 3.0, 2.0, Color(0.95, 0.93, 0.9))
+	m.asfalt = yer("asfalt", 4.0, 4.0, Color(0.86, 0.87, 0.90), 0.85)
+	m.cizgi = yer("asfalt", 5.0, 5.0, Color(1.5, 1.5, 1.45), 0.7)
+	m.su = duz(0.05); m.su.albedo_color = Color(0.10, 0.25, 0.32); m.su.vertex_color_use_as_albedo = false
+	m.cephe = ShaderMaterial.new(); m.cephe.shader = load("res://golgelendirici/cephe.gdshader")
+	m.cephe.set_shader_parameter("siva", load("res://gorsel/siva_renk.jpg")); m.cephe.set_shader_parameter("siva_n", load("res://gorsel/siva_normal.jpg"))
+	m.kiremit = duz(0.85); m.kiremit.albedo_texture = load("res://gorsel/kiremit_renk.jpg"); m.kiremit.normal_enabled = true; m.kiremit.normal_texture = load("res://gorsel/kiremit_normal.jpg")
+	m.kiremit.uv1_scale = Vector3(0.4, 0.4, 0.4)
+	m.esya = duz(0.75)
+	m.tabela = StandardMaterial3D.new(); m.tabela.albedo_texture = load("res://gorsel/tabela.png"); m.tabela.roughness = 0.5
+	m.tabela.emission_enabled = true; m.tabela.emission_texture = m.tabela.albedo_texture; m.tabela.emission_energy_multiplier = 0.0
+	m.yaprak = ShaderMaterial.new(); m.yaprak.shader = load("res://golgelendirici/yaprak.gdshader"); m.yaprak.set_shader_parameter("doku", load("res://gorsel/yaprak.png"))
+	m.boya = duz(0.28, 0.25); m.boya.clearcoat_enabled = true; m.boya.clearcoat = 0.8; m.boya.clearcoat_roughness = 0.08
+	m.aksam = duz(0.35, 0.1)
+	m.lamba_isik = StandardMaterial3D.new(); m.lamba_isik.albedo_color = Color(0.9, 0.88, 0.8); m.lamba_isik.emission_enabled = true; m.lamba_isik.emission = Color(1, 0.78, 0.45); m.lamba_isik.emission_energy_multiplier = 0.0
+	m.agac = agac(11, 6.5, 2.4, 40); m.agac2 = agac(23, 7.5, 2.0, 36); m.cinar = agac(5, 17.0, 7.5, 130)
+	m.isik_m = ShaderMaterial.new(); m.isik_m.shader = load("res://golgelendirici/isik.gdshader"); m.isik = leke(m.isik_m, 9.0, 9.0)
+	m.far_m = m.isik_m.duplicate(); m.far_m.set_shader_parameter("renk", Color(1, 0.95, 0.82)); m.far = leke(m.far_m, 5.5, 13.0)
+	m.lamba = lamba(); m.bank = bank()
+	var a := ArabaModel.yap(); m.govde = a[0]; m.parca = a[1]; m.teker = ArabaModel.teker()
+	m.tabela_ad = JSON.parse_string(FileAccess.get_file_as_string("res://gorsel/tabela.json"))
+
+static func gece(k: float) -> void:
+	m.cephe.set_shader_parameter("gece", k); m.tabela.emission_energy_multiplier = k * 0.9; m.lamba_isik.emission_energy_multiplier = k * 5.0; m.isik_m.set_shader_parameter("guc", k * 0.20); m.far_m.set_shader_parameter("guc", 0.05 + k * 0.28)
+
+static func _silindir(y: Yigin, a: Vector3, b: Vector3, r0: float, r1: float, col: Color, s := 7) -> void:
+	var d := (b - a).normalized()
+	var x := d.cross(Vector3.RIGHT if absf(d.x) < 0.9 else Vector3.BACK).normalized()
+	var z := x.cross(d)
+	for i in s:
+		var t0 := TAU * i / s
+		var t1 := TAU * (i + 1) / s
+		var n0 := x * cos(t0) + z * sin(t0)
+		var n1 := x * cos(t1) + z * sin(t1)
+		y.dort(a + n0 * r0, b + n0 * r1, b + n1 * r1, a + n1 * r0, (n0 + n1).normalized(), col)
+
+static func agac(tohum: int, boy: float, tac: float, kart: int) -> ArrayMesh:
+	var r := RandomNumberGenerator.new(); r.seed = tohum
+	var g := Yigin.new()
+	var l := Yigin.new()
+	var kalin := boy * 0.022 + 0.05
+	if boy > 12.0: kalin = 0.75
+	var gov := Color("#6e5b48") if boy < 12.0 else Color("#a3967f")
+	var ust := Vector3(0, boy * 0.42, 0)
+	_silindir(g, Vector3(0, -0.4, 0), ust, kalin * 1.35, kalin * 0.8, gov, 9)
+	var merkez := Vector3(0, boy * 0.68, 0)
+	for i in (9 if boy > 12.0 else 5):
+		var t := TAU * i / (9 if boy > 12.0 else 5) + r.randf() * 0.5
+		var uc := merkez + Vector3(cos(t) * tac * 0.6, r.randf_range(-0.12, 0.2) * boy, sin(t) * tac * 0.6)
+		_silindir(g, ust - Vector3(0, r.randf() * boy * 0.1, 0), uc, kalin * 0.45, kalin * 0.12, gov, 5)
+	for i in kart:
+		var d := Vector3(r.randfn(), r.randfn(), r.randfn()).normalized()
+		var p := merkez + Vector3(d.x * tac, d.y * boy * 0.27, d.z * tac) * pow(r.randf(), 0.4) * 0.86
+		var e := (1.25 if boy < 12.0 else 2.3) * r.randf_range(0.8, 1.2)
+		var nr := ((p - merkez) * Vector3(1.0 / tac, 1.0 / (boy * 0.27), 1.0 / tac) + Vector3(0, 0.45, 0)).normalized()
+		var yz := Vector3(r.randfn(), r.randfn() * 0.8, r.randfn()).normalized()
+		var x := yz.cross(Vector3.UP).normalized() * e
+		var q := x.cross(yz).normalized() * e
+		var ic := clampf((p - merkez).length() / tac, 0.0, 1.0)
+		var ton := Color.WHITE * lerpf(0.55, 1.0, ic) * lerpf(0.78, 1.08, clampf((p.y - merkez.y) / (boy * 0.27) * 0.5 + 0.5, 0.0, 1.0))
+		var s0 := l.v.size()
+		l.dort(p - x - q, p + x - q, p + x + q, p - x + q, nr, ton, Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0))
+		for k in range(s0, l.v.size()): l.n[k] = (nr + (l.v[k] - p).normalized() * 0.35).normalized()
+	var me := ArrayMesh.new()
+	g.ekle(me, m.esya); l.ekle(me, m.yaprak)
+	return me
+
+static func leke(mat: Material, x: float, z: float) -> ArrayMesh:
+	var g := Yigin.new()
+	g.dort(Vector3(-x, 0, -z), Vector3(x, 0, -z), Vector3(x, 0, z), Vector3(-x, 0, z), Vector3.UP, Color.WHITE, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
+	var me := ArrayMesh.new(); g.ekle(me, mat)
+	return me
+
+static func lamba() -> ArrayMesh:
+	var g := Yigin.new()
+	var l := Yigin.new()
+	var c := Color("#4a5054")
+	_silindir(g, Vector3.ZERO, Vector3(0, 6.6, 0), 0.085, 0.05, c, 8)
+	_silindir(g, Vector3(0, 6.5, 0), Vector3(0, 6.9, 1.5), 0.045, 0.035, c, 6)
+	g.kutu(Vector3(0, 6.93, 1.75), Vector3.RIGHT, Vector3.BACK, Vector3(0.24, 0.09, 0.6), c)
+	g.kutu(Vector3(0, 0.3, 0), Vector3.RIGHT, Vector3.BACK, Vector3(0.24, 0.6, 0.24), c)
+	l.kutu(Vector3(0, 6.87, 1.75), Vector3.RIGHT, Vector3.BACK, Vector3(0.2, 0.04, 0.5), Color.WHITE, true)
+	var me := ArrayMesh.new(); g.ekle(me, m.esya); l.ekle(me, m.lamba_isik)
+	return me
+
+static func bank() -> ArrayMesh:
+	var g := Yigin.new()
+	for i in 4: g.kutu(Vector3(0, 0.46, -0.18 + i * 0.12), Vector3.RIGHT, Vector3.BACK, Vector3(1.7, 0.04, 0.1), Color("#8d6239"), true)
+	for i in 3: g.kutu(Vector3(0, 0.62 + i * 0.13, -0.27 - i * 0.03), Vector3.RIGHT, Vector3.BACK, Vector3(1.7, 0.1, 0.03), Color("#8d6239"), true)
+	for s: float in [-0.68, 0.68]: g.kutu(Vector3(s, 0.22, -0.05), Vector3.RIGHT, Vector3.BACK, Vector3(0.06, 0.46, 0.42), Color("#2e3134"))
+	var me := ArrayMesh.new(); g.ekle(me, m.esya)
+	return me

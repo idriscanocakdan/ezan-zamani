@@ -7,6 +7,8 @@ import { WebSocketServer } from 'ws';
 import { gzipSync } from 'node:zlib';
 import { buildQuery } from './js/geo.js';
 import { buildTile, findStreet } from './karo.mjs';
+import { route } from './rota.mjs';
+import { weather } from './hava.mjs';
 import { hit, TR, renew } from './overture.mjs';
 
 const ROOT = import.meta.dirname, CACHE = process.env.ONBELLEK || path.join(ROOT, '.cache');
@@ -71,6 +73,16 @@ export const server = http.createServer(async (q, r) => {
           const s = (u.searchParams.get('q') || '').trim().slice(0, 80), la = +u.searchParams.get('lat'), lo = +u.searchParams.get('lon');
           if (s.length < 2 || !hit([lo, la, lo, la], TR)) return send(400, '[]', h);
           return send(200, await cached('sokak', [s, la.toFixed(2), lo.toFixed(2)].join(), 30, async () => JSON.stringify(await findStreet(s, la, lo))), h);
+        }
+        if (u.pathname === '/api/rota') {
+          const b = (u.searchParams.get('noktalar') || '').split(',').map(Number); // enlem,boylam,enlem,boylam
+          if (b.length !== 4 || !b.every(isFinite) || !hit([b[1], b[0], b[1], b[0]], TR) || !hit([b[3], b[2], b[3], b[2]], TR)) return send(400, '{}', h);
+          return send(200, JSON.stringify(await route([b[1], b[0]], [b[3], b[2]])), h);
+        }
+        if (u.pathname === '/api/hava') {
+          const la = +u.searchParams.get('lat'), lo = +u.searchParams.get('lon');
+          if (!hit([lo, la, lo, la], TR)) return send(400, '{}', h);
+          return send(200, await weather(la, lo), { ...h, 'Cache-Control': 'max-age=600' });
         }
         if (u.pathname === '/api/karo') {
           const b = (u.searchParams.get('kutu') || '').split(',').map(Number);

@@ -1,0 +1,90 @@
+class_name Menu
+extends Control
+# Açılış ekranı ve "Nereye?" paneli. Aynı arama kutusu ikisinde de çalışır.
+var harita := Harita.new()
+var kutu := LineEdit.new()
+var liste := VBoxContainer.new()
+var panel := PanelContainer.new()
+var baslik := Label.new()
+var not_ := Label.new()
+var tamam := Button.new()
+var geri := Button.new()
+var d: Dunya
+var hedef_modu := false
+var konum := Vector2(41.1262, 37.2854)
+var _sira := 0
+var _sec := {}
+signal basla(la: float, lo: float, ad: String)
+signal hedef(la: float, lo: float, ad: String)
+signal kapandi
+
+static func kutu_stil(c: Color, r := 12, kenar := 0, kc := Color.WHITE) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new(); s.bg_color = c; s.set_corner_radius_all(r); s.set_border_width_all(kenar); s.border_color = kc
+	s.content_margin_left = 18; s.content_margin_right = 18; s.content_margin_top = 12; s.content_margin_bottom = 12
+	return s
+static func dugme_yap(b: Button, c: Color, yazi: Color, boy := 22) -> void:
+	for a: String in ["normal", "hover", "pressed", "disabled", "focus"]: b.add_theme_stylebox_override(a, kutu_stil(c.darkened(0.15) if a == "pressed" else (Color(c, 0.4) if a == "disabled" else (c if a != "focus" else Color(0, 0, 0, 0))), 10))
+	for a: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(a, yazi)
+	b.add_theme_font_size_override("font_size", boy)
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(harita)
+	panel.add_theme_stylebox_override("panel", kutu_stil(Color("#fffdf7"), 16)); add_child(panel)
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 10); panel.add_child(v)
+	baslik.add_theme_font_size_override("font_size", 30); baslik.add_theme_color_override("font_color", Arayuz.MAVI); baslik.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	not_.add_theme_font_size_override("font_size", 18); not_.add_theme_color_override("font_color", Color("#475067")); not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	kutu.placeholder_text = "İl, ilçe, mahalle veya sokak"; kutu.add_theme_font_size_override("font_size", 22); kutu.custom_minimum_size.y = 56; kutu.clear_button_enabled = true
+	kutu.add_theme_stylebox_override("normal", kutu_stil(Color.WHITE, 10, 2, Color("#9aa6bf"))); kutu.add_theme_stylebox_override("focus", kutu_stil(Color.WHITE, 10, 3, Arayuz.MAVI)); kutu.add_theme_color_override("font_color", Color("#101828")); kutu.add_theme_color_override("font_placeholder_color", Color("#667085")); kutu.add_theme_color_override("caret_color", Color("#101828"))
+	liste.add_theme_constant_override("separation", 6)
+	dugme_yap(tamam, Arayuz.MAVI, Color.WHITE, 26); dugme_yap(geri, Color("#e6eaf3"), Color("#1d2a44"), 20); geri.text = "Kapat"
+	for n: Control in [baslik, not_, kutu, liste, tamam, geri]: v.add_child(n)
+	kutu.text_changed.connect(_yazildi); kutu.text_submitted.connect(func(_t: String) -> void: kutu.release_focus())
+	tamam.pressed.connect(_tamam); geri.pressed.connect(func() -> void: hide(); kapandi.emit()); harita.secildi.connect(sec)
+	resized.connect(_yerles); _yerles()
+
+func _yerles() -> void:
+	panel.position = Vector2(24, 24); panel.size = Vector2(420, 0)
+func ac(hedefe: bool) -> void:
+	hedef_modu = hedefe; show(); _sec = {}; kutu.text = ""; _listele([])
+	baslik.text = "Nereye gitmek istersin?" if hedefe else "Nerede sürmek istersin?"
+	not_.text = "Cadde veya sokak adı yaz. Yakınındaki yollarda arar." if hedefe else "Adını yaz ya da haritada yerine dokun."
+	tamam.text = "Yol tarifi al" if hedefe else "Başla"; tamam.disabled = hedefe; geri.visible = hedefe or d.c != null
+	if not hedefe: sec({"ad": "Ünye", "ust": "Ordu", "la": 41.1262, "lo": 37.2854}); harita.k = 210; harita.m = Vector2(37.2854, Harita.my(41.05))
+	else: harita.k = 6000; harita.m = Vector2(konum.y, Harita.my(konum.x)); harita.igne = Vector2.INF
+	harita.queue_redraw()
+func sec(y: Dictionary) -> void:
+	_sec = y; tamam.disabled = false; not_.text = str(y.ad) + (", " + y.ust if y.get("ust", "") else "")
+func _tamam() -> void:
+	if _sec.is_empty(): return
+	hide(); (hedef if hedef_modu else basla).emit(_sec.la, _sec.lo, str(_sec.ad))
+func _listele(l: Array) -> void:
+	for c in liste.get_children(): c.queue_free()
+	for y: Dictionary in l.slice(0, 5):
+		var b := Button.new(); b.text = str(y.ad) + ("  " + y.ust if y.get("ust", "") else ""); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.clip_text = true; b.custom_minimum_size.y = 48
+		dugme_yap(b, Color("#eef2fb"), Color("#1d2a44"), 19); liste.add_child(b)
+		b.pressed.connect(func() -> void: sec(y); harita.git(y); _listele([]); kutu.release_focus())
+	panel.size.y = 0
+func _yazildi(t: String) -> void:
+	_sira += 1
+	var n := _sira
+	await get_tree().create_timer(0.35).timeout
+	if n != _sira: return
+	if t.strip_edges().length() < 2: _listele([]); return
+	var l := [] if hedef_modu else harita.ara(t)
+	var la := konum
+	var s := t
+	if l.is_empty() and not hedef_modu: # "ünye niksar caddesi": yer adı + sokak adı
+		var w := Array(t.split(" ", false))
+		for p: String in w:
+			var q := harita.ara(p)
+			if q and q[0].duzey <= 2 and Harita.sade(q[0].ad) == Harita.sade(p): la = Vector2(q[0].la, q[0].lo); l = [q[0]]; w.erase(p); s = " ".join(w); break
+	_listele(l)
+	if s.length() > 1 and (hedef_modu or l.size() == 1 and s != t):
+		var r := await d._indir(d.sunucu + "/api/sokak?q=%s&lat=%.4f&lon=%.4f" % [s.uri_encode(), la.x, la.y])
+		if n != _sira: return
+		var j: Variant = JSON.parse_string(r[0].get_string_from_utf8()) if r else []
+		var o := []
+		for y: Dictionary in j: o.append({"ad": y.name, "ust": "%.1f km" % (Vector2((y.lon - la.y) * 84.0, (y.lat - la.x) * 110.6).length()) if hedef_modu else "sokak", "la": y.lat, "lo": y.lon})
+		if o: _listele(o + l)
+		elif r: not_.text = "\"%s\" harita kaydında yok. Haritada yerine dokunabilirsin." % s
+		else: not_.text = "Sokak araması şu an yanıt vermedi. Haritaya dokunabilirsin."
