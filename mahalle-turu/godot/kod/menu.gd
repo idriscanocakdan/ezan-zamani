@@ -98,7 +98,7 @@ func _listele(l: Array) -> void:
 	tamam.visible = not tamam.disabled; panel.reset_size.call_deferred()
 func _bas_sokak(t: String) -> Array:
 	var s := Harita.sade(t.strip_edges())
-	var on := [{"ad": "Kadılar Yokuşu", "ust": "· önerilen", "la": 41.1300, "lo": 37.2853}] if s == "" else []
+	var on := [{"ad": Giris.BAS[2], "ust": "· önerilen", "la": Giris.BAS[0], "lo": Giris.BAS[1]}, {"ad": "Kadılar Yokuşu", "ust": "", "la": 41.1300, "lo": 37.2853}] if s == "" else []
 	return on + _sokaklar.filter(func(y: Array) -> bool: return s == "" or s in Harita.sade(y[0])).slice(0, 5 - on.size()).map(func(y: Array) -> Dictionary: return {"ad": y[0], "ust": "", "la": y[1], "lo": y[2]})
 func _yazildi(t: String) -> void:
 	_sira += 1

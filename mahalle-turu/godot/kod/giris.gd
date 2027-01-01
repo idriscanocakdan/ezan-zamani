@@ -1,7 +1,7 @@
 class_name Giris
 extends Control
 # Açılış: Ünye görüntüsü, oyunun adı, tek büyük düğme. Şehir yüklenene kadar da bu ekran kalır.
-const BAS := [41.1300, 37.2853, "Kadılar Yokuşu"]
+const BAS := [41.13098, 37.28632, "Cumhuriyet Meydanı"]
 const KREM := Color("#fff6e6")
 var oyuncu: int = mini(Kayit.al("oyuncu", 0), 1)
 var _sec := VBoxContainer.new()

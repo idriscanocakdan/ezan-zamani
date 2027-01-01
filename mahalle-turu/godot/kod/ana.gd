@@ -133,6 +133,8 @@ func git(la: float, lo: float, ad: String) -> void:
 	var i := await canli.gir("#" + araba.boya.albedo_color.to_html(false), araba.arac, l)
 	trafik.sifirla(); araba.koy(l[i][0], l[i][1]); araba.hayalet = 0.0; kam_a = araba.a; kalabalik.temizle(); kediler.temizle()
 	yayan = true; ui.yaya = true; yaya.visible = true; yaya.koy(Yaya.kenar(dunya, p), araba.a); araba.iceriden(false)
+	if ad == Giris.BAS[2]: # meydanın ortası, yüzü tarihi çınara dönük
+		var m := hikaye._acik(p); var cn := dunya.c.xz(Unye.CINAR[0], Unye.CINAR[1]) - m; yaya.koy(m, atan2(cn.x, cn.y)); kam_a = yaya.a
 	if arg.has("arabada"): araba_var = true; araba.visible = true; _bin()
 	hava.guncelle(0, la, lo, araba.position, true)
 	farlar = hava.gece > 0.3
@@ -391,6 +393,7 @@ func _process(dt: float) -> void:
 		trafik.yol_siniri(dunya.yol(araba.p, 16.0))
 		ui.sokak = y.yol.ad if y.d < INF else "İsimsiz yol"
 		if ui.sokak in ["", "İsimsiz yol"] and dunya.c.xz(41.1302, 37.2849).distance_to(ben()) < 75.0: ui.sokak = "Kadılar Yokuşu"
+		if ui.sokak in ["", "İsimsiz yol"] and dunya.c.xz(41.1311, 37.2863).distance_to(ben()) < 60.0: ui.sokak = "Cumhuriyet Meydanı"
 		var s := Time.get_datetime_dict_from_unix_time(int(hava.simdi()) + 10800) # Türkiye: UTC+3
 		ui.saat = "%02d:%02d" % [s.hour, s.minute]
 	_kamera(dt)

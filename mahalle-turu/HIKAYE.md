@@ -16,7 +16,7 @@ Tek kişilik, açık dünya, hikâyeli oyun. Bütün kişiler, aileler ve şirke
 
 ## Bölümler
 ### 1. Sıfırdan
-Oyun "Hangi cadde, sokakta başlamak istersin?" diye sorar; Deniz seçilen sokakta otobüsten iner: 0 kredi, araba yok, telefonda tek mesaj: "Nineni fazla bekletme." Yürüyerek çarşıyı tanır, ninesinin kahvaltısını yetiştirir, Temel Usta'nın siparişini taşır, ilk parasını kazanır. Cemal'in bahçesinde çürüyen dede yadigârı arabayı ayağa kaldırır. Bölüm sonu: dükkânın kapısında Karayel Yapı'nın tebligatı.
+Oyun Cumhuriyet Meydanı'nda başlar, isteyen başka sokak seçer; Deniz otobüsten iner: 0 kredi, araba yok, telefonda tek mesaj: "Nineni fazla bekletme." Yürüyerek çarşıyı tanır, ninesinin kahvaltısını yetiştirir, Temel Usta'nın siparişini taşır, ilk parasını kazanır. Cemal'in bahçesinde çürüyen dede yadigârı arabayı ayağa kaldırır. Bölüm sonu: dükkânın kapısında Karayel Yapı'nın tebligatı.
 ### 2. Hamsi
 Borç büyüktür, süre fındık hasadına kadardır. Fadime limanda iş verir: gece tutulan hamsiyi bozulmadan lokantalara yetiştir. Birileri kasaları çalmakta, balıkçıyı borca itmektedir. Deniz kamyoneti takip eder, yolun sonu Karayel'in deposudur.
 ### 3. Çarşı
