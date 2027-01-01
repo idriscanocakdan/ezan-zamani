@@ -39,7 +39,7 @@ dene)
   /usr/libexec/PlistBuddy -c "Delete :UIRequiredDeviceCapabilities" "$PL" 2>/dev/null || true
   # Godot 4.8 sanal iPhone kitaplığı yalnızca x86_64 içerir (etiketi arm64 dese de); Rosetta'lı iOS gerekir
   # AccessKit'te ise x86_64 yok: eksik işlevler yalnızca bu deneme için boş vekille doldurulur
-  L=$(ls "$C"/*.xcframework/ios-arm64_x86_64-simulator/libgodot.a "$C"/*/*.xcframework/ios-arm64_x86_64-simulator/libgodot.a 2>/dev/null | head -1); [ -n "$L" ] || hata "libgodot.a bulunamadı"
+  L=$(find "$C" -path "*simulator*" -name "libgodot*.a" -print -quit); [ -n "$L" ] || { find "$C" -maxdepth 4 | head -40; hata "libgodot.a bulunamadı"; }
   nm -u "$L" 2>/dev/null | grep -oE '_accesskit_[A-Za-z0-9_]+' | sort -u | sed 's/^_//; s/.*/void *&(void) { return 0; }/' > "$GECICI/vekil.c" || true
   wc -l "$GECICI/vekil.c"; xcrun -sdk iphonesimulator clang -target x86_64-apple-ios15.0-simulator -c "$GECICI/vekil.c" -o "$GECICI/vekil.o"
   xc build -project "$C/$AD.xcodeproj" -scheme $AD -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$GECICI/sim" ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO OTHER_LDFLAGS="\$(inherited) $GECICI/vekil.o" CODE_SIGNING_ALLOWED=NO
