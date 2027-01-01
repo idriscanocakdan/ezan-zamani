@@ -100,7 +100,7 @@ func _ac() -> void:
 	if s.has("hiz"):
 		var m := 0.0; var o := nerede
 		for h: Array in hedefler: m += o.distance_to(h[0]); o = h[0]
-		sure = m * 1.35 / float(s.hiz) + 14.0 * hedefler.size()
+		sure = m * 1.5 / float(s.hiz) + 14.0 * hedefler.size()
 		if s.has("yardim"): # yardım edilen herkes yolu kolaylaştırır
 			var y: int = Kayit.al("kalici", []).size(); sure += 15.0 * y
 			if y: soyle.emit("Yardım ettiğin %d dost yolda: +%d saniye" % [y, y * 15])

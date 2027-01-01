@@ -7,6 +7,7 @@ var a := 0.0
 var hiz := 0.0
 var insan: Insan
 var _saglam := Vector2.INF
+var _gercek := 0.0
 var _sik := 0.0 # yürümek isteyip ilerleyememe süresi: araba ile duvar arasında kalmasın
 func _init(pd: Dunya) -> void: d = pd
 func giydir(kadin: bool) -> void:
@@ -14,9 +15,12 @@ func giydir(kadin: bool) -> void:
 	insan = Insan.new({"kadin": kadin}); add_child(insan)
 func koy(q: Vector2, pa: float) -> void: p = q; a = pa; hiz = 0.0; _saglam = Vector2.INF; poz()
 func adim(dt: float, yon: Vector2, kos: bool, araba: Araba) -> void: # yon: dünya düzleminde, boyu 0..1
-	var ist := yon.length() * (6.0 if kos else 2.3)
-	hiz = move_toward(hiz, ist, (14.0 if ist > hiz else 20.0) * dt)
-	if yon.length() > 0.05: a = lerp_angle(a, atan2(yon.x, yon.y), minf(1.0, 11.0 * dt))
+	# çubuk az itilince yürür, sonuna kadar itilince tempolu koşar; Koş düğmesi depar
+	var it := minf(1.0, yon.length()); var ist := it * (5.7 if kos else 3.05) if kos or it > 0.7 else it * 2.2
+	hiz = move_toward(hiz, ist, (9.0 if ist > hiz else 13.0) * dt)
+	if it > 0.05:
+		var don := angle_difference(a, atan2(yon.x, yon.y)); a = wrapf(a + clampf(don * minf(1.0, 12.0 * dt), -9.0 * dt, 9.0 * dt), -PI, PI)
+		if absf(don) > 1.9: hiz = move_toward(hiz, minf(hiz, 1.2), 30.0 * dt) # geri dönerken önce yavaşlar
 	var once := p; var n := maxi(1, ceili(hiz * dt / 0.12))
 	for _i in n:
 		p += Vector2(sin(a), cos(a)) * hiz * dt / n
@@ -28,7 +32,7 @@ func adim(dt: float, yon: Vector2, kos: bool, araba: Araba) -> void: # yon: dün
 	else: _saglam = p
 	if hiz > 0.5 and p.distance_to(once) < hiz * dt * 0.3: _sik = minf(_sik + dt, 1.5)
 	elif _sik < 0.5 or araba.p.distance_to(p) > 2.8: _sik = 0.0
-	poz(); insan.canlan(dt, hiz)
+	_gercek = lerpf(_gercek, p.distance_to(once) / maxf(dt, 0.001), minf(1.0, dt * 14.0)); poz(); insan.canlan(dt, minf(hiz, _gercek + 0.1)) # duvara dayanınca yerinde koşmaz
 func _it(q: Vector2, r: float) -> void:
 	var u := p - q; var l := u.length()
 	if l < r and l > 0.0001: p = q + u / l * r

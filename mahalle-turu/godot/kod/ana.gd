@@ -8,6 +8,7 @@ var hava := Hava.new()
 var ui := Arayuz.new()
 var rota: Rota
 var ses: Ses
+var _adim := 0
 var gorev := Gorev.new()
 var trafik: Trafik
 var menu := Menu.new()
@@ -321,6 +322,7 @@ func _yuru(dt: float) -> void:
 	var f := Vector2(sin(kam_a), cos(kam_a)); var sag := Vector2(-f.y, f.x)
 	if arg.has("sur"): v = Vector2(0, 1)
 	yaya.adim(dt, bot.yuru(dt) if bot else f * v.y + sag * v.x, ui.kos or (bot != null and not (not hikaye.bitti() and hikaye.su_an().has("denge"))) or Input.is_key_pressed(KEY_SHIFT) or arg.has("kos"), araba)
+	if yaya.insan.adim != _adim: _adim = yaya.insan.adim; ses.ayak(yaya.hiz)
 	ui.eylem = hikaye.eylem()
 	if ui.eylem == "" and araba_var and araba.p.distance_to(yaya.p) < 3.6: ui.eylem = "Bin"
 	var hd := dunya.c.xz(rota.hedef.x, rota.hedef.y) if rota.hedef != Vector2.INF else hikaye.hedef()

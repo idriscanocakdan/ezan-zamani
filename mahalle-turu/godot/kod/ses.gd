@@ -13,9 +13,9 @@ var yaya := false # yürürken motor ve radyo susar
 
 func _init(pd: Dunya) -> void: d = pd
 func _ready() -> void:
-	for k: String in ["motor", "korna", "yagmur", "carp", "eds"]:
+	for k: String in ["motor", "korna", "yagmur", "carp", "eds", "adim"]:
 		var p := AudioStreamPlayer.new(); var w: AudioStreamWAV = load("res://ses/%s.wav" % k)
-		if not k in ["carp", "eds"]: w.loop_mode = AudioStreamWAV.LOOP_FORWARD; w.loop_end = int(w.get_length() * w.mix_rate)
+		if not k in ["carp", "eds", "adim"]: w.loop_mode = AudioStreamWAV.LOOP_FORWARD; w.loop_end = int(w.get_length() * w.mix_rate)
 		p.stream = w; p.volume_db = -60.0; add_child(p); _c[k] = p
 	add_child(_radyo); _radyo.volume_db = -9.0; _radyo.finished.connect(func() -> void: _s += 1; _cal())
 	var a := ConfigFile.new()
@@ -55,6 +55,7 @@ func _cal() -> void:
 		_radyo.stream = _depo[u]
 	_radyo.play()
 
+func ayak(hizi: float) -> void: _c.adim.pitch_scale = randf_range(0.88, 1.12); _c.adim.volume_db = clampf(-27.0 + hizi * 2.2, -26.0, -14.0); _c.adim.play()
 func deklansor() -> void: _c.eds.play()
 func guncelle(dt: float, ar: Araba, g: Dictionary, yagis: float) -> void:
 	var v := absf(ar.hiz)
