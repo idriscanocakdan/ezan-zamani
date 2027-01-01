@@ -11,6 +11,8 @@ var _sure := 0.0
 var _bekle := 1.0
 var _yeniden := 0.0
 signal yer(i: int)
+signal mesaj(m: Dictionary)
+signal koptu
 
 func _init(pd: Dunya) -> void: d = pd
 func baglan() -> void:
@@ -44,7 +46,7 @@ func _process(dt: float) -> void:
 		acik = true; _bekle = 1.0
 		if ben: yolla(ben)
 	elif s == WebSocketPeer.STATE_CLOSED:
-		if acik: acik = false; temizle()
+		if acik: acik = false; temizle(); koptu.emit()
 		_yeniden += dt
 		if _yeniden > _bekle: _yeniden = 0.0; _bekle = minf(60.0, _bekle * 2.0); baglan()
 	while ws.get_available_packet_count():
@@ -53,6 +55,7 @@ func _process(dt: float) -> void:
 
 func _al(m: Dictionary) -> void:
 	if m.t == "yer": ad = m.ad; yer.emit(int(m.i))
+	elif m.t in ["is", "isd", "odul", "ara", "yakalandi", "varmadi"]: mesaj.emit(m)
 	elif m.t == "kim" and ben and not oyuncu.has(int(m.id)) and oyuncu.size() < 40: _yeni(m)
 	elif m.t == "d" and ben:
 		var g := {}
@@ -63,6 +66,11 @@ func _al(m: Dictionary) -> void:
 			var q := d.c.xz(l[1], l[2])
 			if not o.hazir or q.distance_to(o.p) > 30.0: o.p = q; o.a = l[3]; o.hazir = true; o.dugum.visible = true
 			o.hp = q; o.ha = l[3]; o.v = l[4]; o.hayalet = int(l[5]) & 1 == 1; o.far = int(l[5]) & 2 == 2
+			var r := int(l[5]) >> 2
+			if r != o.rol:
+				o.rol = r; o.tepe.visible = r & 2 == 2
+				o.etiket.text = o.ad + ("\nPolis" if r & 2 else ("\nKargocu" if r & 1 else "")) + ("\nAranıyor" if r & 4 else "")
+				o.etiket.outline_modulate = Color("#b3141c") if r & 4 else (Color("#8a5a00") if r & 1 else Color("#123a8c"))
 		for k: int in oyuncu.keys():
 			if not g.has(k): oyuncu[k].dugum.queue_free(); oyuncu.erase(k)
 
@@ -75,7 +83,8 @@ func _yeni(m: Dictionary) -> void:
 		var t := MeshInstance3D.new(); t.mesh = Malzeme.m.teker; t.position = w; n.add_child(t)
 	var l := Label3D.new(); l.text = m.ad; l.font = load("res://gorsel/Overpass.ttf"); l.font_size = 64; l.outline_size = 18; l.pixel_size = 0.0048
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.position.y = 2.0; l.outline_modulate = Color("#123a8c"); l.no_depth_test = false; n.add_child(l)
-	oyuncu[int(m.id)] = {"ad": m.ad, "dugum": n, "p": Vector2.ZERO, "a": 0.0, "hp": Vector2.ZERO, "ha": 0.0, "v": 0.0, "hayalet": true, "far": false, "hazir": false}
+	var te := MeshInstance3D.new(); te.mesh = Malzeme.m.tepe; te.visible = false; n.add_child(te)
+	oyuncu[int(m.id)] = {"ad": m.ad, "dugum": n, "p": Vector2.ZERO, "a": 0.0, "hp": Vector2.ZERO, "ha": 0.0, "v": 0.0, "hayalet": true, "far": false, "hazir": false, "rol": 0, "etiket": l, "tepe": te}
 
 func guncelle(dt: float, ar: Araba, farlar: bool) -> void:
 	_sure += dt

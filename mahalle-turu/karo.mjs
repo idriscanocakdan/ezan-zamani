@@ -1,7 +1,7 @@
 // Overture + ağaç yüksekliği -> oyunun beklediği karo (Overpass biçimli öğeler). Türkiye'nin her noktasında aynı kurallar.
 import { createHash } from 'node:crypto';
 import { fromUrl } from 'geotiff';
-import { query } from './overture.mjs';
+import { query, hit } from './overture.mjs';
 
 const num = s => createHash('md5').update(s).digest().readUIntBE(0, 6);
 const pt = ([lon, lat]) => ({ lat, lon });
@@ -58,13 +58,25 @@ const SHOP = [ // [desen, tabela türü]; işletme adı hiç taşınmaz
 const INFRA = { fountain: { amenity: 'fountain' }, drinking_water: { amenity: 'fountain' }, artwork: { historic: 'memorial' }, statue: { historic: 'memorial' }, monument: { historic: 'memorial' }, memorial: { historic: 'memorial' }, bench: { amenity: 'bench' }, minaret: { 'tower:type': 'minaret' }, bus_stop: { highway: 'bus_stop' }, traffic_signals: { highway: 'traffic_signals' } };
 const whole = l => (l || []).filter(f => !f.between).flatMap(f => f.values || []);
 
+const KAMU = { school: 'okul', kindergarten: 'okul', university: 'okul', college: 'okul', education: 'okul', dormitory: 'okul', hospital: 'hastane', clinic: 'hastane', stadium: 'stadyum', grandstand: 'stadyum', sports_hall: 'stadyum', fire_station: 'itfaiye', police: 'polis', government: 'resmi', townhall: 'resmi', public: 'resmi', civic: 'resmi', warehouse: 'sanayi', industrial: 'sanayi', manufacture: 'sanayi', hangar: 'sanayi', factory: 'sanayi' };
+const KAMU_YER = { hospital: 'hastane', police_station: 'polis', fire_station: 'itfaiye', elementary_school: 'okul', middle_school: 'okul', high_school: 'okul', preschool: 'okul', college_university: 'okul', library: 'resmi', post_office: 'resmi', town_hall: 'resmi', government_office: 'resmi' };
+export function inside([x, y], r) { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < (r[j][0] - r[i][0]) * (y - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; }
+
 export async function buildTile(s, w, n, e) {
   const box = [w, s, e, n], pad = [w - .0002, s - .0002, e + .0002, n + .0002], id = k => num(k), here = num(box.join()).toString(36), el = [];
   const inBox = ([x, y]) => x >= w && x < e && y >= s && y < n;
   const [bina, yol, arazi, kullanim, ortu, su, altyapi, yer, trees] = await Promise.all([...['bina', 'yol', 'arazi', 'kullanim', 'ortu', 'su', 'altyapi', 'yer'].map(t => query(t, box)), canopy(box).catch(x => { console.warn('ağaç haritası', x.message); return null; })]);
 
+  // Kamu binası evden ayrılsın: önce binanın kendi sınıfı, sonra içinde durduğu alan, en son üstüne düşen kayıt
+  const orta = b => [(b.xmin + b.xmax) / 2, (b.ymin + b.ymax) / 2], alanlar = kullanim.filter(a => KAMU[a.class]).flatMap(a => polys(a.geometry).map(p => [KAMU[a.class], p[0], a.bbox]));
+  const kayit = yer.filter(p => KAMU_YER[p.basic_category] && p.confidence >= .6).map(p => [KAMU_YER[p.basic_category], p.geometry.coordinates]), kamu = new Map();
+  for (const b of bina) { const c = orta(b.bbox), a = KAMU[b.class] || (b.class === 'mosque' ? '' : alanlar.find(([, r, k]) => hit([...c, ...c], [k.xmin, k.ymin, k.xmax, k.ymax]) && inside(c, r))?.[0]); if (a) kamu.set(b, a); }
+  for (const [t, c] of kayit) {
+    let en = 2.2e-4, q; for (const b of bina) { const r = polys(b.geometry)[0][0], m = orta(b.bbox), z = inside(c, r) ? 0 : Math.hypot((m[0] - c[0]) * .76, m[1] - c[1]); if (z < en) { en = z; q = b; } }
+    if (q && !kamu.has(q) && q.class !== 'mosque') kamu.set(q, t);
+  }
   for (const b of bina) polys(b.geometry).forEach((p, i) => {
-    const tags = { building: b.class || 'yes' };
+    const tags = { building: b.class || 'yes' }; if (kamu.has(b)) tags.kamu = kamu.get(b);
     if (b.height) tags.height = b.height.toFixed(1); if (b.num_floors) tags['building:levels'] = String(b.num_floors); if (b.is_underground) tags.location = 'underground';
     if (b.roof_shape) tags['roof:shape'] = b.roof_shape; if (/^#[0-9a-f]{6}$/i.test(b.roof_color)) tags['roof:colour'] = b.roof_color; if (/^#[0-9a-f]{6}$/i.test(b.facade_color)) tags['building:colour'] = b.facade_color;
     el.push(p.length > 1 ? { type: 'relation', id: id(b.id + i), tags, members: p.map((r, k) => ({ type: 'way', role: k ? 'inner' : 'outer', geometry: r.map(pt) })) } : { type: 'way', id: id(b.id + i), tags, geometry: p[0].map(pt) });
@@ -108,7 +120,13 @@ export async function buildTile(s, w, n, e) {
     }
     if (a.class === 'tree_row') for (const [i, c] of lines(a.geometry).flatMap(l => clipLine(l, box)).entries()) el.push({ type: 'way', id: id(a.id + i + here), tags: { natural: 'tree_row' }, geometry: c.map(pt) });
   }
-  for (const a of su) if (a.class !== 'swimming_pool') areaOf(a.geometry, { natural: 'water' }, a.id);
+  const suAlan = su.filter(a => /Polygon/.test(a.geometry.type) && a.class !== 'swimming_pool' && a.subtype !== 'physical');
+  for (const a of suAlan) areaOf(a.geometry, { natural: 'water', su: a.subtype === 'ocean' ? 'deniz' : /river|stream|canal/.test(a.class) ? 'irmak' : 'gol' }, a.id);
+  const sulu = suAlan.filter(a => a.subtype !== 'ocean').flatMap(a => polys(a.geometry).map(p => p[0]));
+  for (const a of su) if (/^(river|stream|canal|drain|ditch)$/.test(a.class)) for (const [i, c] of lines(a.geometry).flatMap(l => clipLine(l, box)).entries()) {
+    if (sulu.some(r => inside(c[c.length >> 1], r))) continue; // genişliği belli ırmak zaten alan olarak var
+    el.push({ type: 'way', id: id(a.id + i + here), tags: { waterway: a.class }, geometry: c.map(pt) });
+  }
   for (const a of altyapi) {
     if (KIND[a.class]) areaOf(a.geometry, KIND[a.class], a.id);
     const c = mid(a.bbox); if (!inBox(c)) continue;

@@ -21,11 +21,15 @@ static func hazirla() -> void:
 	if not m.is_empty(): return
 	m.zemin = yer("zemin", 0.0, 5.0, Color(0.95, 0.93, 0.88))
 	m.cim = yer("cim", 1.0, 3.0, Color(0.95, 1.0, 0.8))
+	m.cim_acik = yer("cim", 1.5, 3.0, Color(1.0, 1.0, 0.72))
 	m.meydan = yer("meydan", 2.0, 3.0, Color(1.0, 0.96, 0.88))
 	m.kaldirim = yer("kaldirim", 3.0, 2.0, Color(0.95, 0.93, 0.9))
 	m.asfalt = yer("asfalt", 4.0, 4.0, Color(0.86, 0.87, 0.90), 0.85)
 	m.cizgi = yer("asfalt", 5.0, 5.0, Color(1.5, 1.5, 1.45), 0.7)
-	m.su = duz(0.05); m.su.albedo_color = Color(0.10, 0.25, 0.32); m.su.vertex_color_use_as_albedo = false
+	m.su = ShaderMaterial.new(); m.su.shader = load("res://golgelendirici/su.gdshader"); m.su.set_shader_parameter("dalga", load("res://gorsel/dalga.png"))
+	m.kum = yer("zemin", 1.4, 6.0, Color(1.35, 1.12, 0.78))
+	m.trafik_m = ShaderMaterial.new(); m.trafik_m.shader = load("res://golgelendirici/trafik.gdshader")
+	m.tepe_m = ShaderMaterial.new(); m.tepe_m.shader = load("res://golgelendirici/tepe.gdshader")
 	m.cephe = ShaderMaterial.new(); m.cephe.shader = load("res://golgelendirici/cephe.gdshader")
 	m.cephe.set_shader_parameter("siva", load("res://gorsel/siva_renk.jpg")); m.cephe.set_shader_parameter("siva_n", load("res://gorsel/siva_normal.jpg"))
 	m.kiremit = duz(0.85); m.kiremit.albedo_texture = load("res://gorsel/kiremit_renk.jpg"); m.kiremit.normal_enabled = true; m.kiremit.normal_texture = load("res://gorsel/kiremit_normal.jpg")
@@ -40,6 +44,7 @@ static func hazirla() -> void:
 	m.agac = agac(11, 6.5, 2.4, 40); m.agac2 = agac(23, 7.5, 2.0, 36); m.cinar = agac(5, 17.0, 7.5, 130)
 	m.isik_m = ShaderMaterial.new(); m.isik_m.shader = load("res://golgelendirici/isik.gdshader"); m.isik = leke(m.isik_m, 9.0, 9.0)
 	m.far_m = m.isik_m.duplicate(); m.far_m.set_shader_parameter("renk", Color(1, 0.95, 0.82)); m.far = leke(m.far_m, 5.5, 13.0)
+	_trafik()
 	m.lamba = lamba(); m.bank = bank()
 	var a := ArabaModel.yap(); m.govde = a[0]; m.parca = a[1]; m.teker = ArabaModel.teker()
 	m.tabela_ad = JSON.parse_string(FileAccess.get_file_as_string("res://gorsel/tabela.json"))
@@ -88,6 +93,29 @@ static func agac(tohum: int, boy: float, tac: float, kart: int) -> ArrayMesh:
 	var me := ArrayMesh.new()
 	g.ekle(me, m.esya); l.ekle(me, m.yaprak)
 	return me
+
+static func _trafik() -> void: # ön yüz +z
+	var g := Yigin.new(); var l := Yigin.new()
+	var c := Color("#2b2f33")
+	_silindir(g, Vector3.ZERO, Vector3(0, 3.5, 0), 0.07, 0.06, Color("#8b9195"), 8)
+	g.kutu(Vector3(0, 3.1, 0.05), Vector3.RIGHT, Vector3.BACK, Vector3(0.36, 1.02, 0.24), c, true)
+	for k in 3:
+		var o := Vector3(0, 3.42 - k * 0.32, 0.18)
+		g.kutu(o + Vector3(0, 0.14, 0.08), Vector3.RIGHT, Vector3.BACK, Vector3(0.28, 0.02, 0.18), c, true)
+		for a in 12: l.ucgen(o, o + Vector3(cos(TAU * a / 12), sin(TAU * a / 12), 0) * 0.125, o + Vector3(cos(TAU * (a + 1) / 12), sin(TAU * (a + 1) / 12), 0) * 0.125, Vector3.BACK, Color.WHITE, Vector2(k, 0), Vector2(k, 0), Vector2(k, 0))
+	m.trafik = ArrayMesh.new(); g.ekle(m.trafik, m.esya); m.trafik_i = ArrayMesh.new(); l.ekle(m.trafik_i, m.trafik_m)
+	var e := Yigin.new()
+	_silindir(e, Vector3.ZERO, Vector3(0, 4.3, 0), 0.08, 0.07, Color("#9aa0a4"), 8)
+	e.kutu(Vector3(0, 4.1, 0.1), Vector3.RIGHT, Vector3.BACK, Vector3(0.5, 0.42, 0.6), Color("#f0b400"), true)
+	e.kutu(Vector3(0, 4.1, 0.41), Vector3.RIGHT, Vector3.BACK, Vector3(0.26, 0.26, 0.03), Color("#101214"))
+	for z: Array in [[0.40, 0.05, Color("#c8141c")], [0.31, 0.065, Color.WHITE]]:
+		for a in 20: e.ucgen(Vector3(0, 2.75, z[1]), Vector3(cos(TAU * a / 20) * z[0], 2.75 + sin(TAU * a / 20) * z[0], z[1]), Vector3(cos(TAU * (a + 1) / 20) * z[0], 2.75 + sin(TAU * (a + 1) / 20) * z[0], z[1]), Vector3.BACK, z[2])
+	m.eds = ArrayMesh.new(); e.ekle(m.eds, m.esya)
+	var t := Yigin.new()
+	for s: float in [-1.0, 1.0]:
+		var n0 := t.v.size(); t.kutu(Vector3(0.24 * s, 1.49, -0.25), Vector3.RIGHT, Vector3.BACK, Vector3(0.44, 0.11, 0.2), Color.WHITE)
+		for a in range(n0, t.v.size()): t.u[a] = Vector2(0.0 if s < 0.0 else 1.0, 0)
+	m.tepe = ArrayMesh.new(); t.ekle(m.tepe, m.tepe_m)
 
 static func leke(mat: Material, x: float, z: float) -> ArrayMesh:
 	var g := Yigin.new()

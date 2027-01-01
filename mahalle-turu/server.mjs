@@ -9,7 +9,8 @@ import { buildQuery } from './js/geo.js';
 import { buildTile, findStreet } from './karo.mjs';
 import { route } from './rota.mjs';
 import { weather } from './hava.mjs';
-import { hit, TR, renew } from './overture.mjs';
+import { isAl, birak, bitir, ihlal, tik, bayrak, oneriler } from './meslek.mjs';
+import { hit, TR, renew, query } from './overture.mjs';
 
 const ROOT = import.meta.dirname, CACHE = process.env.ONBELLEK || path.join(ROOT, '.cache');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8' };
@@ -80,6 +81,11 @@ export const server = http.createServer(async (q, r) => {
           return send(200, JSON.stringify(await route([b[1], b[0]], [b[3], b[2]])), h);
         }
         if (u.pathname === '/api/radyo') return send(200, await readFile(path.join(ROOT, 'veri/radyo.json')), { ...h, 'Cache-Control': 'max-age=600' }); // anlaşmalı kanallar: [{ad, sponsor, parcalar: [mp3 adresi]}]
+        if (u.pathname === '/api/isler') {
+          const la = +u.searchParams.get('lat'), lo = +u.searchParams.get('lon'), e = .06;
+          if (!hit([lo, la, lo, la], TR)) return send(400, '[]', h);
+          return send(200, JSON.stringify(oneriler(await query('yol', [lo - e * 1.3, la - e, lo + e * 1.3, la + e]), [la, lo])), { ...h, 'Cache-Control': 'no-store' });
+        }
         if (u.pathname === '/api/hava') {
           const la = +u.searchParams.get('lat'), lo = +u.searchParams.get('lon');
           if (!hit([lo, la, lo, la], TR)) return send(400, '{}', h);
@@ -89,7 +95,7 @@ export const server = http.createServer(async (q, r) => {
           const b = (u.searchParams.get('kutu') || '').split(',').map(Number);
           if (b.length !== 4 || !b.every(isFinite) || b[0] >= b[2] || b[1] >= b[3] || b[2] - b[0] > .007 || b[3] - b[1] > .03 || Math.abs(b[0]) > 75) return send(400, '{}', h);
           const box = b.map(v => v.toFixed(6));
-          return send(200, await cached('karo', 'v7' + box, 30, () => tile(box)), h);
+          return send(200, await cached('karo', 'v8' + box, 30, () => tile(box)), h);
         }
       } catch (e) { console.warn(u.pathname, e.message); return send(502, '{}', h); }
       return send(404, '{}', h);
@@ -131,7 +137,8 @@ wss.on('connection', (ws, q) => {
       me.k = [...l[i].slice(0, 3), 0, 0]; me.known.clear(); for (const p of others) p.known.delete(me.id);
       ws.send(JSON.stringify({ t: 'yer', i, ad: me.ad }));
     } else if (m?.t === 'k' && me.k && okPos(m.k) && m.k.length === 5) me.k = m.k;
-    else if (m?.t === 'cik') me.k = null;
+    else if (m?.t === 'cik') { me.k = null; birak(me); }
+    else if (m?.t === 'is') isAl(me, m); else if (m?.t === 'is-bitir') bitir(me); else if (m?.t === 'is-birak') birak(me); else if (m?.t === 'ihlal') ihlal(me, !!m.agir);
   });
 });
 setInterval(() => {
@@ -140,9 +147,10 @@ setInterval(() => {
     if (p.ws.readyState !== 1 || p.ws.bufferedAmount > 65536) continue;
     const near = on.map(o => [o, o === p ? Infinity : meters(p.k, o.k)]).filter(e => e[1] < SEE).sort((a, b) => a[1] - b[1]).slice(0, 40).map(e => e[0]), now = new Set(near.map(o => o.id));
     for (const o of near) if (!p.known.has(o.id)) p.ws.send(JSON.stringify({ t: 'kim', id: o.id, ad: o.ad, renk: o.renk }));
-    p.known = now; p.ws.send(JSON.stringify({ t: 'd', l: near.map(o => [o.id, ...o.k]) }));
+    p.known = now; p.ws.send(JSON.stringify({ t: 'd', l: near.map(o => [o.id, ...o.k.slice(0, 4), bayrak(o)]) }));
   }
 }, 100).unref();
+setInterval(() => tik(players.values(), .5), 500).unref();
 setInterval(() => { for (const p of players.values()) p.n = 0; }, 1000).unref();
 setInterval(() => { for (const p of players.values()) { if (!p.alive) { p.ws.terminate(); continue; } p.alive = false; p.ws.ping(); } }, 20000).unref();
 

@@ -26,6 +26,7 @@ func _indir(url: String) -> Array:
 	return []
 
 func _piksel(x: float, z: float) -> Vector2:
+	if c == null: return Vector2.ZERO # oyun kapanırken
 	var l := c.ll(Vector2(x, z))
 	return Vector2((l.y + 180.0) / 360.0 * ZN - 0.5, (1.0 - asinh(tan(deg_to_rad(l.x))) / PI) / 2.0 * ZN - 0.5)
 
@@ -91,6 +92,18 @@ func iste(k: Vector2i) -> bool:
 		if q[1] > 0.0: mm.visibility_range_end = q[1] + 75.0
 		if not q[2]: mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		kok.add_child(mm)
+	for q: Array in ka.etiket:
+		var l := Label3D.new(); l.text = q[1]; l.font = load("res://gorsel/Overpass.ttf"); l.font_size = 72; l.pixel_size = 0.0052; l.modulate = Color("#101214"); l.outline_size = 0
+		l.position = q[0]; l.rotation.y = q[2]; l.visibility_range_end = 90.0; kok.add_child(l)
+	if ka.deniz: # ufka uzanan deniz
+		for e: Vector2i in ka.deniz_kenar:
+			if karolar.get(k + e) != null: continue
+			var Y := Yigin.new()
+			var m0 := Vector2(k) * 600.0 + Vector2(e) * 1700.0
+			var h := Vector2(1400, 1900) if e.x else Vector2(1900, 1400)
+			Y.dort(Vector3(m0.x - h.x, 0, m0.y - h.y), Vector3(m0.x + h.x, 0, m0.y - h.y), Vector3(m0.x + h.x, 0, m0.y + h.y), Vector3(m0.x - h.x, 0, m0.y + h.y), Vector3.UP, Color(0.5, 0.5, 1.0))
+			var me := ArrayMesh.new(); Y.ekle(me, Malzeme.m.su)
+			var mi := MeshInstance3D.new(); mi.mesh = me; mi.position.y = -0.7; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; kok.add_child(mi)
 	geldi.emit(k)
 	return true
 

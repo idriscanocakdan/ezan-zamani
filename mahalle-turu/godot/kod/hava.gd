@@ -81,9 +81,9 @@ func guncelle(dt: float, la: float, lo: float, nerede: Vector3, hemen := false) 
 	gunes.light_color = Color(1.0, 0.50, 0.24).lerp(Color(1.0, 0.95, 0.86), smoothstep(0.0, 0.38, g.y)) if g.y > 0.015 else Color(0.55, 0.66, 1.0)
 	gunes.light_energy = lerpf(0.25, 1.75, smoothstep(0.01, 0.3, g.y)) * (1.0 - kapali * 0.82) if g.y > 0.015 else 0.10 * (1.0 - kapali * 0.6)
 	gunes.shadow_opacity = 1.0 - kapali * 0.5
-	env.ambient_light_energy = lerpf(2.2, 1.25, gun); env.ambient_light_sky_contribution = 0.85 if gece < 0.5 else 0.5
-	env.ambient_light_color = Color(0.20, 0.25, 0.40)
+	env.ambient_light_energy = lerpf(2.2, 1.25, gun); env.ambient_light_sky_contribution = 0.42 if gece < 0.5 else 0.5
+	env.ambient_light_color = Color(0.20, 0.25, 0.40).lerp(Color(0.62, 0.60, 0.58), gun)
 	env.tonemap_exposure = lerpf(1.35, 1.0, gun)
-	env.fog_density = 0.0011 + _h.sis * 0.022 + clampf(_h.yagis, 0.0, 3.0) * 0.0014
+	env.fog_density = 0.0008 + _h.sis * 0.022 + clampf(_h.yagis, 0.0, 3.0) * 0.0014
 	env.fog_light_color = Color(0.03, 0.04, 0.07).lerp(Color(0.66, 0.75, 0.84), gun).lerp(Color(0.72, 0.52, 0.42), smoothstep(-0.1, 0.0, g.y) * (1.0 - smoothstep(0.04, 0.25, g.y)) * 0.6)
 	Malzeme.gece(gece); yagis.global_position = nerede + Vector3(0, 9, 0)

@@ -20,6 +20,7 @@ var teker := []
 var far: SpotLight3D
 var leke: MeshInstance3D
 var isiklar := {}
+var tepe := MeshInstance3D.new()
 
 func _init(pd: Dunya) -> void: d = pd
 
@@ -32,6 +33,7 @@ func _ready() -> void:
 	for s: float in [-0.53, 0.53]:
 		_lamba("on", Vector3(s, 0.615, 2.15), Vector2(0.33, 0.15), Color(1, 0.96, 0.85), 4.0)
 		_lamba("fren", Vector3(s * 0.94, 0.755, -2.185), Vector2(0.27, 0.15), Color(1, 0.08, 0.05), 3.0)
+	tepe.mesh = Malzeme.m.tepe; tepe.visible = false; govde.add_child(tepe)
 	leke = MeshInstance3D.new(); leke.mesh = Malzeme.m.far; leke.position = Vector3(0, 0.02, 11.5); leke.visible = false; add_child(leke)
 	far = SpotLight3D.new(); far.position = Vector3(0, 0.75, 2.2); far.rotation = Vector3(deg_to_rad(-5), PI, 0)
 	far.spot_range = 48; far.spot_angle = 34; far.light_energy = 9; far.light_color = Color(1, 0.94, 0.8); far.visible = false; govde.add_child(far)
@@ -67,7 +69,7 @@ func _alt(dt: float, g: Dictionary, oteki: Array) -> void:
 	if gaz > 0.0: vf += (9.0 if vf < -0.3 else 5.4 * (1.0 - clampf(vf / 41.0, 0, 1))) * gaz * dt
 	if g.fren > 0.0: vf = maxf(0.0, vf - 10.5 * dt) if vf > 0.4 else maxf(-8.0, vf - 3.6 * dt)
 	if g.el: vf -= signf(vf) * minf(absf(vf), 7.0 * dt)
-	vf -= vf * (0.0009 * absf(vf) + (0.01 if gaz > 0.0 else 0.12)) * dt * 3.0
+	vf -= vf * (0.0009 * absf(vf) + (0.01 if gaz > 0.0 else 0.035)) * dt * 3.0
 	var e := d.egim(p)
 	var yokus := -e.dot(f) * 8.0
 	if not g.el and not (g.fren > 0.0 and absf(vf) < 0.4) and (absf(vf) > 0.15 or absf(yokus) > 0.6 or gaz > 0.0): vf += yokus * dt
