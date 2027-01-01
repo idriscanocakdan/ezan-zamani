@@ -106,10 +106,10 @@ export function sky(night) {
 export const SIGNS = 96;
 export function signAtlas(names) {
   const [c, g] = cv(2048, 1536), pal = ['#b3261e', '#17407f', '#1f5c3d', '#1d1d1f', '#e8a317', '#f3efe6', '#7a2e5c', '#0f6674'];
-  names.slice(0, SIGNS).forEach((n, i) => {
+  names.slice(0, SIGNS).forEach(({ name: n, color }, i) => {
     const x = (i % 4) * 512, y = Math.floor(i / 4) * 64, k = [...n].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 8;
-    g.fillStyle = pal[k]; g.fillRect(x, y, 512, 64);
-    g.fillStyle = k === 4 || k === 5 ? '#1d1d1f' : '#fff';
+    g.fillStyle = color || pal[k]; g.fillRect(x, y, 512, 64);
+    g.fillStyle = !color && (k === 4 || k === 5) ? '#1d1d1f' : '#fff';
     g.font = '700 42px Overpass, Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(n, x + 256, y + 34, 484);
   });

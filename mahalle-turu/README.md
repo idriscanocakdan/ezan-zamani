@@ -28,6 +28,8 @@ Yayından önce:
 
 ## Sınırlar
 
-Zemin düzdür, köprüler yer seviyesindedir, alt geçitler atlanır. Kat sayısı haritada yoksa tahmin edilir, cepheler temsilîdir. Binası eksik sokaklar tahminî binalarla doldurulur (`World.infill`). Haritada adı olmayan sokak aramada çıkmaz; ilçe açılıp haritadan dokunulur ya da koordinat / Google Haritalar bağlantısı yapıştırılır.
+Yokuşlar yaklaşık 30 m aralıklı açık yükseklik verisinden gelir ve yumuşatılır; kısa rampalar görünmez. Köprüler yer seviyesindedir, alt geçitler atlanır. Kat sayısı haritada yoksa tahmin edilir, cepheler temsilîdir. Binası eksik sokaklar tahminî binalarla doldurulur (`World.infill`). Haritada adı olmayan sokak aramada çıkmaz; ilçe açılıp haritadan dokunulur ya da koordinat / Google Haritalar bağlantısı yapıştırılır.
 
-Harita verisi © OpenStreetMap katkıda bulunanlar (ODbL). `vendor/` içindeki three.js MIT lisanslıdır.
+Tabelalarda işletme adı ve logo bilerek kullanılmaz; yalnızca tür yazar (Market, Eczane, Hastane).
+
+Harita verisi © OpenStreetMap katkıda bulunanlar (ODbL). Yükseklik: AWS Terrain Tiles / Mapzen (SRTM, EU-DEM, ETOPO1; kaynak listesi: https://github.com/tilezen/joerd/blob/master/docs/attribution.md). `vendor/` içindeki three.js MIT lisanslıdır.

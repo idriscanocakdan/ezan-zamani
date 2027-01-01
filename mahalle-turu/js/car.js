@@ -1,13 +1,15 @@
 // Oyuncunun arabası: sürüş, kayma ve çarpışma.
 import * as THREE from 'three';
 import { carBody, wheel } from './models.js';
+import { lay } from './terrain.js';
 import { closest } from './grid.js';
 import { inside } from './geo.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export class Car {
-  constructor(scene) {
+  constructor(scene, terrain) {
+    this.T = terrain;
     const { paint, trim } = carBody();
     this.paint = new THREE.MeshStandardMaterial({ vertexColors: true, color: '#f4f4f1', roughness: .38, metalness: .05, envMapIntensity: .5 });
     const tm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .3, metalness: .1, envMapIntensity: .8 });
@@ -44,7 +46,10 @@ export class Car {
     if (inp.brake) vf = vf > .4 ? Math.max(0, vf - 10.5 * dt) : Math.max(-8, vf - 3.6 * dt);
     if (inp.hand) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 7 * dt);
     vf -= vf * (.0009 * Math.abs(vf) + (inp.gas ? .01 : .12)) * dt * 3;
-    if (!inp.gas && !inp.brake && Math.abs(vf) < .15) vf = 0;
+    // Yokuş: el freni, fren ve durağan sürtünme arabayı tutar; dik yokuşta boşta kayar.
+    const [gx, gz] = this.T.slope(this.x, this.z), hill = -(gx * fx + gz * fz) * 8;
+    if (!inp.hand && !(inp.brake && Math.abs(vf) < .4) && (Math.abs(vf) > .15 || Math.abs(hill) > .6 || inp.gas)) vf += hill * dt;
+    else if (!inp.gas && !inp.brake && Math.abs(vf) < .15) vf = 0;
     const want = ((inp.right ? 1 : 0) - (inp.left ? 1 : 0)) * .58 / (1 + Math.abs(vf) / 10);
     this.steer += clamp(want - this.steer, -2.2 * dt, 2.2 * dt);
     const loose = inp.drift && Math.abs(vf) > 4;
@@ -93,7 +98,7 @@ export class Car {
   }
 
   pose(dt) {
-    this.root.position.set(this.x, 0, this.z); this.root.rotation.y = this.a;
+    lay(this.root, this.T, this.x, this.z, this.a, .05);
     this.spin += this.speed * dt / .31;
     const k = Math.min(1, 7 * dt);
     this.pitch += (clamp((this.acc || 0) * -.0055, -.05, .05) - this.pitch) * k;

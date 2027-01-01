@@ -1,5 +1,6 @@
 // Canlı sürüş: konum gönderir, çevredeki oyuncuları çizer. Sunucu yoksa oyun tek kişilik sürer.
 import * as THREE from 'three';
+import { lay } from './terrain.js';
 import { BASE } from './config.js';
 
 const MAX = 40;
@@ -64,9 +65,9 @@ export class Live {
       if (!p.ready) continue;
       p.tx += Math.sin(p.ta) * p.v * dt; p.tz += Math.cos(p.ta) * p.v * dt;
       p.x += (p.tx - p.x) * k; p.z += (p.tz - p.z) * k; const d = p.ta - p.a; p.a += Math.atan2(Math.sin(d), Math.cos(d)) * k;
-      this.o.position.set(p.x, 0, p.z); this.o.rotation.y = p.a; this.o.updateMatrix();
+      lay(this.o, this.world.terrain, p.x, p.z, p.a, .05); this.o.updateMatrix();
       this.meshes.forEach(m => m.setMatrixAt(i, this.o.matrix)); this.meshes[0].setColorAt(i, this.c.set(p.color));
-      if (!p.tag.parent) this.scene.add(p.tag); p.tag.position.set(p.x, 2.35, p.z); i++;
+      if (!p.tag.parent) this.scene.add(p.tag); p.tag.position.set(p.x, this.o.position.y + 2.35, p.z); i++;
     }
     this.meshes.forEach(m => { m.count = i; m.instanceMatrix.needsUpdate = true; }); if (this.meshes[0].instanceColor) this.meshes[0].instanceColor.needsUpdate = true;
   }

@@ -72,8 +72,8 @@ export function buildQuery(box) {
     `way[leisure~"^(park|garden|pitch|playground)$"]${b};way[landuse~"^(grass|forest|cemetery|meadow|recreation_ground)$"]${b};` +
     `way[amenity~"^(parking|school|university|college|hospital|marketplace|fuel|bus_station)$"]${b};way[landuse~"^(industrial|military|railway|construction|brownfield|farmland|orchard)$"]${b};` +
     `way[natural~"^(water|wood|scrub|beach)$"]${b};way[historic]${b};way[railway~"^(tram|rail|light_rail)$"]${b};` +
-    `node[natural=tree]${b};node[highway=crossing]${b};node[shop][name]${b};` +
-    `node[amenity~"^(cafe|restaurant|fast_food|pharmacy|bank)$"][name]${b};);out geom;`;
+    `node[natural=tree]${b};node[highway=crossing]${b};node[shop]${b};` +
+    `nwr[amenity~"^(cafe|restaurant|fast_food|pharmacy|bank|hospital|clinic|police|school|kindergarten|university|college|fire_station|townhall|library|post_office|fuel)$"]${b};);out geom;`;
 }
 
 const SERVERS = [
@@ -85,7 +85,7 @@ let server = 0;
 
 export async function fetchOverpass(box) {
   const query = buildQuery(box);
-  const key = 'https://karo.local/v2/' + box.join('_');
+  const key = 'https://karo.local/v3/' + box.join('_');
   let cache = null;
   try { cache = await caches.open('mahalle-turu'); } catch { /* önbellek yok */ }
   const hit = await cache?.match(key).catch(() => null);
@@ -117,6 +117,18 @@ const WIDTH = {
   living_street: 6, service: 4.5, motorway_link: 6, trunk_link: 6, primary_link: 6, secondary_link: 6,
   tertiary_link: 6, road: 7, busway: 7,
   pedestrian: 5, footway: 2, path: 1.6, cycleway: 2, steps: 2, track: 3,
+};
+// Tabelalarda işletme adı ve logo kullanılmaz: telif/marka sorunu olmasın diye yalnızca türü yazar.
+export const PLACE = Object.fromEntries([
+  ['hospital', 'Hastane', 'H', '#b3261e'], ['clinic', 'Sağlık Merkezi', 'S', '#b3261e'], ['police', 'Polis', 'P', '#17407f'], ['fire_station', 'İtfaiye', 'İ', '#b3261e'],
+  ['school', 'Okul', 'O', '#a85f00'], ['kindergarten', 'Anaokulu', 'A', '#a85f00'], ['university', 'Üniversite', 'Ü', '#5b2a6e'], ['college', 'Yüksekokul', 'Y', '#5b2a6e'],
+  ['townhall', 'Belediye', 'B', '#1f5c3d'], ['library', 'Kütüphane', 'K', '#1f5c3d'], ['post_office', 'Postane', 'M', '#1f5c3d'],
+].map(([k, name, letter, color]) => [k, { name, letter, color }]));
+const SHOP = {
+  supermarket: 'Market', convenience: 'Bakkal', bakery: 'Fırın', butcher: 'Kasap', greengrocer: 'Manav', clothes: 'Giyim', shoes: 'Ayakkabı', hairdresser: 'Kuaför', beauty: 'Güzellik Salonu',
+  jewelry: 'Kuyumcu', optician: 'Gözlükçü', florist: 'Çiçekçi', books: 'Kitapçı', stationery: 'Kırtasiye', hardware: 'Hırdavat', doityourself: 'Yapı Market', furniture: 'Mobilya', electronics: 'Elektronik',
+  mobile_phone: 'Telefoncu', computer: 'Bilgisayar', car_repair: 'Oto Tamir', car: 'Oto Galeri', tailor: 'Terzi', confectionery: 'Tatlıcı', pastry: 'Pastane', toys: 'Oyuncakçı', mall: 'Çarşı', laundry: 'Çamaşırhane',
+  kiosk: 'Büfe', tobacco: 'Büfe', cosmetics: 'Kozmetik', gift: 'Hediyelik', houseware: 'Züccaciye', pharmacy: 'Eczane', bank: 'Banka', cafe: 'Kahve', restaurant: 'Lokanta', fast_food: 'Büfe', fuel: 'Akaryakıt',
 };
 const WALK = new Set(['pedestrian', 'footway', 'path', 'cycleway', 'steps', 'track']);
 const num = s => { const v = parseFloat(String(s ?? '').replace(',', '.')); return isFinite(v) ? v : 0; };
@@ -183,7 +195,7 @@ export function inside(x, z, ring) {
 }
 
 export function parseOSM(json, proj, seen = new Set()) {
-  const out = { ids: [], roads: [], buildings: [], greens: [], waters: [], plazas: [], rails: [], clear: [], trees: [], crossings: new Set(), pois: [] };
+  const out = { ids: [], roads: [], buildings: [], greens: [], waters: [], plazas: [], rails: [], clear: [], places: [], trees: [], crossings: new Set(), pois: [] };
   const P = g => proj.xz(g.lat, g.lon);
   const addBuilding = (id, t, outer, holes) => {
     if (t.building === 'no' || t.building === 'roof' || t.location === 'underground' || num(t.layer) < 0) return;
@@ -209,11 +221,17 @@ export function parseOSM(json, proj, seen = new Set()) {
       seen.add(key); out.ids.push(key);
       const [x, z] = P(e);
       if (t.natural === 'tree') out.trees.push([x, z]);
-      else if (t.name) out.pois.push({ x, z, name: t.name, kind: t.amenity || t.shop });
+      else if (PLACE[t.amenity]) out.places.push({ x, z, ...PLACE[t.amenity] });
+      else if (t.shop || t.amenity) out.pois.push({ x, z, name: SHOP[t.shop || t.amenity] || 'Dükkân' });
       continue;
     }
     seen.add(key); out.ids.push(key);
+    if (PLACE[t.amenity]) {
+      const l = (e.geometry || (e.members || []).flatMap(m => m.geometry || [])).filter(Boolean).map(P);
+      if (l.length) { const c = i => (Math.min(...l.map(p => p[i])) + Math.max(...l.map(p => p[i]))) / 2; out.places.push({ x: c(0), z: c(1), ...PLACE[t.amenity] }); }
+    }
     if (e.type === 'relation') {
+      if (!t.building) continue;
       const pick = role => joinRings((e.members || []).filter(m => m.type === 'way' && m.geometry && (m.role || 'outer') === role)
         .map(m => m.geometry.filter(Boolean).map(P)).filter(w => w.length > 1));
       const inner = pick('inner');

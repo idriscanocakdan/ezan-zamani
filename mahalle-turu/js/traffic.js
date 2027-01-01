@@ -1,5 +1,6 @@
 // Yol ağında kendi kendine gezen arabalar.
 import * as THREE from 'three';
+import { lay } from './terrain.js';
 import { PAINTS } from './world.js';
 
 const N = 16;
@@ -72,7 +73,7 @@ export class Traffic {
       this.move(c, dt);
     }
     this.cars = this.cars.filter(c => !c.dead);
-    this.cars.forEach((c, i) => { this.o.position.set(c.x, 0, c.z); this.o.rotation.y = c.a; this.o.updateMatrix(); this.meshes.forEach(m => m.setMatrixAt(i, this.o.matrix)); });
+    this.cars.forEach((c, i) => { lay(this.o, this.world.terrain, c.x, c.z, c.a, .05); this.o.updateMatrix(); this.meshes.forEach(m => m.setMatrixAt(i, this.o.matrix)); });
     this.meshes.forEach(m => { m.count = this.cars.length; m.instanceMatrix.needsUpdate = true; });
   }
 }

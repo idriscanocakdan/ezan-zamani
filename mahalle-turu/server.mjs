@@ -62,7 +62,7 @@ export const server = http.createServer(async (q, r) => {
           const b = (u.searchParams.get('kutu') || '').split(',').map(Number);
           if (b.length !== 4 || !b.every(isFinite) || b[0] >= b[2] || b[1] >= b[3] || b[2] - b[0] > .007 || b[3] - b[1] > .03 || Math.abs(b[0]) > 75) return send(400, '{}', h);
           const box = b.map(v => v.toFixed(6));
-          return send(200, await cached('karo', 'v2' + box, 30, () => tile(box)), h);
+          return send(200, await cached('karo', 'v3' + box, 30, () => tile(box)), h);
         }
       } catch (e) { console.warn(u.pathname, e.message); return send(502, '{}', h); }
       return send(404, '{}', h);

@@ -17,7 +17,8 @@ export function demoData(proj) {
   Z.forEach((z, j) => el.push({ type: 'way', id: id++, tags: { highway: j === 3 ? 'tertiary' : 'residential', name: names2[j] }, nodes: X.map((_, i) => nid(i, j)), geometry: X.map(x => g(...bend(x, z))) }));
   el.push({ type: 'way', id: id++, tags: { railway: 'tram' }, geometry: Z.map(z => { const [a, b] = bend(0, z); return g(a + 1.8, b); }) });
   [[3, 2], [3, 3], [3, 4], [2, 3], [4, 3]].forEach(([i, j]) => el.push({ type: 'node', id: nid(i, j), ...g(...bend(X[i], Z[j])), tags: { highway: 'crossing' } }));
-  const shops = ['Çınar Market', 'Öz Bursa Kebap', 'Köşe Fırın', 'Şifa Eczanesi', 'Kahve Durağı', 'Yıldız Kuaför', 'Usta Terzi', 'Ucuz Kırtasiye'];
+  const shops = ['supermarket', 'hairdresser', 'bakery', 'tailor', 'stationery', 'butcher', 'florist', 'greengrocer'];
+  [['hospital', -60, 40], ['police', 60, -45], ['school', 130, 50]].forEach(([amenity, x, z]) => el.push({ type: 'node', id: 6e6 + id++, ...g(x, z), tags: { amenity } }));
   let sh = 0;
   const poly = (c, tags) => { const q = c.map(p => g(...bend(...p))); q.push(q[0]); el.push({ type: 'way', id: id++, tags, geometry: q }); };
   const box = (x, z, w, d) => [[x, z], [x + w, z], [x + w, z + d], [x, z + d]];
@@ -29,7 +30,7 @@ export function demoData(proj) {
       const w = Math.min(11 + R() * 8, x1 - x), d = 15 + R() * 9, z = row ? z1 - d : z0;
       const main = i === 2 || i === 3;
       poly(box(x, z, w, d), { building: 'apartments', 'building:levels': String(main ? 4 + Math.floor(R() * 4) : 2 + Math.floor(R() * 4)) });
-      if (j === 2 || j === 3 || main) { const [a, b] = bend(x + w / 2, row ? z1 - 1 : z0 + 1); el.push({ type: 'node', id: id++ + 5e6, ...g(a, b), tags: { shop: 'yes', name: shops[sh++ % 8] } }); }
+      if (j === 2 || j === 3 || main) { const [a, b] = bend(x + w / 2, row ? z1 - 1 : z0 + 1); el.push({ type: 'node', id: id++ + 5e6, ...g(a, b), tags: { shop: shops[sh++ % 8] } }); }
       x += w + (R() < 0.3 ? 5 : 0.2);
     }
   }

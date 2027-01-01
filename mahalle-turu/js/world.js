@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Geo } from './mesh.js';
 import { Grid, closest, rng } from './grid.js';
 import { TILE, parseOSM, inside } from './geo.js';
+import { Terrain, lay } from './terrain.js';
 import * as M from './models.js';
 import * as T from './textures.js';
 
@@ -13,9 +14,9 @@ const MAIN = new Set(['primary', 'secondary', 'tertiary', 'trunk', 'pedestrian']
 
 const yieldFrame = () => new Promise(r => setTimeout(r));
 
-// Zemin katmanları derinlik testi yerine çizim sırasıyla üst üste biner: titreme olmaz.
+// Zemin katmanları aynı üçgenlere oturur; küçük yükselti ve derinlik kaydırmasıyla titreme olmaz.
 function layer(opts, order) {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, depthTest: false, depthWrite: false, ...opts });
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -order, polygonOffsetUnits: -order * 6, ...opts });
   m.userData.order = order;
   return m;
 }
@@ -28,6 +29,7 @@ export class World {
     const cars = M.parkedCar();
     this.geos = { tree: M.tree(), lamp: M.lamp(), heater: M.heater(), carPaint: cars.paint, carTrim: cars.trim };
     this.night = false;
+    this.terrain = new Terrain(scene, layer({}, 0));
     this.reset(null);
   }
 
@@ -45,6 +47,7 @@ export class World {
   reset(proj) {
     for (const t of this.tiles.values()) this.dispose(t);
     this.tiles.clear();
+    this.terrain.reset(proj && !proj.flat ? proj : null);
     this.proj = proj; this.seen = new Set();
     this.roads = new Grid(40); this.walls = new Grid(12); this.poles = new Grid(12); this.shapes = new Grid(40);
     this.graph = new Map(); // düğüm -> [{road, i}]
@@ -74,7 +77,7 @@ export class World {
     const job = this.queue.then(async () => {
       if (epoch !== this.epoch) return;
       try {
-        const json = await this.load(this.proj, i, j);
+        const [json] = await Promise.all([this.load(this.proj, i, j), this.terrain.ensure(i * TILE, j * TILE, 1250)]);
         if (epoch !== this.epoch) return;
         await this.build(t, json, epoch);
         t.ready = true; onState('ready');
@@ -118,7 +121,7 @@ export class World {
   instanceCell(t, geo, mat, list, colors) {
     const m = new THREE.InstancedMesh(geo, mat, list.length), o = new THREE.Object3D(), c = new THREE.Color();
     list.forEach((e, i) => {
-      o.position.set(e.x, e.y || 0, e.z); o.rotation.y = e.r || 0; o.scale.setScalar(e.s || 1); o.updateMatrix();
+      if (e.lay) lay(o, this.terrain, e.x, e.z, e.r, .05); else { o.position.set(e.x, e.y ?? this.terrain.y(e.x, e.z), e.z); o.rotation.set(0, e.r || 0, 0); } o.scale.setScalar(e.s || 1); o.updateMatrix();
       m.setMatrixAt(i, o.matrix); if (colors) m.setColorAt(i, c.set(e.color));
     });
     m.computeBoundingSphere();
@@ -203,7 +206,7 @@ export class World {
   }
 
   buildGround(t, D) {
-    const green = new Geo(), pave = new Geo(), curb = new Geo(), road = new Geo(), paint = new Geo();
+    const [green, pave, curb, road, paint] = [.01, .02, .03, .04, .05].map(l => new Geo(this.terrain, l));
     const G = green.color('#7f9b55'), PK = green.color('#87a65a'), WT = green.color('#5d93ab'), PV = pave.color('#b9aea2'), PZ = pave.color('#c6bbab'), CB = curb.color('#d3d0c8');
     const AS = road.color('#86878a'), AS2 = road.color('#929294'), WH = paint.color('#eceae2'), RL = paint.color('#7c8083'), GR = paint.color('#77787a');
     for (const g of D.greens) green.polygon(g.ring, [], 0, g.kind === 'park' || g.kind === 'garden' ? PK : G);
@@ -261,6 +264,8 @@ export class World {
       let H = b.height || (b.mosque ? 8 : lv * 3 + .4);
       H = Math.min(Math.max(H, 2.6), 220);
       const kind = b.mosque ? 1 : /office|commercial|retail|hotel/.test(b.kind) || H > 40 ? 2 : R() < .6 ? 0 : 1;
+      // Yamaçta bina en yüksek köşesine göre oturur, aşağı kalan yüz temel duvarıyla kapanır.
+      const ys = b.outer.map(p => this.terrain.y(p[0], p[1])), y0 = b.y = Math.max(...ys), low = Math.min(...ys) - .4;
       const G = Math.min(H, 3.4), pass = b.pass = this.crossesRoad(b);
       const rings = [b.outer, ...b.holes];
       let front = null;
@@ -275,7 +280,8 @@ export class World {
           shop = !!n || b.shop || D.pois.some(p => Math.hypot(p.x - mx, p.z - mz) < L / 2 + 2);
           if (L > 7 && (!front || L > front.L)) front = { a, dx: dx / L, dz: dz / L, nx, nz, L };
         }
-        const q = (g, y0, y1, u0, v0, u1, v1, cl) => g.quad([c[0], y0, c[1]], [a[0], y0, a[1]], [a[0], y1, a[1]], [c[0], y1, c[1]], cl, u1, v0, u0, v1);
+        const q = (g, h0, h1, u0, v0, u1, v1, cl) => g.quad([c[0], y0 + h0, c[1]], [a[0], y0 + h0, a[1]], [a[0], y0 + h1, a[1]], [c[0], y0 + h1, c[1]], cl, u1, v0, u0, v1);
+        if (y0 - low > .45) q(solid, low - y0, 0, 0, 0, 0, 0, solid.color('#9d968a'));
         if (b.mosque) { q(walls[1], 0, H, .01, .02, .012, .03, solid.color('#ddd3be')); return; }
         const units = Math.max(1, Math.round(L / 3.4)), gu = L < 2 ? [.002, .004] : [seed[0] / 4, (seed[0] + units) / 4];
         q(ground[shop ? 0 : 1], 0, G, gu[0], 0, gu[1], 1, shop ? solid.color('#f2efe8') : col);
@@ -290,16 +296,17 @@ export class World {
         const fl = Math.round((H - G) / 3), n = Math.max(1, Math.floor(front.L / 8)), w = 2.7, rail = solid.color(R() < .5 ? '#eeeae0' : '#5d6468'), slab = solid.color('#cfc8bb');
         for (let k = 0; k < n; k++) for (let f = 0; f < Math.min(fl, 12); f++) {
           const s = front.L * (k + .5) / n - w / 2, y = G + f * 3;
-          const P = (o, d, h) => [front.a[0] + front.dx * (s + o) + front.nx * d, y + h, front.a[1] + front.dz * (s + o) + front.nz * d];
+          const P = (o, d, h) => [front.a[0] + front.dx * (s + o) + front.nx * d, y0 + y + h, front.a[1] + front.dz * (s + o) + front.nz * d];
           slabBox(solid, P, w, 1.15, -.02, .14, slab); slabBox(solid, P, w, 1.15, .14, .95, rail);
         }
       }
-      this.roof(solid, b, H, R, heaters);
+      this.roof(solid, b, y0 + H, H, R, heaters);
     }
     // Gerçek dükkân adları en yakın cepheye asılır.
     const used = new Set();
-    for (const p of D.pois) {
-      if (signs.length >= T.SIGNS) break;
+    const mix = p => Math.abs(Math.sin(p.x * 12.9 + p.z * 78.2)); // tabela sınırı dolarsa hepsi aynı köşede toplanmasın
+    for (const p of [...D.pois].sort((a, b) => mix(a) - mix(b))) {
+      if (signs.length >= T.SIGNS - Math.min(24, D.places.length)) break;
       let best = null;
       for (const e of t.edges) {
         const c = closest(p.x, p.z, e), rd = c.d < 14 && this.nearestRoad((e.ax + e.bx) / 2 + e.nx * 4, (e.az + e.bz) / 2 + e.nz * 4, 14, r => r.kind !== 'service');
@@ -313,19 +320,49 @@ export class World {
     }
     walls.forEach((g, i) => this.mesh(t, g, this.mats.wall[i], { cast: true }));
     ground.forEach((g, i) => this.mesh(t, g, this.mats.ground[i], { cast: true }));
+    const solid2 = new Geo();
     this.mesh(t, solid, this.mats.solid, { cast: true });
     this.instances(t, this.geos.heater, this.mats.solid, heaters);
-    if (signs.length) {
+    const boards = this.boards(t, D.places, solid2);
+    if (signs.length || boards.length) {
       const g = new Geo(), W = [1, 1, 1];
       signs.forEach((s, i) => {
         const e = s.e, m = Math.max(s.w / 2, Math.min(e.L - s.w / 2, s.t * e.L)), dx = (e.bx - e.ax) / e.L, dz = (e.bz - e.az) / e.L;
-        const h = s.w / 8, y = 2.65, P = (o, yy) => [e.ax + dx * (m + o) + e.nx * .16, yy, e.az + dz * (m + o) + e.nz * .16];
+        const h = s.w / 8, y = 2.65 + e.b.y, P = (o, yy) => [e.ax + dx * (m + o) + e.nx * .16, yy, e.az + dz * (m + o) + e.nz * .16];
         const u = (i % 4) / 4, v = 1 - (Math.floor(i / 4) + 1) / 24;
         g.quad(P(s.w / 2, y), P(-s.w / 2, y), P(-s.w / 2, y + h), P(s.w / 2, y + h), W, u, v, u + .25, v + 1 / 24);
       });
-      const map = T.signAtlas(signs.map(s => s.name));
+      boards.forEach((s, k) => {
+        const i = signs.length + k, u = (i % 4) / 4, v = 1 - (Math.floor(i / 4) + 1) / 24, fx = Math.sin(s.a), fz = Math.cos(s.a);
+        for (const d of [1, -1]) { // iki yüzlü: yola dik durur
+          const P = (o, y) => [s.px + fz * o * d + fx * .06 * d, s.y + y, s.pz - fx * o * d + fz * .06 * d];
+          g.quad(P(-1.6, 2.9), P(1.6, 2.9), P(1.6, 3.3), P(-1.6, 3.3), W, u, v, u + .25, v + 1 / 24);
+        }
+      });
+      this.mesh(t, solid2, this.mats.solid, { cast: true });
+      const map = T.signAtlas([...signs, ...boards]);
       this.mesh(t, g, new THREE.MeshLambertMaterial({ vertexColors: true, map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: this.night ? .7 : .08 }), { own: true });
     }
+  }
+
+  // Hastane, polis, okul gibi yerlerin yol kenarındaki direkli tabelası.
+  boards(t, places, g) {
+    const out = [];
+    for (const p of places) {
+      if (out.length >= 24 || out.some(o => o.name === p.name && Math.hypot(o.x - p.x, o.z - p.z) < 60)) continue;
+      const n = this.nearestRoad(p.x, p.z, 150, r => !r.walk); if (!n) continue;
+      const s = n.seg, l = Math.hypot(s.bx - s.ax, s.bz - s.az), ux = (s.bx - s.ax) / l, uz = (s.bz - s.az) / l;
+      let d = Math.sign((p.x - n.px) * -uz + (p.z - n.pz) * ux) || 1, spot = null;
+      for (let k = 0; k < 24 && !spot; k++) { // kavşağa ya da binaya denk gelirse yol boyunca kaydır
+        const o = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 3, c = n.road.width / 2 + 1.9, x = n.px + ux * o - uz * c * d, z = n.pz + uz * o + ux * c * d;
+        if (!this.onRoad(x, z, 1.5) && !this.inBuilding(x, z)) spot = [x, z];
+      }
+      if (!spot) continue;
+      const [px, pz] = spot, y = this.terrain.y(px, pz), a = Math.atan2(ux, uz);
+      g.add(new THREE.CylinderGeometry(.06, .06, 3.3, 6), '#5b6165', px, y + 1.65, pz).add(new THREE.BoxGeometry(3.3, .5, .08), '#e8e8e4', px, y + 3.1, pz, 0, a);
+      this.poles.add({ owner: t, x: px, z: pz, r: .12 }, px, pz, px, pz); out.push({ ...p, px, pz, y, a });
+    }
+    return out;
   }
 
   crossesRoad(b) {
@@ -339,7 +376,7 @@ export class World {
     return false;
   }
 
-  roof(g, b, H, R, heaters) {
+  roof(g, b, H, tall, R, heaters) { // H mutlak, tall binanın kendi yüksekliği
     const p = b.outer, red = g.color(TILES[Math.floor(R() * 4)]);
     const cx = p.reduce((s, q) => s + q[0], 0) / p.length, cz = p.reduce((s, q) => s + q[1], 0) / p.length;
     if (b.mosque) {
@@ -347,10 +384,10 @@ export class World {
       const r = Math.min(Math.sqrt(b.area) * .36, 14);
       if (inside(cx, cz, p)) M.dome(g, cx, H, cz, r);
       const c = p[0], l = Math.hypot(c[0] - cx, c[1] - cz) || 1, mx = c[0] + (c[0] - cx) / l * .4, mz = c[1] + (c[1] - cz) / l * .4;
-      if (!this.onRoad(mx, mz, 2)) { M.minaret(g, mx, mz, Math.max(24, H * 2.6)); this.poles.add({ owner: b.owner, x: mx, z: mz, r: 1.6 }, mx, mz, mx, mz); }
+      if (!this.onRoad(mx, mz, 2)) { M.minaret(g, mx, b.y - 1, mz, Math.max(24, tall * 2.6)); this.poles.add({ owner: b.owner, x: mx, z: mz, r: 1.6 }, mx, mz, mx, mz); }
       return;
     }
-    if (p.length === 4 && !b.holes.length && b.area < 700 && H < 26) {
+    if (p.length === 4 && !b.holes.length && b.area < 700 && tall < 26) {
       const len = i => Math.hypot(p[(i + 1) % 4][0] - p[i][0], p[(i + 1) % 4][1] - p[i][1]);
       const o = len(0) + len(2) >= len(1) + len(3) ? 0 : 1, q = [0, 1, 2, 3].map(i => {
         const v = p[(i + o) % 4], l = Math.hypot(v[0] - cx, v[1] - cz); return [v[0] + (v[0] - cx) / l * .6, v[1] + (v[1] - cz) / l * .6];
@@ -404,7 +441,7 @@ export class World {
           const o = s * (r.width / 2 - .15), px = x - uz * o, pz = z + ux * o, d = s > 0 ? 1 : -1;
           if (this.inBuilding(px, pz) || this.inBuilding(px - uz * s * .9, pz + ux * s * .9)) return;
           for (const p of this.poles.near(px, pz, 3)) if (Math.hypot(p.x - px, p.z - pz) < 2.4) return;
-          cars.push({ x: px, z: pz, r: Math.atan2(ux * d, uz * d), color: PAINTS[Math.floor(R() * PAINTS.length)] });
+          cars.push({ x: px, z: pz, r: Math.atan2(ux * d, uz * d), lay: true, color: PAINTS[Math.floor(R() * PAINTS.length)] });
           pole(px + ux * 1.2, pz + uz * 1.2, .85); pole(px - ux * 1.2, pz - uz * 1.2, .85);
         });
       }
@@ -417,8 +454,9 @@ export class World {
     const pool = new Geo(), W = [1, 1, 1];
     for (const l of lamps) {
       const x = l.x + Math.sin(l.r) * 1.75, z = l.z + Math.cos(l.r) * 1.75, r = 8.5;
-      pool.quad([x - r, 0, z + r], [x + r, 0, z + r], [x + r, 0, z - r], [x - r, 0, z - r], W, 0, 0, 1, 1);
-      pool.quad([x - .3, 6.46, z + .3], [x - .3, 6.46, z - .3], [x + .3, 6.46, z - .3], [x + .3, 6.46, z + .3], W, .5, .5, .5, .5);
+      const q = (a, b) => [x + a, this.terrain.y(x + a, z + b) + .08, z + b], h = this.terrain.y(l.x, l.z) + 6.46;
+      for (const [a, b] of [[-r, -r], [0, -r], [-r, 0], [0, 0]]) { const u = a < 0 ? 0 : .5, v = b < 0 ? 1 : .5; pool.quad(q(a, b + r), q(a + r, b + r), q(a + r, b), q(a, b), W, u, v - .5, u + .5, v); }
+      pool.quad([x - .3, h, z + .3], [x - .3, h, z - .3], [x + .3, h, z - .3], [x + .3, h, z + .3], W, .5, .5, .5, .5);
     }
     this.mats.pool ||= poolMaterial();
     const m = this.mesh(t, pool, this.mats.pool, { receive: false });

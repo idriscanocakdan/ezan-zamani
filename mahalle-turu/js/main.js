@@ -26,15 +26,12 @@ const hemi = new THREE.HemisphereLight(0xcfe4f7, 0xa39782, 1.7), sun = new THREE
 sun.castShadow = true; sun.shadow.mapSize.setScalar(coarse ? 1024 : 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04;
 Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 10, far: 260 });
 scene.add(hemi, sun, sun.target);
-const base = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#b5aa98', depthTest: false, depthWrite: false }));
-base.receiveShadow = true; base.renderOrder = 0; scene.add(base);
-
 let place = null;
 async function loadTile(proj, i, j) {
   if (place.demo) return i || j ? { elements: [] } : demoData(proj);
   return fetchOverpass(tileBox(proj, i, j));
 }
-const world = new World(scene, loadTile), car = new Car(scene), traffic = new Traffic(scene, world), sound = new Sound();
+const world = new World(scene, loadTile), car = new Car(scene, world.terrain), traffic = new Traffic(scene, world), sound = new Sound();
 
 // ---------- durum
 const inp = { gas: false, brake: false, left: false, right: false, horn: false, drift: false, hand: false };
@@ -77,6 +74,7 @@ function spawn(x, z) {
   put({ x: n.px - uz * o, z: n.pz + ux * o, a: Math.atan2(ux, uz) }); return true;
 }
 
+const demoProj = () => Object.assign(new Projection(DEMO.lat, DEMO.lon), { flat: true });
 let trip = 0, areaName = '', online = 0;
 function showArea() { $('area').textContent = areaName + (online > 1 ? ` · ${online} kişi` : ''); }
 const live = new Live(scene, world, n => { if (n !== online) { online = n; showArea(); } });
@@ -85,7 +83,7 @@ async function go(p) {
   place = p; st.ready = false; st.mode = 'load';
   $('results').replaceChildren(); document.activeElement?.blur();
   $('loadName').textContent = p.name; $('loadText').textContent = 'Sokaklar ve binalar indiriliyor. Kalabalık semtlerde yarım dakika sürebilir.'; $('load').hidden = false;
-  const proj = p.demo ? new Projection(p.lat, p.lon) : snapOrigin(p.lat, p.lon), [x, z] = proj.xz(p.lat, p.lon);
+  const proj = p.demo ? demoProj() : snapOrigin(p.lat, p.lon), [x, z] = proj.xz(p.lat, p.lon);
   world.reset(proj); traffic.clear(); live.leave();
   let t;
   try {
@@ -111,12 +109,12 @@ async function go(p) {
   $('street').textContent = '';
   $('load').hidden = true; document.body.classList.remove('menu');
   st.mode = 'drive'; st.ready = true; paintTools(); names();
-  if (t && t.guess > t.real * .25) toast('Bu mahallenin haritasında binalar eksik. Boşluklar tahminî binalarla dolduruldu.', 6500);
+  if (!p.demo && t && t.guess > t.real * .25) toast('Bu mahallenin haritasında binalar eksik. Boşluklar tahminî binalarla dolduruldu.', 6500);
 }
 async function menu() {
   const mine = ++trip;
   st.mode = 'menu'; st.ready = false; document.body.classList.add('menu'); $('load').hidden = true; $('map').hidden = true; sound.idle();
-  place = DEMO; world.reset(new Projection(DEMO.lat, DEMO.lon)); traffic.clear(); live.leave(); drawPlaces();
+  place = DEMO; world.reset(demoProj()); traffic.clear(); live.leave(); drawPlaces();
   await world.request(0, 0).catch(() => {});
   if (mine !== trip) return;
   spawn(2, 34); car.a += Math.PI * (Math.cos(car.a) > 0 ? 0 : 1); st.ready = true;
@@ -202,6 +200,15 @@ function drawMap(g, w, h, cx, cz, k, rot, labels = 0) {
       g.save(); g.translate(x, z); g.rotate(q); g.lineWidth = 4 * labels / k; g.strokeStyle = '#fff'; g.fillStyle = '#101828'; g.strokeText(r.name, 0, 0); g.fillText(r.name, 0, 0); g.restore();
     }
   }
+  const pins = []; // hastane, polis, okul...
+  for (const t of world.tiles.values()) for (const p of t.path ? t.data.places : []) {
+    if (pins.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 26 * m)) continue; pins.push(p);
+    const q = labels || 1.6; g.save(); g.translate(p.x, p.z); g.scale(m * q, m * q); g.rotate(-rot);
+    g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fillStyle = p.color; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '700 14px Overpass, Arial, sans-serif'; g.fillText(p.letter, 0, 1);
+    if (labels) { g.font = '700 13px Overpass, Arial, sans-serif'; g.lineWidth = 4; g.strokeText(p.name, 0, 21); g.fillStyle = p.color; g.fillText(p.name, 0, 21); }
+    g.restore();
+  }
   for (const p of live.players.values()) if (p.ready) { g.beginPath(); g.arc(p.x, p.z, 9 * m, 0, 7); g.fillStyle = '#123a8c'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 3 * m; g.stroke(); }
   g.save(); g.translate(car.x, car.z); g.rotate(Math.PI - car.a); g.scale(m, m);
   g.beginPath(); g.moveTo(0, -17); g.lineTo(12, 13); g.lineTo(0, 7); g.lineTo(-12, 13); g.closePath(); g.fillStyle = '#d3202a'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); g.fill(); g.restore();
@@ -243,24 +250,27 @@ function wallCut(x0, z0, x1, z1) { // arabadan kameraya giden çizgiyi kesen ilk
   return best;
 }
 function moveCamera(dt) {
+  const Y = (x, z) => world.terrain.y(x, z), y0 = Y(car.x, car.z);
   if (st.mode === 'menu' || (st.mode === 'load')) {
     const wide = innerWidth >= 700, a = car.a + .62 + Math.sin(st.t * .12) * .12;
-    camera.position.set(car.x + Math.sin(a) * 7.4, 1.75, car.z + Math.cos(a) * 7.4);
-    camera.lookAt(car.x, 1.2, car.z);
+    camera.position.set(car.x + Math.sin(a) * 7.4, y0 + 1.75, car.z + Math.cos(a) * 7.4);
+    camera.lookAt(car.x, y0 + 1.2, car.z);
     // Arabayı menünün boş bıraktığı alana ortala
     const w = innerWidth, h = innerHeight, mw = $('menu').offsetWidth, mh = $('menu').offsetHeight;
     if (st.mode === 'menu') wide ? camera.setViewOffset(w, h, -mw / 2, 0, w, h) : camera.setViewOffset(w, h, 0, Math.min(mh, h * .75) / 2, w, h);
     return;
   }
   if (camera.view?.enabled) camera.clearViewOffset();
+  const [gx, gz] = world.terrain.slope(car.x, car.z), grade = gx * Math.sin(car.a) + gz * Math.cos(car.a);
   const c = CAMS[st.cam], fx = Math.sin(car.a), fz = Math.cos(car.a);
-  if (c.hood) { camera.position.set(car.x + fx * .35, 1.32, car.z + fz * .35); camera.lookAt(car.x + fx * 20, .9, car.z + fz * 20); camA = car.a; }
+  if (c.hood) { camera.position.set(car.x + fx * .35, y0 + 1.37, car.z + fz * .35); camera.lookAt(car.x + fx * 20, y0 + .9 + 20 * grade, car.z + fz * 20); camA = car.a; }
   else {
     let d = car.a - camA; d = Math.atan2(Math.sin(d), Math.cos(d)); camA += d * Math.min(1, dt * 4.2);
     const dist = c.d + Math.abs(car.speed) * .05, bx = car.x - Math.sin(camA) * dist, bz = car.z - Math.cos(camA) * dist;
     const k = c.h > 20 ? 1 : Math.max(.3, wallCut(car.x, car.z, bx, bz) - .06);
-    camera.position.set(car.x + (bx - car.x) * k, c.h + (1 - k) * 1.4, car.z + (bz - car.z) * k);
-    camera.lookAt(car.x + Math.sin(camA) * 3, c.look, car.z + Math.cos(camA) * 3);
+    const px = car.x + (bx - car.x) * k, pz = car.z + (bz - car.z) * k;
+    camera.position.set(px, Math.max(y0 - grade * dist * k * .8 + c.h + (1 - k) * 1.4, Y(px, pz) + 1.2), pz);
+    camera.lookAt(car.x + Math.sin(camA) * 3, y0 + c.look + grade * 2.4, car.z + Math.cos(camA) * 3);
   }
   const fov = (innerWidth < innerHeight ? 68 : 58) + Math.min(12, Math.abs(car.speed) * .35);
   if (Math.abs(fov - camera.fov) > .1) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -287,7 +297,8 @@ function tickGame(dt) {
   moveCamera(dt);
   // Gölge kamerası arabayla gider; titremesin diye 2 m adımla oynar.
   const sx = Math.round((car.x + Math.sin(camA) * 26) / 2) * 2, sz = Math.round((car.z + Math.cos(camA) * 26) / 2) * 2;
-  sun.target.position.set(sx, 0, sz); sun.position.set(sx + 58, 96, sz + 46); base.position.set(sx, 0, sz);
+  const sy = Math.round(world.terrain.y(sx, sz));
+  sun.target.position.set(sx, sy, sz); sun.position.set(sx + 58, sy + 96, sz + 46); world.terrain.follow(car.x, car.z);
 }
 renderer.setAnimationLoop(now => {
   const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
@@ -299,5 +310,5 @@ renderer.setAnimationLoop(now => {
   if (st.mode === 'drive' && raw < .3) { slow = raw > .03 ? slow + 1 : Math.max(0, slow - 1); if (slow > 90 && ratio > .9) { slow = 0; ratio *= .82; renderer.setPixelRatio(ratio); resize(); } }
 });
 
-window.mahalle = { render: () => renderer.render(scene, camera), live, drawBig, big, car, world, traffic, st, inp, go, tickGame, renderer, TILE }; // testler için
+window.mahalle = { camera, scene, render: () => renderer.render(scene, camera), live, drawBig, big, car, world, traffic, st, inp, go, tickGame, renderer, TILE }; // testler için
 setNight(false); menu();

@@ -100,11 +100,11 @@ export function heater() { // çatı üstü güneş enerjisi
   return g.build();
 }
 
-export function minaret(g, x, z, h) {
+export function minaret(g, x, y, z, h) {
   const st = '#d8d1c0', lead = '#6f7f88';
-  g.add(cyl(1.35, 1.6, 6, 10), st, x, 3, z).add(cyl(.95, 1.1, h - 6, 10), st, x, 6 + (h - 6) / 2, z);
-  g.add(cyl(1.75, 1.05, .9, 12), st, x, h * .72, z).add(cyl(1.75, 1.75, .8, 12), '#c8c0ad', x, h * .72 + .8, z);
-  g.add(new THREE.ConeGeometry(1.15, 5.5, 10), lead, x, h + 2.7, z).add(cyl(.05, .05, 1.4, 5), '#d8b24a', x, h + 6, z);
+  g.add(cyl(1.35, 1.6, 6, 10), st, x, y + 3, z).add(cyl(.95, 1.1, h - 6, 10), st, x, y + 6 + (h - 6) / 2, z);
+  g.add(cyl(1.75, 1.05, .9, 12), st, x, y + h * .72, z).add(cyl(1.75, 1.75, .8, 12), '#c8c0ad', x, y + h * .72 + .8, z);
+  g.add(new THREE.ConeGeometry(1.15, 5.5, 10), lead, x, y + h + 2.7, z).add(cyl(.05, .05, 1.4, 5), '#d8b24a', x, y + h + 6, z);
 }
 export function dome(g, x, y, z, r) {
   g.add(cyl(r * 1.03, r * 1.03, r * .3, 20), '#d8d1c0', x, y + r * .15, z);
