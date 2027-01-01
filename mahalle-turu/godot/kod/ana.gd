@@ -22,6 +22,7 @@ var yakitci := Yakitci.new()
 var hikaye := Hikaye.new()
 var yaya: Yaya
 var kalabalik: Kalabalik
+var giris := Giris.new()
 var kediler: Kediler
 var yayan := true
 var araba_var: bool = Kayit.al("araba_var", false)
@@ -89,29 +90,30 @@ func _ready() -> void:
 	k.add_child(duraklat); duraklat.kapandi.connect(func() -> void: ui.show()); duraklat.secildi.connect(_duraktan)
 	menu.d = dunya; k.add_child(menu); menu.hide(); menu.basla.connect(git)
 	menu.hedef.connect(func(a: float, b: float, s: String) -> void: ui.show(); rota.kur(ben(), Vector2(a, b), s))
-	menu.kapandi.connect(func() -> void: ui.show())
+	menu.kapandi.connect(func() -> void: ui.visible = dunya.c != null)
 	rota.vardi.connect(func() -> void:
 		if gorev.rol == "hayat": hayat.vardi()
 		elif not gorev.isteydi: soyle("Hedefe vardın")); rota.hata.connect(func(t: String) -> void: gorev.birak(); soyle(t))
 	kam.current = true; kam.far = 900; kam.near = 0.15
 	if dunya.sunucu and arg.has("canli"): canli.baglan() # oyun tek kişilik
-	if not arg.has("yer") and not arg.has("resim") or arg.has("menu"):
+	if not arg.has("yer") and not arg.has("resim") or arg.has("menu") or arg.has("giris"):
 		ui.hide()
-		var ort := ColorRect.new(); ort.color = Color("#123a8c"); ort.set_anchors_preset(Control.PRESET_FULL_RECT); k.add_child(ort) # yükleme ekranı
-		var yz := Label.new(); yz.text = "ÜNYE\nŞehir hazırlanıyor"; yz.add_theme_font_size_override("font_size", 34); yz.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; yz.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; yz.set_anchors_preset(Control.PRESET_FULL_RECT); ort.add_child(yz)
-		var hk := Label.new(); hk.text = "Harita: © OpenStreetMap katkıda bulunanlar, Overture Maps Foundation"; hk.add_theme_font_size_override("font_size", 16); hk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; ort.add_child(hk); hk.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 20)
-		await reklam.giris(); ort.queue_free()
-		if not Profil.secildi() and not arg.has("menu"): profil.ac(); await profil.bitti; ui.hide()
+		k.add_child(giris); k.move_child(menu, -1); await reklam.giris()
 		var son: Variant = Kayit.al("konum", null)
 		if son is Array and not arg.has("menu"): git(son[0], son[1], "Ünye"); return
-		menu.ac(false); menu.geri.hide()
-		if arg.has("menu"): _menu_dene()
+		if arg.has("menu"): menu.ac(false); _menu_dene(); return
+		giris.basla.connect(func() -> void: _profil_yaz(); git(Giris.BAS[0], Giris.BAS[1], Giris.BAS[2]))
+		giris.sokak.connect(func() -> void: menu.ac(false)); giris.kaynak.connect(func() -> void: menu.kaynak_ac(giris)); giris.hazir()
+		if arg.has("giris"): await get_tree().create_timer(2.0).timeout; get_viewport().get_texture().get_image().save_png(arg.resim); print("resim giris"); get_tree().quit()
 		return
 	var y: PackedStringArray = arg.get("yer", "41.1262,37.2854,Ünye").split(",")
 	git(y[0].to_float(), y[1].to_float(), y[2] if y.size() > 2 else "")
 
+func _profil_yaz() -> void:
+	profil.oyuncu = giris.oyuncu; profil._tamam()
 func git(la: float, lo: float, ad: String) -> void:
-	nokta = Vector2(la, lo); ui.show(); gorev.birak(); rota.iptal(); ui.yukleniyor = true; ui.yer = ad; canli.cik()
+	if giris.visible and giris.is_inside_tree(): giris.bekle(); if not Profil.secildi(): _profil_yaz()
+	nokta = Vector2(la, lo); ui.show(); gorev.birak(); rota.iptal(); ui.yukleniyor = true; ui.yer = ad if dunya.sunucu else "Ünye"; canli.cik()
 	dunya.sifirla(Cografya.new(la, lo))
 	_hava_al()
 	var p := dunya.c.xz(la, lo)
@@ -127,7 +129,7 @@ func git(la: float, lo: float, ad: String) -> void:
 	if arg.has("arabada"): araba_var = true; araba.visible = true; _bin()
 	hava.guncelle(0, la, lo, araba.position, true)
 	farlar = hava.gece > 0.3
-	ui.yukleniyor = false; ses.basla(); ui.kanal = ses.ad();
+	giris.kapat(); ui.yukleniyor = false; ses.basla(); ui.kanal = ses.ad();
 	if not arg.has("hikayesiz"): hikaye.nerede = ben(); hikaye.baslat()
 	if arg.has("resim"): _resimler()
 
@@ -322,7 +324,7 @@ func _yaya_kamera(dt: float) -> void:
 
 func soyle(s: String) -> void: ui.ileti = s; ui.ileti_t = 5.0
 func _olmadi(s: String) -> void:
-	_bitir(); ui.hide(); menu.ac(false); menu.geri.hide(); menu.not_.text = s
+	_bitir(); ui.hide(); giris.hide(); menu.ac(false); menu.geri.hide(); menu.not_.text = s
 func _menu_dene() -> void:
 	while not menu.harita.hazir: await get_tree().process_frame
 	if arg.menu: menu.kutu.text = arg.menu; menu._yazildi(arg.menu)

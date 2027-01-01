@@ -53,15 +53,16 @@ func _ready() -> void:
 	kutu.placeholder_text = "İl, ilçe, mahalle veya sokak"; kutu.add_theme_font_size_override("font_size", 22); kutu.custom_minimum_size.y = 56; kutu.clear_button_enabled = true
 	kutu.add_theme_stylebox_override("normal", kutu_stil(Color.WHITE, 10, 2, Color("#9aa6bf"))); kutu.add_theme_stylebox_override("focus", kutu_stil(Color.WHITE, 10, 3, Arayuz.MAVI)); kutu.add_theme_color_override("font_color", Color("#101828")); kutu.add_theme_color_override("font_placeholder_color", Color("#667085")); kutu.add_theme_color_override("caret_color", Color("#101828"))
 	liste.add_theme_constant_override("separation", 6)
-	dugme_yap(tamam, Arayuz.MAVI, Color.WHITE, 26); dugme_yap(geri, Color("#e6eaf3"), Color("#1d2a44"), 20); geri.text = "Kapat"
+	dugme_yap(tamam, Arayuz.MAVI, Color.WHITE, 26); dugme_yap(geri, Color("#e6eaf3"), Color("#1d2a44"), 20); geri.text = "Geri"
 	for n: Control in [baslik, not_, kutu, liste, tamam, geri]: v.add_child(n)
 	dugme_yap(kaynak, Color("#fffdf7"), Color("#33415c"), 15); kaynak.text = "© OpenStreetMap, Overture. Kaynaklar"; v.add_child(kaynak); kaynak.pressed.connect(_kaynak)
 	kutu.text_changed.connect(_yazildi); kutu.text_submitted.connect(func(_t: String) -> void: kutu.release_focus())
 	tamam.pressed.connect(_tamam); geri.pressed.connect(func() -> void: hide(); kapandi.emit()); harita.secildi.connect(sec)
 	resized.connect(_yerles); _yerles()
 
-func _kaynak() -> void:
-	var o := ColorRect.new(); o.color = Color("#fffdf7"); add_child(o); o.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+func _kaynak() -> void: kaynak_ac(self)
+static func kaynak_ac(nerede: Control) -> void:
+	var o := ColorRect.new(); o.color = Color("#fffdf7"); nerede.add_child(o); o.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	var v := VBoxContainer.new(); o.add_child(v); v.set_anchors_and_offsets_preset(PRESET_FULL_RECT, PRESET_MODE_MINSIZE, 28); v.add_theme_constant_override("separation", 12)
 	var b := Label.new(); b.text = "Kaynaklar ve lisanslar"; b.add_theme_font_size_override("font_size", 28); b.add_theme_color_override("font_color", Arayuz.MAVI); v.add_child(b)
 	var s := ScrollContainer.new(); s.size_flags_vertical = SIZE_EXPAND_FILL; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(s)
@@ -71,30 +72,30 @@ func _yerles() -> void:
 	panel.position = Vector2(24, 24); panel.size = Vector2(420, 0)
 func ac(hedefe: bool) -> void:
 	hedef_modu = hedefe; show(); _sec = {}; kutu.text = ""; _listele([])
-	baslik.text = "Nereye gitmek istersin?" if hedefe else "Hangi cadde, sokakta başlamak istersin?"
+	baslik.text = "Nereye gitmek istersin?" if hedefe else "Hangi sokakta başlayalım?"
 	not_.text = "Cadde veya sokak adı yaz. Yakınındaki yollarda arar." if hedefe else "Adını yaz ya da haritada yerine dokun."
-	tamam.text = "Yol tarifi al" if hedefe else "Başla"; tamam.disabled = hedefe; geri.visible = hedefe or d.c != null
-	if not hedefe: harita.k = 6000; harita.m = Vector2(37.2860, Harita.my(41.1300)); _listele(_bas_sokak("")); tamam.disabled = true
+	tamam.text = "Yol tarifi al" if hedefe else "Başla"; tamam.disabled = hedefe; geri.visible = true
+	if not hedefe: harita.k = 6000; harita.m = Vector2(37.2860, Harita.my(41.1300)); tamam.disabled = true; _listele(_bas_sokak(""))
 	else: harita.k = 6000; harita.m = Vector2(konum.y, Harita.my(konum.x)); harita.igne = Vector2.INF
-	if not hedefe: not_.text = "Ünye'den bir sokak seç, adını yaz ya da haritaya dokun."; kutu.placeholder_text = "Cadde veya sokak adı"
+	if not hedefe: kutu.placeholder_text = "Cadde veya sokak adı"
 	if hedefe:
 		var t := Tarih.liste(konum.x, konum.y)
 		if t: not_.text = "Sokak adı yaz ya da bir tarihi yer seç."; _listele(t)
 	harita.queue_redraw()
 func sec(y: Dictionary) -> void:
-	_sec = y; tamam.disabled = false; not_.text = str(y.ad) + (", " + y.ust if y.get("ust", "") else "")
+	_sec = y; tamam.disabled = false; tamam.visible = true; not_.text = str(y.ad) + (", " + y.ust if y.get("ust", "") else "")
 	if d.sunucu == "" and not hedef_modu and not Yerel.var_mi(y.la, y.lo): # olmayan haritayı bekletme
 		tamam.disabled = true; not_.text += " henüz açık değil. Ünye'den bir yer seç."
 func _tamam() -> void:
 	if _sec.is_empty(): return
 	hide(); (hedef if hedef_modu else basla).emit(_sec.la, _sec.lo, str(_sec.ad))
 func _listele(l: Array) -> void:
-	for c in liste.get_children(): c.queue_free()
+	for c in liste.get_children(): liste.remove_child(c); c.queue_free()
 	for y: Dictionary in l.slice(0, 7):
 		var b := Button.new(); b.text = str(y.ad) + ("  " + y.ust if y.get("ust", "") else ""); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.clip_text = true; b.custom_minimum_size.y = 48
 		dugme_yap(b, Color("#eef2fb"), Color("#1d2a44"), 19); liste.add_child(b)
 		b.pressed.connect(func() -> void: sec(y); harita.git(y); _listele([]); kutu.release_focus())
-	panel.size.y = 0
+	tamam.visible = not tamam.disabled; panel.reset_size.call_deferred()
 func _bas_sokak(t: String) -> Array:
 	var s := Harita.sade(t.strip_edges())
 	var on := [{"ad": "Kadılar Yokuşu", "ust": "· önerilen", "la": 41.1300, "lo": 37.2853}] if s == "" else []

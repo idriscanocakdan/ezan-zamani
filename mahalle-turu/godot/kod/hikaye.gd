@@ -76,7 +76,7 @@ func bitti() -> bool: return no >= GOREV.size()
 func su_an() -> Dictionary: return {} if bitti() else GOREV[no].adim[adim]
 func baslat() -> void: # dünya kurulduktan sonra
 	_gunluk()
-	if not bitti() and adim == 0 and GOREV[no].has("bolum"): _buyuk(GOREV[no].bolum[0], GOREV[no].bolum[1], 4.5); await get_tree().create_timer(3.0).timeout
+	if not bitti() and adim == 0 and GOREV[no].has("bolum"): _buyuk(GOREV[no].bolum[0], GOREV[no].bolum[1], 3.2); await get_tree().create_timer(3.4).timeout; _bas_t = 0.0
 	_ac()
 static func kalici(ad: String) -> bool: return ad in Kayit.al("kalici", [])
 func _gunluk() -> void: # dükkân ve bahçe her gün bir kez kazandırır
