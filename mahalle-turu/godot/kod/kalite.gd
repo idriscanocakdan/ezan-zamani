@@ -29,4 +29,7 @@ func _uygula() -> void:
 	var b: Array = BASAMAK[no]; var v := get_viewport()
 	v.mesh_lod_threshold = 1.0 + no; v.scaling_3d_scale = b[0]; v.msaa_3d = Viewport.MSAA_2X if b[2] else Viewport.MSAA_DISABLED
 	gunes.shadow_enabled = b[1] > 0.0
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW, RenderingServer.SHADOW_QUALITY_HARD][no])
+	Malzeme.huzme = 1.0 if no < 2 else 0.0; Malzeme.yansima = no < 2 # yansıma ve ışık huzmesi zayıf telefonda kapanır
+	if Malzeme.m.has("islak") and not Malzeme.yansima: for ad: String in Malzeme.m.islak: Malzeme.m[ad].next_pass = null
 	if b[1] > 0.0: gunes.directional_shadow_max_distance = b[1]

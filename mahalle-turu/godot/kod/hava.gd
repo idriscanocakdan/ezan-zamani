@@ -45,7 +45,7 @@ void sky(){
 
 func _ready() -> void:
 	gunes.shadow_enabled = true; gunes.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	gunes.directional_shadow_max_distance = 130; gunes.directional_shadow_split_1 = 0.22; gunes.shadow_bias = 0.04; gunes.shadow_normal_bias = 1.4
+	gunes.directional_shadow_max_distance = 130; gunes.directional_shadow_split_1 = 0.22; gunes.shadow_bias = 0.04; gunes.shadow_normal_bias = 1.4; gunes.shadow_blur = 1.4
 	gunes.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(gunes)
 	var s := Shader.new(); s.code = GOK; gok.shader = s
 	var k := Sky.new(); k.sky_material = gok; k.radiance_size = Sky.RADIANCE_SIZE_128; k.process_mode = Sky.PROCESS_MODE_INCREMENTAL
@@ -71,8 +71,7 @@ func ayarla(h: Dictionary) -> void:
 	q.material = t; yagis.draw_pass_1 = q; yagis.process_material = m
 	yagis.amount_ratio = clampf(0.25 + durum.yagis * 0.3, 0.0, 1.0); yagis.emitting = durum.yagis > 0.05
 	var islak: float = clampf(durum.yagis * 0.8, 0.0, 1.0) if not durum.kar else 0.0
-	Malzeme.m.asfalt.set_shader_parameter("puruz", lerpf(0.85, 0.22, islak)); Malzeme.m.asfalt.set_shader_parameter("ton", Color(0.86, 0.87, 0.90).darkened(islak * 0.35))
-	Malzeme.m.kaldirim.set_shader_parameter("puruz", lerpf(0.9, 0.4, islak))
+	Malzeme.islat(islak, 1.0 if islak > 0.0 else 0.0)
 
 func guncelle(dt: float, la: float, lo: float, nerede: Vector3, hemen := false) -> void:
 	var k := 1.0 if hemen else minf(1.0, dt * 0.3)
@@ -89,10 +88,14 @@ func guncelle(dt: float, la: float, lo: float, nerede: Vector3, hemen := false) 
 	gunes.look_at_from_position(Vector3.ZERO, -_yon, Vector3.UP if absf(_yon.y) < 0.99 else Vector3.RIGHT)
 	gunes.light_color = Color(1.0, 0.50, 0.24).lerp(Color(1.0, 0.94, 0.85), smoothstep(0.0, 0.38, g.y)) if g.y > 0.015 else Color(0.72, 0.78, 0.95)
 	gunes.light_energy = lerpf(0.25, 2.7 if not web else 2.3, smoothstep(0.01, 0.3, g.y)) * (1.0 - kapali * 0.82) if g.y > 0.015 else 0.10 * (1.0 - kapali * 0.6)
+	var alcak := smoothstep(0.03, 0.14, g.y) * (1.0 - smoothstep(0.38, 0.75, g.y)) * (1.0 - kapali) # alçak güneş: pus ve ışık huzmesi
+	Malzeme.gunes(_yon, alcak, 0.085); Malzeme.m.pus = 0.10 + 0.12 * clampf(_h.yagis + _h.sis * 2.0, 0.0, 1.0)
+	gunes.light_specular = lerpf(0.5, 0.04, gece) * (1.0 - kapali * 0.6)
 	gunes.shadow_opacity = 1.0 - kapali * 0.5
-	env.ambient_light_energy = lerpf(1.35, 1.1, gun); env.ambient_light_sky_contribution = lerpf(0.55, 0.22, gece); env.glow_enabled = gece > 0.3
+	env.ambient_light_energy = lerpf(1.35, 1.1, gun); env.ambient_light_sky_contribution = lerpf(0.55, 0.22, gece); env.glow_enabled = gece > 0.3 or alcak > 0.25
 	env.ambient_light_color = Color(0.30, 0.265, 0.25).lerp(Color(0.64, 0.57, 0.49), gun)
 	env.tonemap_exposure = lerpf(2.3, 1.25, gun) if web else lerpf(1.45, 1.3, gun)
+	env.fog_sun_scatter = 0.12 + 0.30 * alcak
 	env.fog_density = 0.0013 + _h.sis * 0.022 + clampf(_h.yagis, 0.0, 3.0) * 0.0014
 	env.fog_light_color = Color(0.03, 0.04, 0.07).lerp(Color(0.66, 0.75, 0.84), gun).lerp(Color(0.72, 0.52, 0.42), smoothstep(-0.1, 0.0, g.y) * (1.0 - smoothstep(0.04, 0.25, g.y)) * 0.6)
 	Malzeme.m.cephe.set_shader_parameter("gunes_yon", _yon); Malzeme.m.cephe.set_shader_parameter("gunes_guc", gunes.light_energy / 2.7 * gun)

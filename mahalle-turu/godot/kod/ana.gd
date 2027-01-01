@@ -22,6 +22,7 @@ var yakitci := Yakitci.new()
 var hikaye := Hikaye.new()
 var yaya: Yaya
 var kalabalik: Kalabalik
+var kediler: Kediler
 var yayan := true
 var araba_var: bool = Kayit.al("araba_var", false)
 var kam_e := 0.24 # yürürken kamera eğimi
@@ -64,7 +65,7 @@ func _ready() -> void:
 		if m.ne == "yakit": ui.yakit = 1.0; Kayit.yaz("yakit", 1.0)
 		else: km = 0.0; Kayit.yaz("km", 0.0)
 		soyle("%s yetişti, %s" % [m.kim, "depon doldu" if m.ne == "yakit" else "bakım tamam"]))
-	yaya = Yaya.new(dunya); kalabalik = Kalabalik.new(dunya); add_child(yaya); add_child(kalabalik); yaya.giydir(Kayit.al("oyuncu", 0) == 1); ui.hik = hikaye; hikaye.d = dunya; araba.visible = araba_var
+	yaya = Yaya.new(dunya); kalabalik = Kalabalik.new(dunya); add_child(yaya); add_child(kalabalik); kediler = Kediler.new(dunya); add_child(kediler); yaya.giydir(Kayit.al("oyuncu", 0) == 1); ui.hik = hikaye; hikaye.d = dunya; araba.visible = araba_var
 	k.add_child(hikaye); hikaye.soyle.connect(soyle); hikaye.odul.connect(hayat.kazan); hikaye.araba_verildi.connect(_araba_al)
 	hikaye.konusma_basladi.connect(func() -> void: ui.sifirla(); ui.hide()); hikaye.konusma_bitti.connect(func() -> void: ui.show())
 	hikaye.ortam.connect(_ortam)
@@ -121,7 +122,7 @@ func git(la: float, lo: float, ad: String) -> void:
 	if l.is_empty(): l = dunya.yerler(p, 600.0)
 	if l.is_empty(): print("HATA yol yok"); _olmadi("Burada sürülecek yol yok. Başka bir yer seç."); return
 	var i := await canli.gir("#" + araba.boya.albedo_color.to_html(false), araba.arac, l)
-	trafik.sifirla(); araba.koy(l[i][0], l[i][1]); araba.hayalet = 0.0; kam_a = araba.a; kalabalik.temizle()
+	trafik.sifirla(); araba.koy(l[i][0], l[i][1]); araba.hayalet = 0.0; kam_a = araba.a; kalabalik.temizle(); kediler.temizle()
 	yayan = true; ui.yaya = true; yaya.visible = true; yaya.koy(Yaya.kenar(dunya, p), araba.a); araba.iceriden(false)
 	if arg.has("arabada"): araba_var = true; araba.visible = true; _bin()
 	hava.guncelle(0, la, lo, araba.position, true)
@@ -341,7 +342,7 @@ func _process(dt: float) -> void:
 	if yayan: g = {"gaz": 0.0, "fren": 0.0, "yon": 0.0, "el": true, "drift": false, "korna": false, "tutus": 1.0}; _yuru(dt)
 	rota.yaya = yayan; ses.yaya = yayan; ui.benp = ben(); ui.bena = bena(); ui.araba_var = araba_var
 	hikaye.arabada = not yayan; hikaye.bakis = kam_a; hikaye.guncelle(dt, ben(), ui.visible and not menu.visible and gorev.rol == "")
-	if not bot: kalabalik.guncelle(dt, ben(), hava.gece)
+	if not bot: kalabalik.guncelle(dt, ben(), hava.gece); kediler.guncelle(dt, ben())
 	hikaye_sus -= dt
 	if hikaye_sus <= 0.0 and rota.hedef == Vector2.INF and hikaye.hedef() != Vector2.INF and gorev.rol == "" and hikaye.hedef().distance_to(ben()) > (14.0 if yayan else 60.0) and ui.visible and not rota.hesap and _t - _kay > 2.0: _kay = _t; rota.kur(ben(), dunya.c.ll(hikaye.hedef()), "Görev", false)
 	var once := araba.p
@@ -363,7 +364,7 @@ func _process(dt: float) -> void:
 	if not yayan and ist != Vector2.INF and ist.distance_to(araba.p) < 25.0 and absf(araba.hiz) < 1.5:
 		if ui.yakit < 1.0 and ui.yakit + dt * 0.22 >= 1.0: hayat.say("yakit"); soyle("Depo doldu"); Kayit.yaz("yakit", 1.0)
 		ui.yakit = minf(1.0, ui.yakit + dt * 0.22)
-	araba.isik(g.fren > 0.0 or g.el, farlar)
+	araba.isik((g.fren > 0.0 or g.el) and not yayan, farlar and not yayan)
 	ses.guncelle(dt, araba, g, hava.durum.yagis if not hava.durum.kar else 0.0)
 	gorev.konum = dunya.c.ll(ben()); ui.flas -= dt; araba.tepe.visible = gorev.rol == "polis" or (Profil.su_an() == "ambulans" and gorev.rol in ["kargo", "alis"])
 	if not yayan: trafik.guncelle(dt, araba, hava.simdi())
@@ -546,6 +547,11 @@ func _resimler() -> void:
 		for _n in 40: if kalabalik.l.size() < 14: kalabalik._dogur(yaya.p, _n < 30)
 		print("yak kalabalık ", kalabalik.l.size(), " yol ", dunya.yakin("yollar_i", yaya.p, 75.0).size())
 		for o: Dictionary in kalabalik.l: o.n._hiz = o.v; o.n.canlan(randf(), o.v)
+	if arg.has("kedi"): # deneme: kediye yakından bak
+		for k in 3:
+			var ke := Kediler.yap(k); var kq := ben() + Vector2(0.55 * k, 0.9); ke.position = Vector3(kq.x, Yaya.zemin(dunya, kq), kq.y); ke.rotation.y = 0.6 - 0.5 * k; add_child(ke)
+		var sy := Yigin.new(); Unye.semaver(sy, Vector3.ZERO, Vector3.RIGHT, Vector3.BACK); var sm := MeshInstance3D.new(); sm.mesh = ArrayMesh.new(); sy.ekle(sm.mesh, Malzeme.m.bakir); var sq := ben() + Vector2(0.85, 1.35); sm.position = Vector3(sq.x, Yaya.zemin(dunya, sq), sq.y); add_child(sm)
+		var ks := Camera3D.new(); add_child(ks); var km := ben() + Vector2(0.55, 0.9); ks.fov = 45; ks.look_at_from_position(Vector3(km.x, Yaya.zemin(dunya, km) + 0.45, km.y + 1.5), Vector3(km.x, Yaya.zemin(dunya, km) + 0.2, km.y)); ks.current = true; ui.hide()
 	if arg.has("oyna"):
 		if hikaye.hedef() != Vector2.INF and hikaye.hedef().distance_to(ben()) > 150.0: await _dolmus()
 		if araba_var and yayan: _araba_yakina()

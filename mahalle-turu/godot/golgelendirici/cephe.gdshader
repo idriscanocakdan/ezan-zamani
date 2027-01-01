@@ -136,6 +136,10 @@ void fragment() {
 	ALBEDO *= 1.0 - 0.55 * golge_;
 	AO = mix(0.45, 1.0, smoothstep(-0.1, 1.2, UV.y)) * mix(0.74, 1.0, smoothstep(0.0, 9.0, UV.y)) * mix(0.7, 1.0, smoothstep(0.0, 0.9, UV2.y - UV.y)); AO_LIGHT_AFFECT = 0.35;
 	EMISSION = vec3(1.0, 0.70, 0.38) * isik * cam * gece * (0.18 + ic * 3.2) * (0.6 + 0.8 * r);
+	{ // seken ışık: güneşli yol duvarın altını, karşı cephe gölgedeki yüzü ısıtır
+		float gn = dot((VIEW_MATRIX * vec4(gunes_yon, 0.0)).xyz, NORMAL);
+		EMISSION += ALBEDO * (1.0 - cam) * vec3(1.0, 0.82, 0.60) * gunes_guc * (0.16 * max(gunes_yon.y, 0.0) * (1.0 - smoothstep(0.0, 7.0, UV.y)) + 0.07 * (1.0 - smoothstep(-0.2, 0.3, gn)));
+	}
 	NORMAL_MAP = mix(texture(siva_n, UV * 0.28).rgb, vec3(0.5, 0.5, 1.0), cam);
 	NORMAL_MAP.xy = 1.0 - NORMAL_MAP.xy;
 	NORMAL_MAP_DEPTH = 0.9;

@@ -34,6 +34,11 @@ static func hazirla() -> void:
 	m.cam = StandardMaterial3D.new(); m.cam.albedo_color = Color(0.07, 0.085, 0.10); m.cam.metallic = 0.3; m.cam.roughness = 0.04; m.cam.metallic_specular = 0.9
 	m.cizgi = yer("asfalt", 5.0, 5.0, Color(1.5, 1.5, 1.45), 0.7)
 	m.su = ShaderMaterial.new(); m.su.shader = load("res://golgelendirici/su.gdshader"); m.su.set_shader_parameter("dalga", load("res://gorsel/dalga.png"))
+	m.islak = {}; m.pus = 0.10
+	for ad: String in ["asfalt", "kaldirim", "meydan", "tasyol", "carsi", "zemin"]:
+		var s := ShaderMaterial.new(); s.shader = load("res://golgelendirici/islak.gdshader"); s.set_shader_parameter("dalga", load("res://gorsel/dalga.png")); s.set_shader_parameter("kat", m[ad].get_shader_parameter("kat")); m.islak[ad] = s
+	m.huzme_l = ShaderMaterial.new(); m.huzme_l.shader = load("res://golgelendirici/huzme.gdshader")
+	m.huzme_g = m.huzme_l.duplicate(); m.huzme_g.set_shader_parameter("gunesli", true); m.huzme_g.set_shader_parameter("renk", Color(1.0, 0.86, 0.62))
 	m.kum = yer("zemin", 1.4, 6.0, Color(0.80, 0.84, 0.90)); m.kum.set_shader_parameter("soluk", 0.6)
 	m.trafik_m = ShaderMaterial.new(); m.trafik_m.shader = load("res://golgelendirici/trafik.gdshader")
 	m.tepe_m = ShaderMaterial.new(); m.tepe_m.shader = load("res://golgelendirici/tepe.gdshader")
@@ -43,7 +48,7 @@ static func hazirla() -> void:
 	m.kiremit = duz(0.85); m.kiremit.albedo_texture = load("res://gorsel/kiremit_renk.jpg"); m.kiremit.normal_enabled = true; m.kiremit.normal_texture = load("res://gorsel/kiremit_normal.jpg")
 	m.kiremit.uv1_scale = Vector3(0.4, 0.4, 0.4)
 	m.esya = duz(0.75)
-	m.bakir = StandardMaterial3D.new(); m.bakir.albedo_color = Color(0.78, 0.42, 0.26); m.bakir.metallic = 0.8; m.bakir.roughness = 0.34
+	m.bakir = StandardMaterial3D.new(); m.bakir.albedo_color = Color(0.80, 0.50, 0.35); m.bakir.metallic = 1.0; m.bakir.roughness = 0.24
 	m.kabuk = duz(0.95); m.kabuk.albedo_texture = load("res://gorsel/kabuk_renk.jpg"); m.kabuk.normal_enabled = true; m.kabuk.normal_texture = load("res://gorsel/kabuk_normal.jpg"); m.kabuk.normal_scale = 1.3; m.kabuk.uv1_triplanar = true; m.kabuk.uv1_scale = Vector3(0.9, 0.55, 0.9)
 	m.rogar = StandardMaterial3D.new(); m.rogar.albedo_texture = load("res://gorsel/rogar.jpg"); m.rogar.roughness = 0.6; m.rogar.metallic = 0.3
 	m.es = {} # Poly Haven modelleri (CC0), telefona göre sadeleştirildi
@@ -72,7 +77,16 @@ static func hazirla() -> void:
 	for t: int in [0, 1, 2, 3]: m.park.append(ArabaModel.yap(t, true))
 	m.tabela_ad = JSON.parse_string(FileAccess.get_file_as_string("res://gorsel/tabela.json"))
 
+static var huzme := 1.0 # düşük kalitede kapanır
+static var yansima := true
+static func islat(k: float, damla: float) -> void:
+	for ad: String in ["asfalt", "kaldirim", "meydan", "tasyol", "carsi", "zemin", "kusak", "cizgi"]:
+		var a: ShaderMaterial = m[ad]; a.set_shader_parameter("islak", k); a.next_pass = m.islak[ad] if yansima and k > 0.05 and m.islak.has(ad) else null
+		if m.islak.has(ad): m.islak[ad].set_shader_parameter("islak", k); m.islak[ad].set_shader_parameter("damla", damla)
+static func gunes(yon: Vector3, guc: float, pus: float) -> void: # alçak güneşte yaprakların arasından ışık iner
+	m.huzme_g.set_shader_parameter("gunes_yon", yon); m.huzme_g.set_shader_parameter("guc", huzme * guc * pus)
 static func gece(k: float) -> void:
+	m.huzme_l.set_shader_parameter("guc", k * huzme * m.pus)
 	m.cephe.set_shader_parameter("gece", k); m.tabela.emission_energy_multiplier = k * 0.9; m.lamba_isik.emission_energy_multiplier = k * 5.0; m.isik_m.set_shader_parameter("guc", k * 0.36); m.far_m.set_shader_parameter("guc", 0.05 + k * 0.28)
 
 static func _silindir(y: Yigin, a: Vector3, b: Vector3, r0: float, r1: float, col: Color, s := 7) -> void:
@@ -129,8 +143,12 @@ static func agac(tohum: int, boy: float, tac: float, kart: int) -> ArrayMesh:
 		var s0 := l.v.size()
 		l.dort(p - x - q, p + x - q, p + x + q, p - x + q, nr, ton, Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0))
 		for k in range(s0, l.v.size()): l.n[k] = (nr + (l.v[k] - p).normalized() * 0.35).normalized()
+	var h := Yigin.new(); h.iki = true
+	for i in (3 if boy < 12.0 else 7):
+		var t := r.randf() * TAU; var u := tac * sqrt(r.randf()) * 0.75; var p := merkez + Vector3(cos(t) * u, -boy * 0.05, sin(t) * u)
+		h.dort(p, p, p, p, Vector3.UP, Color.WHITE, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), Vector2(r.randf_range(0.25, 0.7) * (1.0 if boy < 12.0 else 1.8), boy * 1.15))
 	var me := ArrayMesh.new()
-	g.ekle(me, m.kabuk); l.ekle(me, m.yaprak)
+	g.ekle(me, m.kabuk); l.ekle(me, m.yaprak); h.ekle(me, m.huzme_g)
 	return me
 
 static func _trafik() -> void: # ön yüz +z
@@ -172,6 +190,12 @@ static func lamba() -> ArrayMesh:
 	g.kutu(Vector3(0, 0.3, 0), Vector3.RIGHT, Vector3.BACK, Vector3(0.24, 0.6, 0.24), c)
 	l.kutu(Vector3(0, 6.87, 1.75), Vector3.RIGHT, Vector3.BACK, Vector3(0.2, 0.04, 0.5), Color.WHITE, true)
 	var me := ArrayMesh.new(); g.ekle(me, m.esya); l.ekle(me, m.lamba_isik)
+	var h := Yigin.new(); var o := Vector3(0, 6.84, 1.75) # havada görünen ışık konisi
+	for a in 14:
+		var e := Vector3(cos(TAU * a / 14), 0, sin(TAU * a / 14)); var f := Vector3(cos(TAU * (a + 1) / 14), 0, sin(TAU * (a + 1) / 14)); var b := h.v.size()
+		h.dort(o + e * 0.12, o + f * 0.12, o + f * 2.3 - Vector3(0, 6.6, 0), o + e * 2.3 - Vector3(0, 6.6, 0), (e + f).normalized(), Color.WHITE, Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1))
+		for k in range(b, h.v.size()): var w := h.v[k] - o; h.n[k] = Vector3(w.x, 0.3 * Vector2(w.x, w.z).length(), w.z).normalized()
+	h.ekle(me, m.huzme_l)
 	return me
 
 static func bank() -> ArrayMesh:

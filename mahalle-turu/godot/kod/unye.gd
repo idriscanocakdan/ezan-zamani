@@ -22,16 +22,27 @@ const ARASTA := "Kazancılar Caddesi" # bakırcıların koyu ahşap çatkılı s
 static func carsi_mi(ad: String) -> int: return 1 if ad == CARSI else (2 if ad == ARASTA else 0)
 const KAP := [[[0.0, 0.0], [0.11, 0.0], [0.135, 0.05], [0.135, 0.13], [0.15, 0.15], [0.125, 0.14]], # kazan, güğüm, sini, ibrik
 	[[0.0, 0.0], [0.07, 0.0], [0.10, 0.07], [0.085, 0.16], [0.045, 0.22], [0.05, 0.27], [0.06, 0.28]],
-	[[0.0, 0.05], [0.13, 0.05], [0.155, 0.07], [0.16, 0.065]], [[0.0, 0.0], [0.05, 0.0], [0.075, 0.05], [0.06, 0.12], [0.03, 0.17], [0.04, 0.20], [0.0, 0.23]]]
+	[[0.0, 0.05], [0.13, 0.05], [0.155, 0.07], [0.16, 0.065]], [[0.0, 0.0], [0.05, 0.0], [0.075, 0.05], [0.06, 0.12], [0.03, 0.17], [0.04, 0.20], [0.0, 0.23]],
+	[[0.0, 0.0], [0.11, 0.0], [0.115, 0.02], [0.05, 0.05], [0.045, 0.09], [0.10, 0.13], [0.135, 0.20], [0.14, 0.34], [0.12, 0.39], [0.06, 0.42], [0.055, 0.50], [0.075, 0.51], [0.075, 0.525], [0.05, 0.53], [0.085, 0.58], [0.08, 0.64], [0.03, 0.68], [0.0, 0.70]]] # sonuncusu: demliğiyle semaver
+static func semaver(Y: Yigin, o: Vector3, X: Vector3, N: Vector3) -> void:
+	kap(Y, o, 4, 1.0)
+	Malzeme._silindir(Y, o + N * 0.13 + Vector3(0, 0.17, 0), o + N * 0.21 + Vector3(0, 0.155, 0), 0.014, 0.011, Color.WHITE, 6); Malzeme._silindir(Y, o + N * 0.18 + Vector3(0, 0.15, 0), o + N * 0.18 + Vector3(0, 0.205, 0), 0.007, 0.007, Color.WHITE, 5)
+	for s: float in [-1.0, 1.0]:
+		var q := [o + X * 0.135 * s + Vector3(0, 0.34, 0), o + X * 0.20 * s + Vector3(0, 0.33, 0), o + X * 0.20 * s + Vector3(0, 0.24, 0), o + X * 0.138 * s + Vector3(0, 0.23, 0)]
+		for i in 3: Malzeme._silindir(Y, q[i], q[i + 1], 0.011, 0.011, Color.WHITE, 5)
 static func kap(Y: Yigin, o: Vector3, t: int, s: float) -> void: # çevrilerek yapılan bakır kap
 	var q: Array = KAP[t]
 	for i in q.size() - 1:
-		for a in 12:
-			var e := Vector3(cos(TAU * a / 12), 0, sin(TAU * a / 12)); var f := Vector3(cos(TAU * (a + 1) / 12), 0, sin(TAU * (a + 1) / 12))
+		var sn := 18 if t == 4 else 12
+		for a in sn:
+			var e := Vector3(cos(TAU * a / sn), 0, sin(TAU * a / sn)); var f := Vector3(cos(TAU * (a + 1) / sn), 0, sin(TAU * (a + 1) / sn))
 			var n: Vector3 = (e + f).normalized() * (q[i + 1][1] - q[i][1]) - Vector3.UP * (q[i + 1][0] - q[i][0])
 			if n.length() < 0.0001: continue
 			if t == 2 and i < 2: n = Vector3.UP
+			var b := Y.v.size(); var dy: float = q[i + 1][1] - q[i][1]; var dr: float = q[i + 1][0] - q[i][0]
 			Y.dort(o + (e * q[i][0] + Vector3.UP * q[i][1]) * s, o + (e * q[i + 1][0] + Vector3.UP * q[i + 1][1]) * s, o + (f * q[i + 1][0] + Vector3.UP * q[i + 1][1]) * s, o + (f * q[i][0] + Vector3.UP * q[i][1]) * s, n.normalized())
+			if t != 2: for z in range(b, Y.v.size()): # yuvarlak dursun
+				var w := Y.v[z] - o; var y := Vector3(w.x, 0, w.z); if y.length() > 0.001: Y.n[z] = (y.normalized() * dy - Vector3.UP * dr).normalized()
 static func carsi_cephe(k: Karo, es: Yigin, ba: Yigin, de: Yigin, ne: int, A: Vector3, X: Vector3, N: Vector3, l: float, boy: float, kat: int, no: int) -> void:
 	var n := maxi(1, floori(l / 2.9)); var gen := l / n; var M := A + X * (l / 2.0)
 	var beyaz := Color("#f4f1e8"); var ahsap := Color("#4a2a1c"); var bant := Color("#8a4a22") if ne == 1 else Color("#5b3020")
@@ -62,6 +73,7 @@ static func carsi_cephe(k: Karo, es: Yigin, ba: Yigin, de: Yigin, ne: int, A: Ve
 		var ac := atan2(N.x, N.z); var tur := R.randf()
 		if ne == 1 and tur < 0.34: # çay ocağı masası
 			k._es("masa", o + N * 0.5, ac, 0.95)
+			if R.randf() < 0.6: semaver(k.bakir, o + N * 0.5 + X * 0.05 + Vector3(0, Malzeme.m.es.masa.get_aabb().end.y * 0.95, 0), X, N)
 			for z: float in [-0.72, 0.72]: k._es("tabure" if tur < 0.17 else "sandalye", o + N * 0.5 + X * z, ac + PI / 2.0 * signf(z) * (-1.0 if tur >= 0.17 else 1.0) + R.randf_range(-0.3, 0.3))
 			k._dik(Vector2(o.x + N.x * 0.5, o.z + N.z * 0.5), 0.45)
 		elif ne == 2 or tur < 0.5: # tezgâh
