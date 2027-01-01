@@ -92,9 +92,9 @@ func guncelle(dt: float, la: float, lo: float, nerede: Vector3, hemen := false) 
 	Malzeme.gunes(_yon, alcak, 0.085); Malzeme.m.pus = 0.10 + 0.12 * clampf(_h.yagis + _h.sis * 2.0, 0.0, 1.0)
 	gunes.light_specular = lerpf(0.5, 0.04, gece) * (1.0 - kapali * 0.6)
 	gunes.shadow_opacity = 1.0 - kapali * 0.5
-	env.ambient_light_energy = lerpf(1.55, 1.1, gun); env.ambient_light_sky_contribution = lerpf(0.55, 0.22, gece); env.glow_enabled = gece > 0.3 or alcak > 0.25
-	env.ambient_light_color = Color(0.27, 0.285, 0.36).lerp(Color(0.64, 0.57, 0.49), gun)
-	env.tonemap_exposure = lerpf(2.3, 1.25, gun) if web else lerpf(1.45, 1.3, gun)
+	env.ambient_light_energy = lerpf(1.55, 2.05, gun); env.ambient_light_sky_contribution = lerpf(0.55, 0.22, gece); env.glow_enabled = gece > 0.3 or alcak > 0.25
+	env.ambient_light_color = Color(0.27, 0.285, 0.36).lerp(Color(0.70, 0.63, 0.55), gun)
+	env.tonemap_exposure = lerpf(2.3, 1.2, gun) if web else lerpf(1.45, 1.25, gun)
 	env.fog_sun_scatter = 0.12 + 0.30 * alcak
 	env.fog_density = 0.0013 + _h.sis * 0.022 + clampf(_h.yagis, 0.0, 3.0) * 0.0014
 	env.fog_light_color = Color(0.075, 0.08, 0.12).lerp(Color(0.66, 0.75, 0.84), gun).lerp(Color(0.72, 0.52, 0.42), smoothstep(-0.1, 0.0, g.y) * (1.0 - smoothstep(0.04, 0.25, g.y)) * 0.6)

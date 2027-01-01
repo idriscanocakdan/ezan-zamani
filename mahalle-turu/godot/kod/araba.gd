@@ -87,7 +87,7 @@ func _ready() -> void:
 		var t := MeshInstance3D.new(); t.mesh = Malzeme.m.teker; t.position = w; add_child(t); teker.append(t)
 	for s: float in [-0.53, 0.53]:
 		_lamba("on", Vector3(s, 0.615, 2.15), Vector2(0.24, 0.06), Color(1, 0.96, 0.85), 4.0)
-		_lamba("fren", Vector3(s * 0.94, 0.755, -2.185), Vector2(0.26, 0.08), Color(1, 0.08, 0.05), 3.0)
+		_lamba("fren", Vector3(s * 0.94, 0.755, -2.185), Vector2(0.25, 0.034), Color(1, 0.05, 0.03), 1.7)
 	giydir(0, boya.albedo_color); _kokpit_kur()
 	tepe.mesh = Malzeme.m.tepe; tepe.visible = false; govde.add_child(tepe)
 	leke = MeshInstance3D.new(); leke.mesh = Malzeme.m.far; leke.position = Vector3(0, 0.02, 11.5); leke.visible = false; add_child(leke)

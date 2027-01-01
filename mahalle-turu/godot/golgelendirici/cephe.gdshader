@@ -98,7 +98,14 @@ void fragment() {
 				vec3 mal = mix(vec3(0.42, 0.33, 0.24), vec3(h(floor(ru) + 1.0), h(floor(ru) + 2.0), h(floor(ru) + 3.0)), 0.14) * (0.6 + 0.6 * h(floor(ru) + 4.0));
 				oda = mix(oda * 0.6, mal, dol * step(0.1, rf.x) * step(rf.y, 0.82) * step(v.y, 2.2)); }
 			else if (t >= der && abs(v.x) < gen * 0.28 && v.y < 1.0) oda = vec3(0.24, 0.15, 0.10); // dolap, koltuk
-			ic = oda * (0.34 / (1.0 + t * 0.55) + (dukkan ? 0.12 : 0.0));
+			ic = oda * (0.34 / (1.0 + t * 0.55) + (dukkan ? 0.42 : 0.0));
+			if (dukkan) { // camın hemen ardındaki sergi: kasalar, kutular, askıda ürünler
+				vec2 s = q + isin * 0.45; vec2 g = vec2(s.x * 3.4 + tohum.z, s.y); float id = floor(g.x), hh = 0.95 + 0.55 * h(vec2(id, 3.0) + tohum.xy); vec2 f = vec2(fract(g.x), g.y);
+				vec3 ur = mix(vec3(0.60, 0.47, 0.31), vec3(h(vec2(id, 1.0) + tohum.xy), h(vec2(id, 2.0) + tohum.yx), h(vec2(id, 5.0) + tohum.zx)), 0.22);
+				float var_ = step(0.06, f.x) * step(f.x, 0.94) * step(f.y, hh) * step(0.18, h(vec2(id, 9.0) + tohum.xz));
+				ic = mix(ic, ur * (0.34 + 0.20 * smoothstep(0.6, 1.6, f.y)) * (0.82 + 0.18 * step(0.12, fract(f.y * 3.6))), var_);
+				float tv = smoothstep(0.10, 0.0, abs(mod(v.x, 1.6) - 0.8)) * step(2.6, v.y); ic += vec3(1.0, 0.94, 0.82) * tv * 0.8; // tavan ışığı
+			}
 		}
 		if (!dukkan) {
 			float perde = step(0.22, r) * step(mix(0.15, 0.95, h(vec2(r, rb))) * w, abs(q.x));
@@ -129,6 +136,11 @@ void fragment() {
 	kir *= mix(0.88, 1.06, smoothstep(0.3, 0.7, bulut));
 	kir *= mix(0.80, 1.0, smoothstep(0.0, 1.1, UV2.y - UV.y)); // saçak altı
 	kir *= mix(0.86, 1.0, smoothstep(0.0, 0.5, min(UV.x, UV2.x - UV.x)));
+	if (!sagir && !dukkan && abs(UV2.x - 1.0) > 0.01 && cam + cer < 0.5) {
+		float kh = eski ? 0.62 : 0.55 + 0.25 * h(tohum.zz + 29.0), ka = 1.0 - smoothstep(kh - e.y, kh + e.y, UV.y);
+		vec3 kd = h(tohum.zz + 31.0) < 0.5 || eski ? texture(tas, UV / 2.2).rgb * 0.95 : boya * 0.45 * (doku * 0.6 + 0.6);
+		duvar = mix(duvar, kd, ka); duvar *= 1.0 - 0.35 * (1.0 - ka) * (1.0 - smoothstep(kh, kh + 0.05 + e.y, UV.y));
+	}
 	duvar *= kir;
 	ALBEDO = mix(mix(duvar, cerr, cer), ic, cam);
 	ROUGHNESS = mix(pr, 0.06, cam);
@@ -136,6 +148,7 @@ void fragment() {
 	ALBEDO *= 1.0 - 0.55 * golge_;
 	AO = mix(0.45, 1.0, smoothstep(-0.1, 1.2, UV.y)) * mix(0.74, 1.0, smoothstep(0.0, 9.0, UV.y)) * mix(0.7, 1.0, smoothstep(0.0, 0.9, UV2.y - UV.y)); AO_LIGHT_AFFECT = 0.35;
 	EMISSION = vec3(1.0, 0.70, 0.38) * isik * cam * gece * (0.18 + ic * 3.2) * (0.6 + 0.8 * r);
+	if (dukkan) EMISSION += ic * cam * 0.45 * (1.0 - gece);
 	{ // seken ışık: güneşli yol duvarın altını, karşı cephe gölgedeki yüzü ısıtır
 		float gn = dot((VIEW_MATRIX * vec4(gunes_yon, 0.0)).xyz, NORMAL);
 		EMISSION += ALBEDO * (1.0 - cam) * vec3(1.0, 0.82, 0.60) * gunes_guc * (0.16 * max(gunes_yon.y, 0.0) * (1.0 - smoothstep(0.0, 7.0, UV.y)) + 0.07 * (1.0 - smoothstep(-0.2, 0.3, gn)));
