@@ -20,7 +20,9 @@ func _ready() -> void:
 	_l.add_theme_constant_override("separation", 10); _kutu.add_child(_l)
 	_kutu.resized.connect(_yerles); resized.connect(_yerles); magaza.degisti.connect(func() -> void:
 		if visible: _ciz())
-func _yerles() -> void: _kutu.position = Vector2(size.x - _kutu.size.x - 20, maxf(8, (size.y - _kutu.size.y) / 2))
+func _yerles() -> void:
+	if size.y > size.x: _kutu.position = Vector2((size.x - _kutu.size.x) / 2, size.y - _kutu.size.y - 24); return
+	_kutu.position = Vector2(size.x - _kutu.size.x - 20, maxf(8, (size.y - _kutu.size.y) / 2))
 func ac() -> void: _bak_arac = Kayit.al("arac", 0); _bak_renk = Kayit.al("renk", 0); show(); _ciz()
 func kur() -> void: # kayıtlı arabayı giydir
 	var i: int = Kayit.al("arac", 0)

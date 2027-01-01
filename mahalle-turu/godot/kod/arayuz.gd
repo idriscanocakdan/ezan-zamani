@@ -74,6 +74,9 @@ func _draw() -> void:
 		return
 	var b := _parmak.values()
 	var K := _kutular()
+	var dik := size.y > size.x
+	var alt := size.y - (250.0 if dik else 0.0)
+	var orta := 380.0 if dik else 0.0
 	for k: String in ["sol", "sag", "fren", "gaz", "drift", "el", "korna", "bakis", "far", "radyo", "nereye", "yer", "gorev", "garaj"]:
 		var on: bool = k in b or (k == "el" and g.el)
 		var c := CAM if not k in ["gaz", "nereye"] else Color(MAVI, 0.82)
@@ -87,36 +90,38 @@ func _draw() -> void:
 	var gs := gorev.satir()
 	if gs:
 		var gw := f.get_string_size(gs, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 36
-		var gr := Rect2(size.x / 2 - gw / 2, 222, gw, 40)
+		var gr := Rect2(size.x / 2 - gw / 2, 222 + orta, gw, 40)
 		_kut(gr, gorev.renk(), 10); _yaz(gs, gr.get_center(), 19)
 		if gorev.cubuk() > 0.01: _kut(Rect2(gr.position + Vector2(0, 46), Vector2(gw, 12)), CAM, 6); _kut(Rect2(gr.position + Vector2(0, 46), Vector2(maxf(12, gw * gorev.cubuk()), 12)), Color("#ff4d4d"), 6)
 	_yaz(kanal, K.radyo.get_center(), 18)
 	if rota.hedef != Vector2.INF: _tarif()
 	# sokak tabelası
-	var sw := maxf(f.get_string_size(sokak, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x, f.get_string_size(yer, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x) + 52
+	var sb := 30
+	while dik and sb > 15 and f.get_string_size(sokak, HORIZONTAL_ALIGNMENT_LEFT, -1, sb).x > 190: sb -= 1
+	var sw := maxf(f.get_string_size(sokak, HORIZONTAL_ALIGNMENT_LEFT, -1, sb).x, f.get_string_size(yer, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x) + 52
 	var r := Rect2(size.x / 2 - sw / 2, 20, sw, 76)
 	_kut(r.grow(4), MAVI, 10); _kut(r, MAVI, 8, 3)
-	_yaz(sokak, r.position + Vector2(sw / 2, 30), 30); _yaz(yer, r.position + Vector2(sw / 2, 58), 17, Color("#cfdcfa"))
+	_yaz(sokak, r.position + Vector2(sw / 2, 30), sb); _yaz(yer, r.position + Vector2(sw / 2, 58), 17, Color("#cfdcfa"))
 	_yaz(saat + ("   " + hava if hava else ""), Vector2(size.x / 2, 118), 19)
 	# hız
-	_yaz(str(roundi(absf(ar.hiz) * 3.6)), Vector2(size.x / 2, size.y - 76), 76); _yaz("km/sa", Vector2(size.x / 2, size.y - 30), 19)
-	var lm := Vector2(size.x / 2 + 128, size.y - 70)
+	_yaz(str(roundi(absf(ar.hiz) * 3.6)), Vector2(size.x / 2, alt - 76), 76); _yaz("km/sa", Vector2(size.x / 2, alt - 30), 19)
+	var lm := Vector2(size.x / 2 + (96 if dik else 128), alt - 70)
 	var asti := absf(ar.hiz) * 3.6 > trafik.limit * 1.1
 	draw_circle(lm, 36, Color("#d3202a"), true, -1, true); draw_circle(lm, 27, SARI if asti else Color.WHITE, true, -1, true); _yaz(str(trafik.limit), lm, 24, Color("#101828"))
 	if trafik.eds_m > 0.0:
 		var hz := absf(ar.hiz) * 3.6 > trafik.eds_limit * 1.1
-		var er := Rect2(size.x / 2 - 130, size.y - 196, 260, 46)
+		var er := Rect2(size.x / 2 - 130, alt - 196, 260, 46)
 		_kut(er, Color("#d3202a") if hz else Color("#101828"), 10); _yaz("EDS %s · sınır %d" % [_uz(maxf(10, trafik.eds_m)), trafik.eds_limit], er.get_center(), 20)
 	if flas > 0.0: draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, minf(1.0, flas * 2.5)))
 	_harita(Vector2(112, 112), 84.0)
 	var yr := Rect2(28, 212, 168, 26)
 	_kut(yr, CAM, 8); _kut(Rect2(yr.position, Vector2(maxf(16, yr.size.x * yakit), 26)), Color("#2f8f5b") if yakit > 0.2 else Color("#d3202a"), 8); _yaz("Yakıt" if not sinirsiz else "Sınırsız yakıt", yr.get_center(), 16)
 	if canli.ben: _yaz("%d kişi canlı" % (canli.liste().size() + 1) if canli.acik else "Tek kişilik", Vector2(112, 258), 17)
-	if ar.hayalet > 0.0: _yaz("Hayalet: çarpışma yok", Vector2(size.x / 2, 148), 18, SARI)
-	if ileti_t > 0.0: var iw := f.get_string_size(ileti, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40; _kut(Rect2(size.x / 2 - iw / 2, 168, iw, 46), Color("#101828"), 10); _yaz(ileti, Vector2(size.x / 2, 191), 20)
+	if ar.hayalet > 0.0: _yaz("Hayalet: çarpışma yok", Vector2(size.x / 2, 148 + orta), 18, SARI)
+	if ileti_t > 0.0: var iw := f.get_string_size(ileti, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40; _kut(Rect2(size.x / 2 - iw / 2, 168 + orta, iw, 46), Color("#101828"), 10); _yaz(ileti, Vector2(size.x / 2, 191 + orta), 20)
 
 func _tarif() -> void:
-	var r := Rect2(216, 24, 250, 112)
+	var r := Rect2(216, 24 if size.x > size.y else 136, 250, 112)
 	_kut(r, Color("#0b6b4f"), 12)
 	if rota.siradaki.is_empty(): _yaz("Yol hesaplanıyor", r.get_center(), 20); return
 	var s := rota.siradaki

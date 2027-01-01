@@ -28,6 +28,7 @@ const KAM := [[6.2, 2.3, 1.05], [10.5, 4.6, 1.0], [0.0, 0.0, 0.0], [5.0, 32.0, 0
 func _ready() -> void:
 	for s in OS.get_cmdline_user_args():
 		var q := s.trim_prefix("--").split("=", true, 1); arg[q[0]] = q[1] if q.size() > 1 else ""
+	get_window().size_changed.connect(_olcek); _olcek()
 	Malzeme.hazirla()
 	dunya.sunucu = arg.get("sunucu", ProjectSettings.get_setting("mahalle/sunucu", "") if not OS.has_feature("editor") else "http://localhost:8099")
 	araba = Araba.new(dunya); canli = Canli.new(dunya); rota = Rota.new(dunya); ses = Ses.new(dunya); trafik = Trafik.new(dunya); ui.trafik = trafik
@@ -71,6 +72,10 @@ func git(la: float, lo: float, ad: String) -> void:
 	farlar = hava.gece > 0.3
 	ui.yukleniyor = false; ses.basla(); ui.kanal = ses.ad()
 	if arg.has("resim"): _resimler()
+
+func _olcek() -> void: # dik ekranda düğmeler küçülmesin
+	var w := get_window(); var t := Vector2i(720, 1280) if w.size.y > w.size.x else Vector2i(1280, 720)
+	if w.content_scale_size != t: w.content_scale_size = t
 
 func _hava_al() -> void:
 	if arg.has("saat"):
@@ -165,8 +170,8 @@ func _kamera(dt: float) -> void:
 	if garaj.visible: # araba solda dursun, kamera çevresinde dönsün
 		_garaj_a += dt * 0.35
 		var g := Vector2(sin(_garaj_a), cos(_garaj_a)); var gy := dunya.y(araba.p)
-		kam.fov = 50.0; var o := araba.p + g * 5.6; var yan := Vector2(g.y, -g.x) * 1.35
-		kam.position = Vector3(o.x, maxf(gy + 1.9, dunya.y(o) + 1.0), o.y); kam.look_at(Vector3(araba.p.x + yan.x, gy + 0.7, araba.p.y + yan.y)); return
+		kam.fov = 62.0 if size_dik() else 50.0; var o := araba.p + g * (8.5 if size_dik() else 5.6); var yan := Vector2(g.y, -g.x) * (0.0 if size_dik() else 1.35)
+		kam.position = Vector3(o.x, maxf(gy + 1.9, dunya.y(o) + 1.0), o.y); kam.look_at(Vector3(araba.p.x + yan.x, gy + (-0.9 if size_dik() else 0.7), araba.p.y + yan.y)); return
 	var c: Array = KAM[kam_tur]
 	var f := Vector2(sin(araba.a), cos(araba.a))
 	var y0 := dunya.y(araba.p)

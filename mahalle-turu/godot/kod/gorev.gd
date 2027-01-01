@@ -13,6 +13,7 @@ var durum := {}
 var aranma := 0.0
 var tehdit := 0.0
 var _isler := VBoxContainer.new()
+var _ic: BoxContainer
 var _kutu := PanelContainer.new()
 signal soyle(s: String)
 signal kapandi
@@ -21,7 +22,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP; hide()
 	kredi = Kayit.al("kredi", 0)
 	_kutu.add_theme_stylebox_override("panel", Menu.kutu_stil(Color("#fffdf7"), 16)); add_child(_kutu)
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 22); _kutu.add_child(h)
+	var h := BoxContainer.new(); _ic = h; h.add_theme_constant_override("separation", 22); _kutu.add_child(h)
 	var s := VBoxContainer.new(); s.add_theme_constant_override("separation", 8); h.add_child(s)
 	s.add_child(_yazi("Kargocu", 28, 540, Arayuz.MAVI)); s.add_child(_yazi("Kargoyu adrese götür, krediyi kazan. Yolda hiç ceza yemezsen yüzde 25 bonus alırsın.", 18, 540))
 	_isler.add_theme_constant_override("separation", 8); _isler.custom_minimum_size = Vector2(540, 222); s.add_child(_isler)
@@ -33,7 +34,10 @@ func _ready() -> void:
 	_kutu.resized.connect(_ortala); resized.connect(_ortala)
 	canli.mesaj.connect(_mesaj); canli.koptu.connect(_koptu); rota.vardi.connect(_vardi)
 
-func _ortala() -> void: _kutu.position = ((size - _kutu.size) / 2).max(Vector2(8, 8))
+func _ortala() -> void:
+	if _ic.vertical != (size.x < 1000.0): _ic.vertical = size.x < 1000.0; _kutu.reset_size.call_deferred()
+	_yer()
+func _yer() -> void: _kutu.position = ((size - _kutu.size) / 2).max(Vector2(8, 8))
 func _yazi(t: String, b: int, en: float, c := Color("#475067")) -> Label:
 	var l := Label.new(); l.text = t; l.custom_minimum_size.x = en; l.add_theme_font_size_override("font_size", b); l.add_theme_color_override("font_color", c); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; return l
 func _dugme(t: String, c: Color, f: Callable) -> Button:

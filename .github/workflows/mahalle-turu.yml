@@ -28,7 +28,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: actions/cache@v4
         id: onbellek
-        with: { path: ~/godot, key: godot-android-${{ env.GODOT }} }
+        with: { path: ~/godot, key: "godot-android-${{ env.GODOT }}" }
       - if: steps.onbellek.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/godot/sablon && cd ~/godot
@@ -52,7 +52,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         id: onbellek
-        with: { path: ~/godot, key: godot-ios-${{ env.GODOT }} }
+        with: { path: ~/godot, key: "godot-ios-${{ env.GODOT }}" }
       - if: steps.onbellek.outputs.cache-hit != 'true'
         run: |
           mkdir -p ~/godot/sablon && cd ~/godot
