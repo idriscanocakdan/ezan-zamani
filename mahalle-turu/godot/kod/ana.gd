@@ -146,7 +146,7 @@ func _yakit(ne: String) -> void:
 	Kayit.yaz("yakit", ui.yakit)
 
 var _gid := 0.0
-const BAKIM := 1000.0 # km
+const BAKIM := 100.0 # km
 var km: float = Kayit.al("km", 0.0) # son bakımdan beri
 func _bakim(m: float) -> void:
 	var e := km; km += m / 1000.0
