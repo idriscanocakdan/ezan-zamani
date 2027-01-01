@@ -22,6 +22,41 @@ var far: SpotLight3D
 var leke: MeshInstance3D
 var isiklar := {}
 var tepe := MeshInstance3D.new()
+var kokpit := Node3D.new() # araç içi görünüm
+var direksiyon := Node3D.new()
+var ibre := Node3D.new()
+const GOZ := Vector3(0.36, 1.20, -0.12) # sürücü solda oturur
+func _kokpit_kur() -> void:
+	var y := Yigin.new(); var X := Vector3.RIGHT; var Z := Vector3.BACK; var sy := Color("#26282c"); var bej := Color("#8d8577")
+	y.dort(Vector3(-0.80, 0.93, 0.62), Vector3(0.80, 0.93, 0.62), Vector3(0.74, 0.97, 1.22), Vector3(-0.74, 0.97, 1.22), Vector3.UP, sy) # torpido üstü
+	y.dort(Vector3(-0.80, 0.93, 0.62), Vector3(0.80, 0.93, 0.62), Vector3(0.80, 0.50, 0.50), Vector3(-0.80, 0.50, 0.50), Vector3(0, 0.2, -1).normalized(), sy.lightened(0.07))
+	y.kutu(Vector3(0, 0.80, 0.585), X, Z, Vector3(1.56, 0.03, 0.02), bej, true)
+	y.kutu(Vector3(0.36, 0.955, 0.66), X, Z, Vector3(0.46, 0.13, 0.20), Color("#1b1c1f"), true) # gösterge siperi
+	y.kutu(Vector3(-0.02, 0.84, 0.585), X, Z, Vector3(0.25, 0.15, 0.03), Color("#0c0d10"), true); y.kutu(Vector3(-0.02, 0.84, 0.568), X, Z, Vector3(0.22, 0.10, 0.004), Color("#2f4f7d"), true) # radyo
+	for s: float in [-0.66, -0.28, 0.16, 0.70]: y.kutu(Vector3(s, 0.87, 0.60), X, Z, Vector3(0.11, 0.05, 0.03), Color("#101114"), true)
+	y.kutu(Vector3(0, 0.56, 0.18), X, Z, Vector3(0.22, 0.20, 0.8), sy.lightened(0.04)); Malzeme._silindir(y, Vector3(0, 0.64, 0.30), Vector3(0, 0.80, 0.27), 0.012, 0.014, Color("#8a8e92"), 8); y.kutu(Vector3(0, 0.82, 0.265), X, Z, Vector3(0.05, 0.06, 0.05), Color("#141416"), true)
+	for s: float in [-1.0, 1.0]:
+		y.kutu(Vector3(0.79 * s, 0.72, -0.1), X, Z, Vector3(0.07, 0.46, 1.5), sy.lightened(0.05)); y.kutu(Vector3(0.755 * s, 0.78, -0.05), X, Z, Vector3(0.03, 0.10, 0.6), bej, true)
+		for a in 5: # ön direk, tavana doğru
+			var A := Vector3(0.76 * s, 0.95, 1.02).lerp(Vector3(0.60 * s, 1.44, 0.22), a / 5.0); var B := Vector3(0.76 * s, 0.95, 1.02).lerp(Vector3(0.60 * s, 1.44, 0.22), (a + 1) / 5.0); Malzeme._silindir(y, A, B, 0.032, 0.032, sy.lightened(0.12), 8)
+	y.dort(Vector3(-0.62, 1.45, 0.24), Vector3(0.62, 1.45, 0.24), Vector3(0.62, 1.47, -0.9), Vector3(-0.62, 1.47, -0.9), Vector3.DOWN, Color("#b9b3a6"))
+	y.kutu(Vector3(0, 1.35, 0.36), X, Z, Vector3(0.24, 0.065, 0.02), Color("#141518"), true); y.kutu(Vector3(0, 1.35, 0.348), X, Z, Vector3(0.22, 0.05, 0.004), Color("#8fa6b5"), true)
+	for s: float in [-0.085, 0.085]: # göstergeler, sürücüye bakar
+		var o := Vector3(0.36 + s, 0.965, 0.553)
+		for i in 20:
+			var t := TAU * i / 20; var t1 := TAU * (i + 1) / 20; y.ucgen(o, o + Vector3(cos(t), sin(t), 0) * 0.058, o + Vector3(cos(t1), sin(t1), 0) * 0.058, Vector3.FORWARD, Color("#0b0d12"))
+		for i in 9: var t := deg_to_rad(225.0 - i * 33.75); y.kutu(o + Vector3(-cos(t), sin(t), 0) * 0.048 - Vector3(0, 0, 0.002), Vector3(-cos(t), sin(t), 0), Z, Vector3(0.011, 0.003, 0.002), Color.WHITE, true)
+	var g := ArrayMesh.new(); y.ekle(g, Malzeme.m.ic); var n := MeshInstance3D.new(); n.mesh = g; kokpit.add_child(n)
+	y = Yigin.new() # direksiyon
+	for i in 28:
+		var t := TAU * i / 28; var t1 := TAU * (i + 1) / 28; Malzeme._silindir(y, Vector3(cos(t), sin(t), 0) * 0.185, Vector3(cos(t1), sin(t1), 0) * 0.185, 0.0155, 0.0155, Color("#17181b"), 8)
+	for t: float in [0.0, PI, -PI / 2]: y.kutu(Vector3(cos(t), sin(t), 0) * 0.10, Vector3(cos(t), sin(t), 0), Z, Vector3(0.16, 0.035, 0.016), Color("#2b2d31"), true)
+	y.kutu(Vector3(0, 0, -0.008), X, Z, Vector3(0.12, 0.085, 0.03), Color("#222428"), true)
+	g = ArrayMesh.new(); y.ekle(g, Malzeme.m.ic); n = MeshInstance3D.new(); n.mesh = g; direksiyon.add_child(n); var tasi := Node3D.new(); tasi.position = Vector3(0.36, 0.865, 0.42); tasi.rotation.x = 0.42; tasi.add_child(direksiyon); kokpit.add_child(tasi)
+	y = Yigin.new(); y.kutu(Vector3(0, 0.02, 0), X, Z, Vector3(0.004, 0.05, 0.003), Color("#ff5a36"), true); g = ArrayMesh.new(); y.ekle(g, Malzeme.m.ic); n = MeshInstance3D.new(); n.mesh = g; ibre.add_child(n); ibre.position = Vector3(0.445, 0.965, 0.549); kokpit.add_child(ibre)
+	kokpit.visible = false; govde.add_child(kokpit)
+func iceriden(ic: bool) -> void:
+	kokpit.visible = ic; _m1.visible = not ic; _m2.visible = not ic
 
 var _m1 := MeshInstance3D.new()
 var _m2 := MeshInstance3D.new()
@@ -32,8 +67,8 @@ func giydir(i: int, renk: Color) -> void:
 	var t: Dictionary = ArabaModel.ARAC[i]; var o: float = t.get("teker", 1.0)
 	for k in 4: teker[k].scale = Vector3.ONE * o; teker[k].position = Vector3(TEKER[k].x * t.get("gen", 1.0), 0.31 * o, TEKER[k].z)
 	for l: Array in isiklar.values():
-		for q: Node3D in l: q.position.y = q.get_meta("y") + t.get("kalk", 0.0); q.position.z = q.get_meta("z") + (0.33 if t.has("kes") and q.get_meta("z") < 0.0 else 0.0)
-	tepe.position = Vector3(0, (1.40 - 0.93) * (t.get("yuk", 1.0) - 1.0) + t.get("kalk", 0.0), 0)
+		for q: Node3D in l: var w: Vector3 = ArabaModel.yer(i)[q.get_meta("ad")]; q.position = Vector3(w.x * q.get_meta("s"), w.y, w.z)
+	tepe.position = Vector3(0, t.tav + 0.0 + t.get("kalk", 0.0) - 1.40, 0)
 
 func _init(pd: Dunya) -> void: d = pd
 
@@ -42,10 +77,10 @@ func _ready() -> void:
 	boya = Malzeme.m.boya.duplicate(); _m1.material_override = boya; govde.add_child(_m1); govde.add_child(_m2)
 	for w: Vector3 in TEKER:
 		var t := MeshInstance3D.new(); t.mesh = Malzeme.m.teker; t.position = w; add_child(t); teker.append(t)
-	giydir(0, boya.albedo_color)
 	for s: float in [-0.53, 0.53]:
-		_lamba("on", Vector3(s, 0.615, 2.15), Vector2(0.33, 0.15), Color(1, 0.96, 0.85), 4.0)
-		_lamba("fren", Vector3(s * 0.94, 0.755, -2.185), Vector2(0.27, 0.15), Color(1, 0.08, 0.05), 3.0)
+		_lamba("on", Vector3(s, 0.615, 2.15), Vector2(0.24, 0.06), Color(1, 0.96, 0.85), 4.0)
+		_lamba("fren", Vector3(s * 0.94, 0.755, -2.185), Vector2(0.26, 0.08), Color(1, 0.08, 0.05), 3.0)
+	giydir(0, boya.albedo_color); _kokpit_kur()
 	tepe.mesh = Malzeme.m.tepe; tepe.visible = false; govde.add_child(tepe)
 	leke = MeshInstance3D.new(); leke.mesh = Malzeme.m.far; leke.position = Vector3(0, 0.02, 11.5); leke.visible = false; add_child(leke)
 	far = SpotLight3D.new(); far.position = Vector3(0, 0.75, 2.2); far.rotation = Vector3(deg_to_rad(-5), PI, 0)
@@ -54,7 +89,7 @@ func _ready() -> void:
 func _lamba(ad: String, o: Vector3, e: Vector2, r: Color, g: float) -> void:
 	var q := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(e.x, e.y, 0.015); q.mesh = b; q.position = o
 	var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.albedo_color = r * g; q.material_override = s
-	q.set_meta("y", o.y); q.set_meta("z", o.z)
+	q.set_meta("ad", ad); q.set_meta("s", signf(o.x)); q.rotation.y = signf(o.x) * (0.34 if o.z > 0.0 else -0.26)
 	q.visible = false; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; govde.add_child(q)
 	if not isiklar.has(ad): isiklar[ad] = []
 	isiklar[ad].append(q)
@@ -140,6 +175,7 @@ static func zemine(dd: Dunya, q: Vector2, aa: float) -> Transform3D:
 func poz(dt: float) -> void:
 	transform = zemine(d, p, a)
 	_don += hiz * dt / 0.31
+	direksiyon.rotation.z = -_dir * 5.0; ibre.rotation.z = deg_to_rad(-135.0 + clampf(absf(hiz) * 3.6 / 160.0, 0, 1) * 270.0)
 	var k := minf(1.0, 7.0 * dt)
 	govde.rotation.x += (clampf(_ivme * -0.0055, -0.05, 0.05) - govde.rotation.x) * k
 	govde.rotation.z += (clampf(_sap * hiz * -0.006, -0.06, 0.06) - govde.rotation.z) * k

@@ -1,0 +1,57 @@
+class_name Yaya
+extends Node3D
+# Oyuncunun yürüyen hâli.
+var d: Dunya
+var p := Vector2.ZERO
+var a := 0.0
+var hiz := 0.0
+var insan: Insan
+var _saglam := Vector2.INF
+func _init(pd: Dunya) -> void: d = pd
+func giydir(kadin: bool) -> void:
+	if insan: insan.queue_free()
+	insan = Insan.new({"kadin": kadin, "ust": "#b3402e" if kadin else "#27496d", "alt": "#27324a" if kadin else "#3a3f46", "ayak": "#e9e6df", "sac": "#3a2418"}); add_child(insan)
+func koy(q: Vector2, pa: float) -> void: p = q; a = pa; hiz = 0.0; _saglam = Vector2.INF; poz()
+func adim(dt: float, yon: Vector2, kos: bool, araba: Araba) -> void: # yon: dünya düzleminde, boyu 0..1
+	var ist := yon.length() * (6.0 if kos else 2.3)
+	hiz = move_toward(hiz, ist, (14.0 if ist > hiz else 20.0) * dt)
+	if yon.length() > 0.05: a = lerp_angle(a, atan2(yon.x, yon.y), minf(1.0, 11.0 * dt))
+	var n := maxi(1, ceili(hiz * dt / 0.12))
+	for _i in n:
+		p += Vector2(sin(a), cos(a)) * hiz * dt / n
+		for s: Dictionary in d.yakin("duvarlar", p, 0.4): _it(Geometry2D.get_closest_point_to_segment(p, s.a, s.b), 0.34)
+		for s: Dictionary in d.yakin("direk", p, 2.0): _it(s.p, 0.28 + s.r)
+		if araba.visible:
+			for o: float in [1.45, 0.5, -0.5, -1.45]: _it(araba.p + Vector2(sin(araba.a), cos(araba.a)) * o, 1.15)
+	if not gecer(d, p): p = _saglam if _saglam != Vector2.INF else p; hiz = 0.0
+	else: _saglam = p
+	poz(); insan.canlan(dt, hiz)
+func _it(q: Vector2, r: float) -> void:
+	var u := p - q; var l := u.length()
+	if l < r and l > 0.0001: p = q + u / l * r
+func poz() -> void: position = Vector3(p.x, zemin(d, p), p.y); rotation.y = a
+static func iskelede(dd: Dunya, q: Vector2) -> bool:
+	for z: Array in Unye.ISKELE:
+		var A := dd.c.xz(z[0], z[1]); var B := dd.c.xz(z[2], z[3])
+		if Geometry2D.get_closest_point_to_segment(q, A, B).distance_to(q) < float(z[4]) / 2.0 - 0.4: return true
+	return false
+static func zemin(dd: Dunya, q: Vector2) -> float: return maxf(dd.y(q) + 0.03, 1.91) if iskelede(dd, q) else dd.y(q) + 0.03
+static func gecer(dd: Dunya, q: Vector2) -> bool: # bina içi ve su kapalı
+	for b: Dictionary in dd.yakin("binalar", q, 0.5):
+		if Geometry2D.is_point_in_polygon(q, b.r): return false
+	var k := dd.karo(q)
+	if k and not iskelede(dd, q):
+		for s: Array in k._su:
+			if Geometry2D.is_point_in_polygon(q, s[0]): return false
+	return true
+static func kenar(dd: Dunya, q: Vector2) -> Vector2: # hedefin en yakınındaki yol kenarı
+	var y := dd.yol(q, 90.0)
+	if y.d == INF: return q
+	var yy: Vector2 = (y.s.b - y.s.a).normalized(); var n := Vector2(-yy.y, yy.x)
+	if (q - y.q).dot(n) < 0.0: n = -n
+	for o: float in [y.yol.en / 2.0 + 1.1, y.yol.en / 2.0 + 0.3]:
+		for s: float in [1.0, -1.0]:
+			for t: float in [0.0, 3.0, -3.0, 6.0, -6.0]:
+				var z: Vector2 = y.q + n * s * o + yy * t
+				if gecer(dd, z) and dd.yakin("direk", z, 1.5).all(func(e: Dictionary) -> bool: return e.p.distance_to(z) > e.r + 0.5) and dd.yakin("duvarlar", z, 0.5).all(func(e: Dictionary) -> bool: return Geometry2D.get_closest_point_to_segment(z, e.a, e.b).distance_to(z) > 0.45): return z
+	return y.q

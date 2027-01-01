@@ -22,6 +22,7 @@ var binalar := Izgara.new()
 var direk := Izgara.new()
 var istasyon := []
 var sanayi := []
+var park := [] # park etmiş arabalar: [nokta, açı, model, renk]
 var otopark := [] # [merkez, alan çokgeni ya da boş]
 var mekan := [] # [nokta, tür]: günlük hayat işlerinin gidilecek yerleri
 var agir := [] # [düğüm üretici verileri]
@@ -405,16 +406,23 @@ func _zemin() -> void:
 	var ka := Yigin.new()
 	var asf := Yigin.new()
 	var ty := Yigin.new()
-	var ci := Yigin.new()
+	var ci := Yigin.new(); var cd := Yigin.new(); var cb := Yigin.new()
 	var say := {}
 	for yo: Dictionary in yollar:
 		for d: Variant in yo.dugum: say[str(d)] = say.get(str(d), 0) + 1
 	for yo: Dictionary in yollar:
 		var p: PackedVector2Array = yo.p
-		if yo.yaya:
+		if yo.yaya and yo.ad != Unye.CARSI:
 			_serit(me if yo.tur == "pedestrian" else ka, p, yo.en)
 			continue
 		if c.xz(ESKI[0][0], ESKI[0][1]).distance_to(p[p.size() / 2]) < 75.0 and yo.tur in ["residential", "service", "living_street", "unclassified"]: _serit(ty, p, yo.en); continue # Kadılar Yokuşu'nun taş döşemesi
+		var cs := Unye.carsi_mi(yo.ad)
+		if cs == 2: _serit(ty, p, yo.en); continue
+		if cs == 1: # gri taş döşeme, içinde açık renk kuşaklar
+			_serit(cd, p, yo.en + 3.0)
+			for s: float in [-1.5, 1.5]: _serit(cb, p, 0.35, s)
+			for q: Array in _yuru(p, 7.0, 3.5): var w: Vector2 = Vector2(-q[1].y, q[1].x) * (yo.en / 2.0 + 1.3); _serit(cb, PackedVector2Array([q[0] - w, q[0] + w]), 0.3)
+			continue
 		if yo.tur != "service": _kaldirim(ka, yo)
 		_serit(asf, p, yo.en)
 		_disk(asf, p[0], yo.en / 2.0); _disk(asf, p[-1], yo.en / 2.0)
@@ -442,7 +450,7 @@ func _zemin() -> void:
 				var s := Vector2(-d.y, d.x)
 				var x: float = -yo.en / 2.0 + 0.5
 				while x < yo.en / 2.0 - 0.3: _serit(ci, PackedVector2Array([yo.p[k] + s * x - d * 1.5, yo.p[k] + s * x + d * 1.5]), 0.48); x += 0.96
-	_koy(me, Malzeme.m.meydan, false); _koy(ka, Malzeme.m.kaldirim, false); _koy(asf, Malzeme.m.asfalt, false); _koy(ty, Malzeme.m.tasyol, false); _koy(ci, Malzeme.m.cizgi, false, 240.0)
+	_koy(me, Malzeme.m.meydan, false); _koy(ka, Malzeme.m.kaldirim, false); _koy(asf, Malzeme.m.asfalt, false); _koy(ty, Malzeme.m.tasyol, false); _koy(cd, Malzeme.m.carsi, false); _koy(cb, Malzeme.m.kusak, false); _koy(ci, Malzeme.m.cizgi, false, 240.0)
 
 # ---------- saha ve stadyum
 static func _dik_kutu(r: PackedVector2Array) -> Dictionary: # en küçük alanlı dikdörtgen
@@ -608,7 +616,7 @@ func _binalar() -> void:
 	var ba := Yigin.new() # balkon ve tente: uzakta çizilmez
 	var ts := Yigin.new() # taş yapılar
 	var go := Yigin.new() # duvar dibi gölgesi
-	_sur(ts); Unye.iskele(self, es); Unye.anit(self, es)
+	_sur(ts); Unye.arasta_lamba(self, es); Unye.iskele(self, es); Unye.anit(self, es)
 	for z: Array in Unye.KURUM:
 		var q := c.xz(z[1], z[2])
 		if absf(q.x - i * 600.0) > 300.0 or absf(q.y - j * 600.0) > 300.0: continue
@@ -642,7 +650,15 @@ func _binalar() -> void:
 		if km == "stadyum" and _saha_yakin(b.m) != null: _basamak(es, b, _saha_yakin(b.m)); continue
 		if k <= 0.0 and km: k = {"okul": 3.0 if b.alan < 900.0 else 4.0, "hastane": 3.0 if b.alan < 500.0 else 6.0, "itfaiye": 2.0, "sanayi": 2.0, "stadyum": 3.0}.get(km, 3.0)
 		if k <= 0.0: k = 1.0 if b.alan < 45.0 else (2.0 + R.randi() % 2 if b.alan < 110.0 else 4.3 + gur.get_noise_2d(b.m.x + i * 0.0, b.m.y) * 3.2 + R.randf_range(-1.1, 1.1))
-		var eski: bool = _eski(b.m) and b.alan < 260.0 and not cami and km == ""
+		var carsi := 0 # Orta Çarşı ya da arasta cephesi
+		if not cami and km == "" and k != 1.0:
+			for a in r.size():
+				var p := r[a]; var q := r[(a + 1) % r.size()]
+				if p.distance_to(q) < 3.5: continue
+				var yy := _yola_uzak((p + q) / 2.0 + Vector2(q.y - p.y, p.x - q.x).normalized() * 1.5, 11.0)
+				if yy.d < 9.0 and Unye.carsi_mi(yy.yol.ad): carsi = Unye.carsi_mi(yy.yol.ad); break
+		if carsi and b.k <= 0.0: k = clampf(k, 3.0, 5.0) if carsi == 1 else 3.0
+		var eski: bool = _eski(b.m) and b.alan < 260.0 and not cami and km == "" and not carsi
 		if eski: k = 3.0 if b.alan > 55.0 and R.randf() < 0.7 else 2.0
 		if ham.has(b.no): _hamam(ts, es, b); continue
 		k = clampf(roundf(k), 1.0, 30.0)
@@ -656,10 +672,11 @@ func _binalar() -> void:
 		if cami: renk = Color("#d9d2c2")
 		if saray or kilise: b.bicim = "hipped"
 		if km and b.renk == "": renk = Color(TIP[km][0])
+		if carsi: renk = Color(["#f3e7c4", "#f6efdc", "#efe0b4", "#f4ead0"][b.no % 4]) if carsi == 1 else Color(["#eadbb8", "#e6d5ae", "#efe2c6"][b.no % 3])
 		if eski: renk = Color(["#f6f3ea", "#f4efe3", "#f1eadb", "#f7f4ee"][R.randi() % 4])
 		var r2 := r.duplicate() # üst katlar: yola bakan cephe öne çıkar
 		var cik := {}
-		if km == "" and not cami and k > 1.0 and b.alan > 60.0 and R.randf() < (0.9 if eski else 0.72):
+		if km == "" and not cami and k > 1.0 and b.alan > 60.0 and not carsi and R.randf() < (0.9 if eski else 0.72):
 			for a in r.size():
 				var p := r[a]; var q := r[(a + 1) % r.size()]; var l := p.distance_to(q)
 				if l < 4.5: continue
@@ -692,6 +709,8 @@ func _binalar() -> void:
 			if km and l > 4.0 and (gir.is_empty() or l * (2.0 if bakar else 1.0) > gir[4]): gir = [p, d, n2, l, l * (2.0 if bakar else 1.0)]
 			if km and l > 1.0: _serit_kat(es, p, d, n2, l, taban, boy, k, Color(TIP[km][1]), km)
 			var duk: bool = not cami and km == "" and bakar and l > 4.0 and k > 1.0 and (yakin_dukkan or yola.yol.tur in ANA and R.randf() < 0.75)
+			var cn := Unye.carsi_mi(yola.yol.ad) if carsi and yola.d < 11.0 and bakar else 0
+			if cn and l > 2.6: duk = true
 			var nr := Vector3(n2.x, 0, n2.y)
 			var sagir := false # bitişik binaya bakan duvar penceresizdir
 			if not bakar and km == "" and not cami and l > 3.0:
@@ -728,15 +747,16 @@ func _binalar() -> void:
 			if duk:
 				tab.append([orta, A, D3, nr, l, b.no])
 				var kol := Color(["#9c2b2b", "#2c5f3f", "#2a4a80", "#b98a2e", "#6b6b6b"][R.randi() % 5])
+				if cn: Unye.carsi_cephe(self, es, ba, de, cn, A, D3, nr, l, boy, int(k), b.no)
 				for g in n:
-					if R.randf() < 0.35: continue
+					if R.randf() < 0.35 or cn: continue
 					var o := A + D3 * (gen * (g + 0.5)) + Vector3(0, 2.72, 0)
 					var x := D3 * (gen * 0.47)
 					var uc := nr * 1.15 + Vector3(0, -0.42, 0)
 					ba.dort(o - x, o + x, o + x + uc, o - x + uc, (nr * 0.35 + Vector3.UP).normalized(), kol)
 					ba.dort(o - x, o + x, o + x + uc, o - x + uc, -(nr * 0.35 + Vector3.UP).normalized(), kol.darkened(0.35))
 					ba.dort(o - x + uc, o + x + uc, o + x + uc - Vector3(0, 0.2, 0), o - x + uc - Vector3(0, 0.2, 0), nr, kol.lightened(0.15))
-			if k > 2.0 and l > 5.5 and bakar and not cami and km == "" and not eski and R.randf() < 0.85: # balkonlar
+			if k > 2.0 and l > 5.5 and bakar and not cami and km == "" and not eski and cn != 2 and R.randf() < (0.85 if not cn else 0.35): # balkonlar
 				var ofs := R.randi() % 2
 				var tipi := R.randi() % 3 # dolu korkuluk, demir korkuluk, camla kapatılmış
 				var kor := Color(["#4b4f52", "#e6e3dc", "#7a5c43"][R.randi() % 3])
@@ -1112,6 +1132,12 @@ func _esyalar() -> void:
 			var s := Vector2(-q[1].y, q[1].x)
 			if not Geometry2D.is_point_in_polygon(q[0] + s * 2.2, m): s = -s
 			if Geometry2D.is_point_in_polygon(q[0] + s * 2.2, m) and _bos(q[0] + s * 2.2, 1.0): koy.call("bank", q[0] + s * 2.2, atan2(s.x, s.y), 1.0); _dik(q[0] + s * 2.2, 0.6)
+	for yo: Dictionary in yollar: # çarşının gölgelik ağaçları
+		if yo.ad != Unye.CARSI: continue
+		R.seed = yo.no; var s := 1.0
+		for q: Array in _yuru(yo.p, 15.0, 7.0):
+			s = -s; var p: Vector2 = q[0] + Vector2(-q[1].y, q[1].x) * s * (yo.en / 2.0 + 0.2)
+			if _bos(p, 1.0, -9.0): koy.call("cinar", p, R.randf() * TAU, R.randf_range(0.42, 0.58)); _dik(p, 0.35)
 	for o: Array in otopark:
 		if o[1].is_empty(): continue
 		R.seed = int(absf(o[0].x * 7.0 + o[0].y * 13.0))
@@ -1146,11 +1172,13 @@ func _esyalar() -> void:
 			koy.call("oto", p, atan2(q[1].x, q[1].y), R.randf_range(0.96, 1.03), Color(renk[R.randi() % renk.size()]), true)
 			for o: float in [-1.25, 0.0, 1.25]: _dik(p + q[1] * o, 0.85)
 	for f: Array in [["agac", 0.0, true], ["agac2", 0.0, true], ["cinar", 0.0, true], ["ulu", 0.0, true], ["fistik", 0.0, true], ["lamba", 260.0, true], ["bank", 120.0, false], ["isik", 230.0, false], ["trafik", 230.0, true], ["trafik_i", 260.0, false], ["eds", 200.0, true]]: _bol(Malzeme.m[f[0]], K[f[0]], f[1], f[2])
-	_bol(Malzeme.m.govde[0], K.oto, 220.0, true); _bol(Malzeme.m.parca[0], [K.oto[0], []], 220.0, false)
-	var tk := []
-	for t: Transform3D in K.oto[0]:
-		for w: Vector3 in [Vector3(0.75, 0.31, 1.3), Vector3(-0.75, 0.31, 1.3), Vector3(0.75, 0.31, -1.28), Vector3(-0.75, 0.31, -1.28)]: tk.append(t * Transform3D(Basis(), w))
-	_bol(Malzeme.m.teker, [tk, []], 110.0, false)
+	var gr := [[[], []], [[], []], [[], []], [[], []]]; var tk := [] # park etmiş arabalar karışık modelde
+	for a in K.oto[0].size():
+		var t: Transform3D = K.oto[0][a]; var u: int = [0, 1, 0, 1, 2, 0, 1, 3][int(absf(t.origin.x * 3.0 + t.origin.z * 5.0)) % 8]; var o: float = ArabaModel.ARAC[u].get("teker", 1.0)
+		gr[u][0].append(t); gr[u][1].append(K.oto[1][a]); park.append([Vector2(t.origin.x, t.origin.z), atan2(t.basis.z.x, t.basis.z.z), u, K.oto[1][a]])
+		for w: Vector3 in Araba.TEKER: tk.append(t * Transform3D(Basis().scaled(Vector3.ONE * o), Vector3(w.x, 0.31 * o, w.z)))
+	for u in 4: _bol(Malzeme.m.park[u][0], gr[u], 220.0, true); _bol(Malzeme.m.park[u][1], [gr[u][0], []], 220.0, false)
+	_bol(Malzeme.m.park_teker, [tk, []], 110.0, false)
 
 func _koy(Y: Yigin, mat: Material, golge: bool, menzil := 0.0, teget := false) -> void: # 200 m'lik hücreler
 	var h := {}

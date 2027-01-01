@@ -26,6 +26,8 @@ static func hazirla() -> void:
 	m.kaldirim = yer("kaldirim", 3.0, 1.5, Color(1.25, 1.23, 1.18)); m.kaldirim.set_shader_parameter("soluk", 0.8)
 	m.asfalt = yer("asfalt", 4.0, 4.0, Color(0.86, 0.87, 0.90), 0.85)
 	m.asfalt.set_shader_parameter("catlakli", true); m.asfalt.set_shader_parameter("catlak", load("res://gorsel/catlak.jpg"))
+	m.carsi = yer("kaldirim", 3.2, 2.4, Color(1.18, 1.16, 1.12)); m.carsi.set_shader_parameter("soluk", 1.0)
+	m.kusak = yer("kaldirim", 4.2, 1.0, Color(1.55, 1.52, 1.44)); m.kusak.set_shader_parameter("soluk", 0.9)
 	m.tasyol = yer("tas2", 4.0, 2.2, Color(0.95, 0.96, 1.0), 0.85); m.tasyol.set_shader_parameter("soluk", 0.45)
 	m.golge = ShaderMaterial.new(); m.golge.shader = load("res://golgelendirici/golge.gdshader")
 	m.tas = duz(0.95); m.tas.albedo_texture = load("res://gorsel/tas_renk.jpg"); m.tas.normal_enabled = true; m.tas.normal_texture = load("res://gorsel/tas_normal.jpg"); m.tas.normal_scale = 1.4
@@ -44,7 +46,7 @@ static func hazirla() -> void:
 	m.tabela.emission_enabled = true; m.tabela.emission_texture = m.tabela.albedo_texture; m.tabela.emission_energy_multiplier = 0.0
 	m.yaprak = ShaderMaterial.new(); m.yaprak.shader = load("res://golgelendirici/yaprak.gdshader"); m.yaprak.set_shader_parameter("doku", load("res://gorsel/yaprak.png"))
 	m.boya = duz(0.28, 0.25); m.boya.clearcoat_enabled = true; m.boya.clearcoat = 0.8; m.boya.clearcoat_roughness = 0.08
-	m.aksam = duz(0.35, 0.1)
+	m.aksam = duz(0.35, 0.1); m.insan = duz(0.85); m.ic = duz(0.75); m.ic.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.lamba_isik = StandardMaterial3D.new(); m.lamba_isik.albedo_color = Color(0.9, 0.88, 0.8); m.lamba_isik.emission_enabled = true; m.lamba_isik.emission = Color(1, 0.78, 0.45); m.lamba_isik.emission_energy_multiplier = 0.0
 	m.agac = agac(11, 6.5, 2.4, 64); m.agac2 = agac(23, 7.5, 2.0, 58); m.cinar = agac(5, 17.0, 7.5, 200); m.ulu = agac(8, 30.0, 12.0, 620); m.fistik = fistik()
 	m.isik_m = ShaderMaterial.new(); m.isik_m.shader = load("res://golgelendirici/isik.gdshader"); m.isik = leke(m.isik_m, 9.0, 9.0)
@@ -54,7 +56,8 @@ static func hazirla() -> void:
 	m.govde = []; m.parca = []
 	for t in ArabaModel.ARAC.size():
 		var a := ArabaModel.yap(t); m.govde.append(a[0]); m.parca.append(a[1])
-	m.teker = ArabaModel.teker()
+	m.teker = ArabaModel.teker(); m.park_teker = ArabaModel.teker(true); m.park = []
+	for t: int in [0, 1, 2, 3]: m.park.append(ArabaModel.yap(t, true))
 	m.tabela_ad = JSON.parse_string(FileAccess.get_file_as_string("res://gorsel/tabela.json"))
 
 static func gece(k: float) -> void:

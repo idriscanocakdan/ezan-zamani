@@ -1,7 +1,7 @@
 class_name Ses
 extends Node
 # Motor, korna, yağmur, çarpma ve radyo. Anlaşmalı kanallar sunucudan gelir.
-var kanallar := [{"ad": "Mahalle Sakin", "p": ["sakin_1", "sakin_2"]}, {"ad": "Mahalle Yol", "p": ["yol_1", "yol_2"]}, {"ad": "Mahalle Gece", "p": ["gece_1", "gece_2"]}]
+var kanallar := [{"ad": "Ünye Sakin", "p": ["sakin_1", "sakin_2"]}, {"ad": "Ünye Yol", "p": ["yol_1", "yol_2"]}, {"ad": "Ünye Gece", "p": ["gece_1", "gece_2"]}]
 var secili := 0
 var _c := {}
 var _radyo := AudioStreamPlayer.new()
@@ -9,6 +9,7 @@ var _s := 0
 var _nesil := 0
 var _depo := {}
 var d: Dunya
+var yaya := false # yürürken motor ve radyo susar
 
 func _init(pd: Dunya) -> void: d = pd
 func _ready() -> void:
@@ -66,6 +67,8 @@ func guncelle(dt: float, ar: Araba, g: Dictionary, yagis: float) -> void:
 	var k := minf(1.0, dt * 7.0)
 	_c.motor.pitch_scale = lerpf(_c.motor.pitch_scale, 0.5 if ar.bos_depo and v < 0.5 else dev, k)
 	_c.motor.volume_db = lerpf(_c.motor.volume_db, -60.0 if ar.bos_depo else (-15.0 if g.gaz > 0.0 else -22.0), k)
+	_radyo.stream_paused = yaya
+	if yaya: _c.motor.volume_db = -60.0
 	_c.korna.volume_db = -11.0 if g.korna else -60.0
 	_c.yagmur.volume_db = lerpf(_c.yagmur.volume_db, -60.0 if yagis < 0.05 else -24.0 + minf(yagis, 4.0) * 2.0, k * 0.3)
 	if ar.carpma > 1.5 and not _c.carp.playing: _c.carp.volume_db = clampf(-22.0 + ar.carpma * 1.6, -22.0, -4.0); _c.carp.play()

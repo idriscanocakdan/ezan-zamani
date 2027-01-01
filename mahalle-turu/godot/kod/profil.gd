@@ -1,12 +1,12 @@
 class_name Profil
 extends Control
 # İlk açılışta oyuncu ve meslek seçimi. Seçim yalnızca görünüşü ve unvanı değiştirir, kazanç herkese aynıdır.
-const OYUNCU := [["Erkek", 0], ["Kadın", 1], ["Belirtmek istemiyorum", 2]] # ikinci sayı sıralama unvanı
+const OYUNCU := [["Erkek", 0], ["Kadın", 1]] # ikinci sayı sıralama unvanı
 const MESLEK := {"kargocu": ["Kargocu", "Paketi adrese götür, ceza yemeden vardığında bonus al."], "taksici": ["Taksici", "Yolcuyu al, gideceği sokağa bırak."],
 	"minibus": ["Minibüsçü", "Duraklardan yolcuları topla, son durağa götür."], "ambulans": ["Ambulans", "Hastayı al, hastaneye zamanında yetiştir."], "cekici": ["Çekici", "Yolda kalan arabayı al, istasyona götür."], "tamirci": ["Tamirci", "Parçayı al, arızalı arabaya götür."],
 	"esnaf": ["Esnaf", "Çarşıdan malı al, müşterinin kapısına götür."], "polis": ["Polis", "Canlıda kırmızıda geçen oyuncunun peşine düş."]}
 const RENK := {"kargocu": "#b5651d", "taksici": "#ffc71f", "minibus": "#1f8fa8", "ambulans": "#b3261e", "cekici": "#d9601a", "tamirci": "#56707e", "esnaf": "#0b6b4f", "polis": "#1d4f9e"}
-var oyuncu: int = Kayit.al("oyuncu", 2)
+var oyuncu: int = mini(Kayit.al("oyuncu", 0), 1)
 var meslek: String = Kayit.al("meslek", "kargocu")
 var _kutu := PanelContainer.new()
 var _l := VBoxContainer.new()
@@ -27,17 +27,23 @@ func _ciz() -> void:
 	var u := HBoxContainer.new(); u.add_theme_constant_override("separation", 18); _l.add_child(u)
 	var r := Resim.new(); r.oyuncu = oyuncu; r.meslek = meslek; r.custom_minimum_size = Vector2(124, 138); u.add_child(r)
 	var s := VBoxContainer.new(); u.add_child(s)
-	s.add_child(_yazi("Mesleğini seç, yüksel", 30, 430, Arayuz.MAVI))
-	s.add_child(_yazi("Mahallende çalış, kredi ve puan topla. Haftanın birincisi %s olur." % Sirala.UNVAN_TAM[oyuncu], 18, 430))
+	var ilk := not secildi()
+	s.add_child(_yazi("Deniz kim olsun?" if ilk else "Mesleğini seç", 30, 430, Arayuz.MAVI))
+	s.add_child(_yazi("Deniz Kaptanoğlu, cebinde beş kuruş olmadan Ünye'ye dönüyor. Gerisi sana kalmış." if ilk else "Kazanç her meslekte aynıdır, yaptığın iş değişir.", 18, 430))
 	_l.add_child(_yazi("Oyuncu", 19, 570, Color("#1d2a44")))
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 8); _l.add_child(h)
 	for o: Array in OYUNCU:
-		h.add_child(_dugme(o[0], oyuncu == o[1], Vector2(130 if o[1] < 2 else 294, 48), func() -> void: oyuncu = o[1]; _ciz()))
+		h.add_child(_dugme(o[0], oyuncu == o[1], Vector2(281, 52), func() -> void: oyuncu = o[1]; _ciz()))
+	if ilk: _son_dugme("Ünye'ye dön"); return
 	_l.add_child(_yazi("Meslek", 19, 570, Color("#1d2a44")))
 	var g := GridContainer.new(); g.columns = 4; g.add_theme_constant_override("h_separation", 8); _l.add_child(g)
-	for m: String in MESLEK: g.add_child(_dugme(MESLEK[m][0], meslek == m, Vector2(136, 50), func() -> void: meslek = m; _ciz()))
+	for m: String in MESLEK:
+		if m == "polis": continue
+		g.add_child(_dugme(MESLEK[m][0], meslek == m, Vector2(136, 50), func() -> void: meslek = m; _ciz()))
 	_l.add_child(_yazi(MESLEK[meslek][1] + " İstediğin zaman değiştirebilirsin.", 17, 570))
-	var t := _dugme("Tamam", true, Vector2(0, 56), _tamam); Menu.dugme_yap(t, Color("#ffc71f"), Color("#101828"), 24); _l.add_child(t)
+	_son_dugme("Tamam")
+func _son_dugme(ne: String) -> void:
+	var t := _dugme(ne, true, Vector2(0, 56), _tamam); Menu.dugme_yap(t, Color("#ffc71f"), Color("#101828"), 24); _l.add_child(t)
 	_kutu.reset_size.call_deferred()
 func _tamam() -> void:
 	if Kayit.al("oyuncu", -1) != oyuncu: Kayit.yaz("unvan", oyuncu)

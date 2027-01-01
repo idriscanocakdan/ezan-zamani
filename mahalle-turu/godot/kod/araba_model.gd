@@ -1,153 +1,249 @@
 class_name ArabaModel
-# Markasız, köşeli 90'lar sedanı. Kesitler boyunca örülür, ön taraf +z.
-# z, alt yarı en, omuz yarı en, üst yarı en, alt y, omuz y, üst y
-const KESIT := [
-	[-2.16, 0.74, 0.76, 0.66, 0.42, 0.66, 0.86], [-2.08, 0.80, 0.82, 0.74, 0.34, 0.68, 0.94], [-1.60, 0.82, 0.845, 0.77, 0.27, 0.70, 0.965],
-	[-0.95, 0.82, 0.85, 0.78, 0.25, 0.70, 0.96], [0.0, 0.82, 0.85, 0.785, 0.25, 0.70, 0.945], [0.85, 0.82, 0.85, 0.78, 0.25, 0.69, 0.93],
-	[1.45, 0.82, 0.845, 0.76, 0.27, 0.68, 0.875], [1.98, 0.80, 0.815, 0.72, 0.32, 0.64, 0.80], [2.12, 0.74, 0.755, 0.66, 0.40, 0.60, 0.72]]
-
+# Markasız arabalar. Tek bir kabuk z boyunca örülür, ön taraf +z: kaput, camlar, tavan ve bagaj aynı yüzeydedir.
+# onz/arz: burun ve kuyruk, kap: kaput yüksekliği (burun, cam dibi), cam: ön cam dibi ve tepesi (z), arka: arka cam tepesi ve dibi (z),
+# tav: tavan, bag: bagaj (cam dibi, kuyruk), bel: cam altı çizgisi (ön, arka), en: yarı genişlik, kalk: yerden yükselme, teker: tekerlek ölçeği
 const ARAC := [
-	{"ad": "Sedan"},
-	{"ad": "Hatchback", "ab": -0.55, "at": -0.72, "yuk": 1.06, "kes": 0.40},
-	{"ad": "Arazi aracı", "ab": -0.66, "at": -0.95, "yuk": 1.12, "kalk": 0.17, "teker": 1.2},
-	{"ad": "Minibüs", "ab": -0.70, "at": -1.05, "ob": 0.85, "ot": 1.05, "yuk": 1.95, "kalk": 0.08, "teker": 1.05},
-	{"ad": "Spor", "ab": -0.52, "at": 0.10, "ob": -0.05, "ot": -0.12, "yuk": 0.78, "kalk": -0.05, "gen": 1.06, "teker": 1.06}]
+	{"ad": "Sedan", "onz": 2.16, "arz": -2.24, "kap": [0.74, 0.95], "cam": [1.02, 0.18], "arka": [-0.92, -1.58], "tav": 1.43, "bag": [1.02, 0.99], "bel": [0.90, 0.95], "en": 0.88},
+	{"ad": "Hatchback", "onz": 2.06, "arz": -1.92, "kap": [0.78, 0.98], "cam": [1.10, 0.30], "arka": [-1.42, -1.83], "tav": 1.47, "bag": [1.00, 0.97], "bel": [0.92, 0.99], "en": 0.87},
+	{"ad": "Arazi aracı", "onz": 2.14, "arz": -2.16, "kap": [0.90, 1.04], "cam": [0.98, 0.34], "arka": [-1.76, -2.06], "tav": 1.60, "bag": [1.03, 1.00], "bel": [0.99, 1.03], "en": 0.91, "kalk": 0.13, "teker": 1.2},
+	{"ad": "Minibüs", "onz": 2.20, "arz": -2.34, "kap": [0.92, 1.10], "cam": [1.72, 1.06], "arka": [-2.16, -2.30], "tav": 1.96, "bag": [1.08, 1.06], "bel": [1.04, 1.06], "en": 0.92, "kalk": 0.06, "teker": 1.05},
+	{"ad": "Spor", "onz": 2.20, "arz": -2.12, "kap": [0.64, 0.86], "cam": [0.82, -0.02], "arka": [-0.62, -1.70], "tav": 1.24, "bag": [0.95, 0.96], "bel": [0.83, 0.90], "en": 0.92, "kalk": -0.03, "gen": 1.05, "teker": 1.08}]
+const TZ := [1.3, -1.28]
+const SIYAH := Color("#111315")
+const YARI := 15 # yarım kesitteki nokta sayısı
 
-# Ortak gövdeyi modele göre şekillendirir: kabinin arkası ve önü kayar, tavan yükselir, gövde kalkar.
-static func _sekil(y: Yigin, t: Dictionary, pay := 0.0) -> void:
-	for i in y.v.size():
-		var q := y.v[i]
-		if q.y > 0.90 and absf(q.x) < 0.80 and q.z < 1.0 and q.z > -1.5:
-			var k := clampf((q.y - 0.93) / 0.43, 0.0, 1.0)
-			q.z += lerpf(t.get("ab", 0.0), t.get("at", 0.0), k) * clampf((-0.25 - q.z) / 0.72, 0.0, 1.0)
-			q.z += lerpf(t.get("ob", 0.0), t.get("ot", 0.0), k) * clampf((q.z + 0.30) / 0.52, 0.0, 1.0)
-			q.y = 0.93 + maxf(0.0, q.y - 0.93) * t.get("yuk", 1.0) + minf(0.0, q.y - 0.93)
-		if t.has("kes") and q.z < -1.35: q.z = -1.35 + (q.z + 1.35) * (1.0 - t.kes)
-		if t.has("kes") and q.z < -1.6: q.z -= pay
-		q.x *= t.get("gen", 1.0); q.y += t.get("kalk", 0.0); y.v[i] = q
-	for i in range(0, y.v.size(), 3):
-		var n := (y.v[i + 1] - y.v[i]).cross(y.v[i + 2] - y.v[i])
-		if n.length() < 1e-7: continue
-		n = n.normalized(); var e := (y.n[i] + y.n[i + 1] + y.n[i + 2]); if n.dot(e) < 0.0: n = -n
-		for j in 3: y.n[i + j] = n
-
-static func _halka(k: Array) -> PackedVector3Array:
-	var o := PackedVector3Array()
-	var z: float = k[0]
-	var sag := [Vector2(0, k[4]), Vector2(k[1] - 0.06, k[4]), Vector2(k[1], k[4] + 0.07), Vector2(k[2], k[5] - 0.05), Vector2(k[2], k[5] + 0.03), Vector2(k[3] + 0.03, k[6] - 0.05), Vector2(k[3] - 0.03, k[6]), Vector2(k[3] * 0.5, k[6] + 0.02), Vector2(0, k[6] + 0.027)]
-	for p: Vector2 in sag: o.append(Vector3(p.x, p.y, z))
-	for i in range(sag.size() - 2, 0, -1): o.append(Vector3(-sag[i].x, sag[i].y, z))
+static func _yum(a: float, b: float, t: float) -> float: var k = clampf(t, 0.0, 1.0); return lerpf(a, b, k * k * (3.0 - 2.0 * k))
+static func _ust(t: Dictionary, z: float) -> float: # yan profilin üst çizgisi
+	var c0: float = t.cam[0]; var c1: float = t.cam[1]; var a0: float = t.arka[0]; var a1: float = t.arka[1]
+	if z >= c0: var k = (z - c0) / (t.onz - c0); return lerpf(t.kap[1], t.kap[0], k) + 0.045 * sin(PI * minf(k * 1.15, 1.0))
+	if z > c1: var k = (c0 - z) / (c0 - c1); return lerpf(t.kap[1], t.tav - 0.035, k) + 0.05 * sin(PI * k)
+	if z > a0: var k = (c1 - z) / (c1 - a0); return t.tav - 0.035 + 0.05 * sin(PI * k)
+	if z > a1: var k = (a0 - z) / (a0 - a1); return lerpf(t.tav - 0.035, t.bag[0], k) + 0.045 * sin(PI * k)
+	return lerpf(t.bag[0], t.bag[1], (a1 - z) / maxf(0.01, a1 - t.arz))
+static func _bel(t: Dictionary, z: float) -> float: return lerpf(t.bel[1], t.bel[0], clampf((z - t.arz) / (t.onz - t.arz), 0.0, 1.0)) - 0.16 * pow(clampf((z - t.cam[0]) / (t.onz - t.cam[0]), 0.0, 1.0), 1.6)
+static func _en(t: Dictionary, z: float) -> float: # üstten bakınca uçlara doğru daralan plan
+	var k = clampf((z - 0.9) / (t.onz - 0.9), 0.0, 1.0); var a = clampf((-1.0 - z) / (-1.0 - t.arz), 0.0, 1.0)
+	return t.en * (1.0 - 0.085 * k * k - 0.065 * a * a)
+static func _alt(t: Dictionary, z: float) -> float:
+	return 0.215 + 0.09 * pow(clampf((z - 1.6) / (t.onz - 1.6), 0.0, 1.0), 2.0) + 0.12 * pow(clampf((-1.6 - z) / (-1.6 - t.arz), 0.0, 1.0), 2.0)
+static func _yay(t: Dictionary, z: float, x: float) -> float: # burun ve kuyruk yüzü yuvarlaktır: kenarlar geriye kaçar
+	var u = x * x / (t.en * t.en)
+	return z - 0.24 * u * pow(clampf((z - 1.55) / (t.onz - 1.55), 0.0, 1.0), 2.0) + 0.17 * u * pow(clampf((-1.55 - z) / (-1.55 - t.arz), 0.0, 1.0), 2.0)
+static func _kesit(t: Dictionary, z: float, ic := 0.0) -> PackedVector3Array: # yarım kesit, alttan tepeye
+	var Y = _ust(t, z) - ic; var B = minf(_bel(t, z), Y - 0.035); var W = _en(t, z) - ic; var a = _alt(t, z) + ic; var H = maxf(0.0, Y - B)
+	var g = B - a; var kab = clampf((H - 0.06) / 0.2, 0.0, 1.0); var xb = W * 0.925; var xt = xb - 0.30 * maxf(0.0, H - 0.05)
+	var l: Array[Vector2] = [Vector2(0, a), Vector2(W * 0.84, a), Vector2(W * 0.935, a + 0.035), Vector2(W * 0.965, a + 0.10), Vector2(W * 0.975, a + g * 0.36), Vector2(W, a + g * 0.60), Vector2(W * 0.996, a + g * 0.74), Vector2(W * 0.975, B - 0.045), Vector2(W * 0.945, B - 0.008),
+		Vector2(xb, B + lerpf(0.004, 0.012, kab)), Vector2(lerpf(xb, xt, 0.86), B + H * lerpf(0.35, 0.86, kab)), Vector2(xt - 0.012, B + H * lerpf(0.55, 0.95, kab)), Vector2(xt - 0.065, Y - lerpf(0.018, 0.012, kab)), Vector2(xt * 0.5, Y - 0.002), Vector2(0, Y + 0.008)]
+	var o = PackedVector3Array()
+	for q in l: o.append(Vector3(q.x, q.y, _yay(t, z, q.x)))
 	return o
 
-static func _or(y: Yigin, L: Array, col: Color, kapak := true) -> void:
-	var m: int = L[0].size()
-	for i in L.size() - 1:
-		for j in m:
-			var a: Vector3 = L[i][j]
-			var b: Vector3 = L[i][(j + 1) % m]
-			var c: Vector3 = L[i + 1][(j + 1) % m]
-			var d: Vector3 = L[i + 1][j]
-			var o := (L[i][0] + L[i][m / 2] + L[i + 1][0] + L[i + 1][m / 2]) as Vector3 / 4.0
-			var nr := (c - a).cross(d - b).normalized()
-			if nr.dot((a + b + c + d) / 4.0 - o) < 0.0: nr = -nr
-			y.dort(a, b, c, d, nr, col)
-	if kapak:
-		for e: Array in [[L[0], Vector3.FORWARD], [L[-1], Vector3.BACK]]:
-			for j in range(1, m - 1): y.ucgen(e[0][0], e[0][j], e[0][j + 1], e[1], col)
+static func _yama(y: Yigin, t: Dictionary, on: bool, x0: float, x1: float, y0: float, y1: float, pay: float, col: Color, yat := 0.0, n := 5) -> void: # burna ya da kuyruğa oturan parça
+	var s = 1.0 if on else -1.0; var z: float = t.onz if on else t.arz
+	for i in n:
+		var a = lerpf(x0, x1, float(i) / n); var b = lerpf(x0, x1, float(i + 1) / n)
+		var q = [Vector3(a, y0 + yat * absf(a - x0), _yay(t, z, a) + s * pay), Vector3(b, y0 + yat * absf(b - x0), _yay(t, z, b) + s * pay), Vector3(b, y1 + yat * absf(b - x0), _yay(t, z, b) + s * pay), Vector3(a, y1 + yat * absf(a - x0), _yay(t, z, a) + s * pay)]
+		var nr = (q[1] - q[0]).cross(q[3] - q[0]).normalized() as Vector3; if nr.z * s < 0.0: nr = -nr
+		y.dort(q[0], q[1], q[2], q[3], nr, col)
+		var g = Vector3(0, 0, -s * (pay + 0.03)) # kenar kalınlığı
+		y.dort(q[3], q[2], q[2] + g, q[3] + g, Vector3.UP, col); y.dort(q[0], q[1], q[1] + g, q[0] + g, Vector3.DOWN, col)
+		if i == 0: y.dort(q[0], q[3], q[3] + g, q[0] + g, Vector3(signf(x0 - x1), 0, 0), col)
+		if i == n - 1: y.dort(q[1], q[2], q[2] + g, q[1] + g, Vector3(signf(x1 - x0), 0, 0), col)
+
+static func yer(i: int) -> Dictionary: # farların ve stopların yandığı noktalar
+	var t: Dictionary = ARAC[i]; var k: float = t.get("kalk", 0.0)
+	return {"on": Vector3(0.60 * t.en / 0.88, t.kap[0] - 0.075 + k, _yay(t, t.onz, 0.60) + 0.03), "fren": Vector3(0.62 * t.en / 0.88, t.bag[1] - 0.17 + k, _yay(t, t.arz, 0.62) - 0.035), "cati": t.tav + k}
 
 # Yakın yönlü komşu yüzeylerin normallerini yumuşatır, keskin kenar kalır.
 static func yumusat(y: Yigin, esik := 0.72) -> void:
-	var g := {}
+	var g = {}
 	for i in y.v.size():
-		var k := Vector3i((y.v[i] * 500.0).round())
+		var k = Vector3i((y.v[i] * 500.0).round())
 		if not g.has(k): g[k] = []
 		g[k].append(i)
-	var yeni := y.n.duplicate()
+	var yeni = y.n.duplicate()
 	for k in g:
 		for i: int in g[k]:
-			var t := Vector3.ZERO
+			var t = Vector3.ZERO
 			for j: int in g[k]:
 				if y.n[i].dot(y.n[j]) > esik: t += y.n[j]
 			yeni[i] = t.normalized()
 	y.n = yeni
 
-static func yap(tur := 0) -> Array:
-	var b := Yigin.new()
-	var p := Yigin.new()
-	var ak := Color.WHITE
-	var cm := Yigin.new()
-	var siyah := Color("#15171a")
-	var cam := Color("#10181f")
-	_or(b, KESIT.map(_halka), ak)
-	# kabin: cam gövde, üstünde boyalı tavan ve direkler
-	var kab := [[-1.42, 0.74, 0.93, 0.70, 0.95], [-0.98, 0.76, 0.93, 0.60, 1.36], [-0.3, 0.77, 0.93, 0.605, 1.395], [0.22, 0.77, 0.93, 0.595, 1.36], [0.95, 0.76, 0.91, 0.70, 0.93]]
-	var L := kab.map(func(k: Array) -> PackedVector3Array: return PackedVector3Array([Vector3(k[1], k[2], k[0]), Vector3(k[3], k[4], k[0]), Vector3(0, k[4] + 0.02, k[0]), Vector3(-k[3], k[4], k[0]), Vector3(-k[1], k[2], k[0])]))
-	_or(cm, L, cam)
-	var tv := [[-1.04, 0.585, 1.355], [-0.98, 0.612, 1.385], [-0.3, 0.622, 1.42], [0.20, 0.612, 1.388], [0.27, 0.585, 1.355]]
-	_or(b, tv.map(func(k: Array) -> PackedVector3Array: return PackedVector3Array([Vector3(k[1], k[2] - 0.035, k[0]), Vector3(k[1], k[2], k[0]), Vector3(k[1] - 0.07, k[2] + 0.02, k[0]), Vector3(0, k[2] + 0.032, k[0]), Vector3(-k[1] + 0.07, k[2] + 0.02, k[0]), Vector3(-k[1], k[2], k[0]), Vector3(-k[1], k[2] - 0.035, k[0])])), ak)
+# sade: park etmiş arabalar için üçte bir üçgen
+static func yap(tur := 0, sade := false) -> Array:
+	var t: Dictionary = ARAC[tur]; var b = Yigin.new(); var p = Yigin.new(); var cm = Yigin.new(); var ak = Color.WHITE
+	var r = 0.372 * (1.0 + (t.get("teker", 1.0) - 1.0) * 0.9); var ty: float = 0.31 * t.get("teker", 1.0) - t.get("kalk", 0.0)
+	var c0: float = t.cam[0]; var c1: float = t.cam[1]; var a0: float = t.arka[0]; var a1: float = t.arka[1]
+	# cam boşlukları: kapı direkleri arasında
+	var on_c = lerpf(c0, c1, 0.30); var dir = -0.34 if tur != 3 else 0.25; var ar_d = lerpf(a0, a1, 0.10) if tur != 3 else a0 + 0.1; var ikinci = (-1.02 if tur == 3 else (-1.16 if tur == 2 else INF))
+	var zl: Array[float] = []
+	var adim = 0.22 if sade else 0.105
+	var z = t.onz as float
+	while z > t.arz: zl.append(z); z -= adim
+	for q: float in [t.arz, t.onz - 0.03, t.arz + 0.03, c0, c0 - 0.05, c1, c1 + 0.045, a0, a0 - 0.045, a1, a1 + 0.04, on_c, dir + 0.045, dir - 0.045, ar_d, ikinci + 0.04, ikinci - 0.04]:
+		if q != INF and q < t.onz + 0.001 and q > t.arz - 0.001: zl.append(q)
+	for w: float in TZ:
+		for a in ([0, 4, 8] if sade else [0, 1, 2, 3, 4, 5, 6, 7, 8]): zl.append(w + cos(PI * a / 8.0) * r)
+	zl.sort(); zl.reverse()
+	var zs: Array[float] = []
+	for q in zl:
+		if zs.is_empty() or zs[-1] - q > 0.012: zs.append(q)
+	var K = []
+	for q in zs: K.append(_kesit(t, q, 0.035 if q > t.onz - 0.012 or q < t.arz + 0.012 else 0.0))
 	for s: float in [-1.0, 1.0]:
-		for d: Array in [[Vector3(0.775 * s, 0.92, 0.93), Vector3(0.61 * s, 1.37, 0.24), 0.07], [Vector3(0.785 * s, 0.93, -0.32), Vector3(0.622 * s, 1.40, -0.32), 0.085], [Vector3(0.765 * s, 0.94, -1.38), Vector3(0.61 * s, 1.37, -1.0), 0.17]]:
-			var z: Vector3 = Vector3(0, 0, d[2] * 0.5)
-			var nr := Vector3(s, 0.34, 0).normalized()
-			b.dort(d[0] - z, d[1] - z, d[1] + z, d[0] + z, nr, ak)
-			var ic := Vector3(-s * 0.05, 0, 0)
-			b.dort(d[0] + z, d[1] + z, d[1] + z + ic, d[0] + z + ic, Vector3(0, 0.3, 1), ak)
-			b.dort(d[0] - z, d[1] - z, d[1] - z + ic, d[0] - z + ic, Vector3(0, 0.3, -1), ak)
-		b.kutu(Vector3(s * 0.90, 1.0, 0.72), Vector3.RIGHT, Vector3.BACK, Vector3(0.17, 0.12, 0.09), ak, true)
-		p.kutu(Vector3(s * 0.90, 1.0, 0.672), Vector3.RIGHT, Vector3.BACK, Vector3(0.14, 0.095, 0.01), Color("#8fa3b0"))
-		p.kutu(Vector3(s * 0.852, 0.56, 0.0), Vector3.RIGHT, Vector3.BACK, Vector3(0.022, 0.07, 1.95), siyah, true)
-		for z: float in [0.28, -0.42]: p.kutu(Vector3(s * 0.842, 0.80, z - 0.18), Vector3.RIGHT, Vector3.BACK, Vector3(0.03, 0.03, 0.15), siyah, true)
-		for z: float in [0.93, -0.31, -1.17]: p.kutu(Vector3(s * 0.846, 0.6, z), Vector3.RIGHT, Vector3.BACK, Vector3(0.012, 0.58, 0.012), Color("#3a3d40"))
-		# farlar, stoplar, sinyaller
-		p.kutu(Vector3(s * 0.53, 0.615, 2.115), Vector3.RIGHT, Vector3.BACK, Vector3(0.33, 0.15, 0.06), Color("#f3f6f4"))
-		p.kutu(Vector3(s * 0.73, 0.615, 2.08), Vector3.RIGHT, Vector3.BACK, Vector3(0.09, 0.15, 0.07), Color("#ff9a2b"))
-		p.kutu(Vector3(s * 0.50, 0.755, -2.155), Vector3.RIGHT, Vector3.BACK, Vector3(0.27, 0.15, 0.05), Color("#a80f14"))
-		p.kutu(Vector3(s * 0.685, 0.755, -2.145), Vector3.RIGHT, Vector3.BACK, Vector3(0.10, 0.15, 0.05), Color("#f08a20"))
-		p.kutu(Vector3(s * 0.34, 0.755, -2.155), Vector3.RIGHT, Vector3.BACK, Vector3(0.06, 0.15, 0.05), Color("#e9e9e6"))
-		# çamurluk boşluğu
-		for z: float in [1.3, -1.28]:
-			for i in 14:
-				var t0 := PI * i / 14.0
-				var t1 := PI * (i + 1) / 14.0
-				var q := Vector3(s * 0.853, 0.30, z)
-				p.ucgen(q, q + Vector3(0, sin(t0), cos(t0)) * 0.375, q + Vector3(0, sin(t1), cos(t1)) * 0.375, Vector3(s, 0, 0), Color("#08090a"))
-	for z: float in [2.1, -2.14]:
-		p.kutu(Vector3(0, 0.45, z), Vector3.RIGHT, Vector3.BACK, Vector3(1.66, 0.17, 0.16), Color("#1e2124"), true)
-		p.kutu(Vector3(0, 0.50, z + signf(z) * 0.085), Vector3.RIGHT, Vector3.BACK, Vector3(1.6, 0.02, 0.012), Color("#b9bec2"))
-	p.kutu(Vector3(0, 0.615, 2.11), Vector3.RIGHT, Vector3.BACK, Vector3(0.68, 0.14, 0.05), Color("#0d0f10"))
-	for y0: float in [0.57, 0.60, 0.63, 0.66]: p.kutu(Vector3(0, y0, 2.14), Vector3.RIGHT, Vector3.BACK, Vector3(0.66, 0.008, 0.01), Color("#9a9fa3"))
-	for z: float in [2.19, -2.225]:
-		p.kutu(Vector3(0, 0.43 if z > 0.0 else 0.47, z), Vector3.RIGHT, Vector3.BACK, Vector3(0.5, 0.11, 0.012), Color("#f4f4ef"))
-		p.kutu(Vector3(-0.227 * signf(-z), 0.43 if z > 0.0 else 0.47, z), Vector3.RIGHT, Vector3.BACK, Vector3(0.045, 0.108, 0.014), Color("#1b4bb5"))
-	Malzeme._silindir(p, Vector3(-0.5, 0.29, -2.2), Vector3(-0.5, 0.29, -1.9), 0.03, 0.03, Color("#8b8f92"), 8)
-	if tur: _sekil(b, ARAC[tur]); _sekil(p, ARAC[tur], 0.035); _sekil(cm, ARAC[tur])
-	yumusat(b, 0.6); yumusat(cm, 0.8)
-	var g1 := ArrayMesh.new(); b.ekle(g1, Malzeme.m.boya)
-	var g2 := ArrayMesh.new(); p.ekle(g2, Malzeme.m.aksam); cm.ekle(g2, Malzeme.m.cam)
-	var gl := Yigin.new() # araba altındaki temas gölgesi
-	var ic := [Vector3(-0.72, 0.05, -1.95), Vector3(0.72, 0.05, -1.95), Vector3(0.72, 0.05, 1.95), Vector3(-0.72, 0.05, 1.95)]
-	var ds := [Vector3(-1.22, 0.05, -2.5), Vector3(1.22, 0.05, -2.5), Vector3(1.22, 0.05, 2.5), Vector3(-1.22, 0.05, 2.5)]
+		for i in K.size() - 1:
+			var zo = (zs[i] + zs[i + 1]) / 2.0
+			for j in YARI - 1:
+				if sade and j in [2, 12]: continue
+				var j1 = j + (2 if sade and j in [1, 11] else 1)
+				var q = [K[i][j], K[i + 1][j], K[i + 1][j1], K[i][j1]]
+				if j < 8: # çamurluk ağzı: dairenin içi boş, kenarı daireye yapışır
+					var ic = 0
+					for w: float in TZ:
+						ic = 0
+						for a in 4:
+							var d = Vector2(q[a].z - w, q[a].y - ty)
+							if absf(q[a].x) > t.en * 0.6 and d.length() < r - 0.002: ic += 1
+						if ic == 4: break
+						if ic:
+							for a in 4:
+								var d = Vector2(q[a].z - w, q[a].y - ty)
+								if absf(q[a].x) > t.en * 0.6 and d.length() < r:
+									var yy = sqrt(maxf(0.0, r * r - d.x * d.x))
+									q[a].y = maxf(q[a].y, ty + yy)
+							break
+					if ic == 4: continue
+				for a in 4: q[a].x *= s
+				var n = (q[2] - q[0]).cross(q[3] - q[1]) as Vector3
+				if n.length() < 1e-8: continue
+				n = n.normalized(); var dis = (q[0] + q[2]) / 2.0 - Vector3(0, 0.62, zo) as Vector3
+				if n.dot(dis) < 0.0: n = -n
+				var cam = false
+				if j == 9: cam = (zo < on_c and zo > ar_d and absf(zo - dir) > 0.045 and absf(zo - ikinci) > 0.04 and zo < c0) # yan camlar
+				elif j >= 12 or (sade and j == 11): cam = (zo < c0 - 0.05 and zo > c1 + 0.045) or (zo < a0 - 0.045 and zo > a1 + 0.04) # ön ve arka cam
+				if cam: cm.dort(q[0], q[1], q[2], q[3], n, Color("#0c1216"))
+				elif j == 9 and (absf(zo - dir) <= 0.045 or absf(zo - ikinci) <= 0.04): p.dort(q[0], q[1], q[2], q[3], n, SIYAH)
+				elif j <= 2 and (tur == 2 or j < 2): p.dort(q[0], q[1], q[2], q[3], n, Color("#1b1d1f"))
+				else: b.dort(q[0], q[1], q[2], q[3], n, ak)
+	for e: Array in [[K[0], 1.0], [K[-1], -1.0]]: # burun ve kuyruk yüzü: aynı yükseklikteki noktalar arasında şeritler
+		for j in range(1, YARI - 1):
+			var n = 2 if sade else 5
+			for i in n:
+				var f = func(pj: int, u: float) -> Vector3: var x: float = lerpf(-e[0][pj].x, e[0][pj].x, u); return Vector3(x, e[0][pj].y, _yay(t, t.onz if e[1] > 0.0 else t.arz, x))
+				var q = [f.call(j, float(i) / n), f.call(j, float(i + 1) / n), f.call(j + 1, float(i + 1) / n), f.call(j + 1, float(i) / n)]
+				var nr = Vector3((q[0].x + q[1].x) * 0.28, 0.0, e[1]).normalized()
+				if absf(q[0].y - q[3].y) > 0.001: b.dort(q[0], q[1], q[2], q[3], nr, ak)
+	# --- burun: ızgara, farlar, tampon ağzı
+	var yf: float = t.kap[0]; var of: float = t.en / 0.88; var krom = Color("#b9bec2")
+	_yama(p, t, true, -0.34 * of, 0.34 * of, yf - 0.135, yf - 0.035, 0.012, SIYAH, 0.0, 3 if sade else 6)
+	_yama(p, t, true, -0.60 * of, 0.60 * of, 0.31, 0.44, 0.012, SIYAH, 0.0, 3 if sade else 6)
+	if not sade:
+		for i in 4: _yama(p, t, true, -0.33 * of, 0.33 * of, yf - 0.125 + i * 0.024, yf - 0.119 + i * 0.024, 0.02, Color("#55595d"))
+		_yama(p, t, true, -0.58 * of, 0.58 * of, 0.365, 0.375, 0.02, Color("#34373a"))
+	for s: float in [-1.0, 1.0]:
+		_yama(p, t, true, s * 0.37 * of, s * 0.78 * of, yf - 0.145, yf - 0.03, 0.014, Color("#1c2126"), 0.05, 2 if sade else 5)
+		_yama(p, t, true, s * 0.40 * of, s * 0.75 * of, yf - 0.125, yf - 0.05, 0.02, Color("#dfe6ea"), 0.05, 2 if sade else 4)
+		# stoplar yana kıvrılır
+		var yb: float = t.bag[1]
+		_yama(p, t, false, s * 0.42 * of, s * 0.80 * of, yb - 0.24, yb - 0.10, 0.018, Color("#7d0a10"), 0.0, 2 if sade else 5)
+		if not sade:
+			_yama(p, t, false, s * 0.44 * of, s * 0.79 * of, yb - 0.185, yb - 0.165, 0.026, Color("#d8323a"))
+			_yama(p, t, false, s * 0.43 * of, s * 0.53 * of, yb - 0.235, yb - 0.205, 0.024, Color("#dcdcd8"), 0.0, 2)
+			p.kutu(Vector3(s * 0.66 * of, 0.375, _yay(t, t.onz, 0.66 * of) + 0.005), Vector3.RIGHT, Vector3.BACK, Vector3(0.13, 0.055, 0.03), Color("#cfd6da"), true)
+		# ayna
+		var bz = c0 - 0.16; var by = _bel(t, bz); var bx: float = _en(t, bz)
+		b.kutu(Vector3(s * (bx + 0.085), by + 0.085, bz - 0.02), Vector3(1, 0, 0), Vector3(-s * 0.22, 0, 0.97).normalized(), Vector3(0.19, 0.125, 0.085), ak, true)
+		if sade: continue
+		p.kutu(Vector3(s * (bx + 0.0), by + 0.025, bz), Vector3.RIGHT, Vector3.BACK, Vector3(0.12, 0.035, 0.06), SIYAH, true)
+		p.kutu(Vector3(s * (bx + 0.085), by + 0.085, bz - 0.068), Vector3(1, 0, 0), Vector3(-s * 0.22, 0, 0.97).normalized(), Vector3(0.165, 0.10, 0.012), Color("#9fb4c2"))
+		# kapı aralıkları ve kolları gövdeyi izler
+		var kap = [on_c + 0.02, dir, ar_d + 0.22] if tur != 4 else [on_c - 0.02, dir - 0.22]
+		for kz: float in kap:
+			if TZ.any(func(w: float) -> bool: return absf(kz - w) < r): kz = TZ[1] + r + 0.03 if kz < 0.0 else TZ[0] - r - 0.03
+			var k = _kesit(t, kz)
+			for j in range(3, 8):
+				var n = Vector3(s, 0, 0); var q0 = Vector3(k[j].x * s, k[j].y, kz) + n * 0.002; var q1 = Vector3(k[j + 1].x * s, k[j + 1].y, kz) + n * 0.002
+				p.dort(q0 - Vector3(0, 0, 0.004), q1 - Vector3(0, 0, 0.004), q1 + Vector3(0, 0, 0.004), q0 + Vector3(0, 0, 0.004), n, Color("#0b0c0d"))
+		for hz: float in ([dir + 0.14, dir - 0.72] if tur != 4 else [dir - 0.06]):
+			var hy = _bel(t, hz) - 0.085
+			b.kutu(Vector3(s * (_en(t, hz) * 0.99 + 0.012), hy, hz), Vector3.RIGHT, Vector3.BACK, Vector3(0.03, 0.028, 0.17), ak, true)
+			p.kutu(Vector3(s * (_en(t, hz) * 0.985), hy - 0.004, hz), Vector3.RIGHT, Vector3.BACK, Vector3(0.012, 0.05, 0.19), Color("#1b1d1f"), true)
+		# cam altı çıtası
+		for i in K.size() - 1:
+			if zs[i] > on_c + 0.01 or zs[i + 1] < ar_d - 0.01: continue
+			var q = [K[i][8], K[i + 1][8], K[i + 1][9], K[i][9]]
+			for a in 4: q[a] = Vector3(q[a].x * s + s * 0.003, q[a].y + 0.003, q[a].z)
+			p.dort(q[0], q[1], q[2], q[3], Vector3(s, 0.6, 0).normalized(), krom if tur != 2 else SIYAH)
+	# çamurluk ağzının iç yüzü
+	for s: float in [-1.0, 1.0]:
+		for w: float in TZ:
+			var n = 6 if sade else 14
+			for i in n:
+				var t0 = PI * i / n; var t1 = PI * (i + 1) / n; var x0: float = s * t.en * 0.55; var x1: float = s * _en(t, w) * 0.985
+				var q0 = Vector3(0, ty + sin(t0) * r, w + cos(t0) * r); var q1 = Vector3(0, ty + sin(t1) * r, w + cos(t1) * r)
+				var nn = -Vector3(0, sin((t0 + t1) / 2.0), cos((t0 + t1) / 2.0))
+				p.dort(q0 + Vector3(x0, 0, 0), q1 + Vector3(x0, 0, 0), q1 + Vector3(x1, 0, 0), q0 + Vector3(x1, 0, 0), nn, Color("#0a0b0c"))
+				p.ucgen(Vector3(x0, ty - 0.05, w), q0 + Vector3(x0, 0, 0), q1 + Vector3(x0, 0, 0), Vector3(s, 0, 0), Color("#08090a"))
+				if tur == 2: # arazi aracında siyah dodik
+					var q2 = (q0 - Vector3(0, ty, w)) * 1.13 + Vector3(0, ty, w); var q3 = (q1 - Vector3(0, ty, w)) * 1.13 + Vector3(0, ty, w); var xx = Vector3(x1 * 1.03, 0, 0)
+					p.dort(q0 + xx, q1 + xx, q3 + xx, q2 + xx, Vector3(s, 0, 0), Color("#1b1d1f")); p.dort(q2 + xx, q3 + xx, q3 + Vector3(x1 * 0.95, 0, 0), q2 + Vector3(x1 * 0.95, 0, 0), -nn, Color("#1b1d1f"))
+	# kuyruk: tampon altı, plaka, egzoz, silecek
+	_yama(p, t, false, -0.68 * of, 0.68 * of, 0.345, 0.45, 0.012, Color("#1b1d1f"), 0.0, 3 if sade else 6)
+	for on: bool in [true, false]:
+		var py: float = 0.47 if on else (t.bag[1] as float) - 0.30
+		_yama(p, t, on, -0.26, 0.26, py, py + 0.11, 0.022, Color("#f1f1ec"), 0.0, 1)
+		if not sade: _yama(p, t, on, -0.26 if on else 0.26, -0.215 if on else 0.215, py, py + 0.11, 0.025, Color("#1b4bb5"), 0.0, 1)
+	if not sade:
+		Malzeme._silindir(p, Vector3(-0.52, 0.30, t.arz - 0.0), Vector3(-0.52, 0.30, t.arz + 0.3), 0.034, 0.034, Color("#8b8f92"), 12)
+		if tur == 4:
+			Malzeme._silindir(p, Vector3(0.52, 0.30, t.arz), Vector3(0.52, 0.30, t.arz + 0.3), 0.034, 0.034, Color("#8b8f92"), 12)
+			b.kutu(Vector3(0, t.bag[1] + 0.05, t.arz + 0.14), Vector3.RIGHT, Vector3.BACK, Vector3(1.36, 0.022, 0.17), ak, true)
+			for s: float in [-0.55, 0.55]: p.kutu(Vector3(s, t.bag[1] + 0.02, t.arz + 0.14), Vector3.RIGHT, Vector3.BACK, Vector3(0.03, 0.06, 0.1), SIYAH)
+		for s: float in [-0.08, 0.48]: # ön silecekler
+			var e0 = Vector3(s, _ust(t, c0 - 0.03) + 0.022, c0 - 0.03); var e1 = Vector3(s - 0.42, _ust(t, c0 - 0.16) + 0.02, c0 - 0.16)
+			Malzeme._silindir(p, e0, e1, 0.008, 0.006, SIYAH, 4)
+		if tur in [2, 3]:
+			for s: float in [-0.56, 0.56]: Malzeme._silindir(p, Vector3(s, t.tav + 0.03, c1 - 0.15), Vector3(s, t.tav + 0.03, a0 + 0.2), 0.018, 0.018, Color("#3a3d40"), 6)
+		else: p.kutu(Vector3(0, t.tav + 0.035, a0 + 0.12), Vector3.RIGHT, Vector3.BACK, Vector3(0.05, 0.05, 0.16), SIYAH)
+	p.dort(Vector3(-0.7, 0.24, -1.9), Vector3(0.7, 0.24, -1.9), Vector3(0.7, 0.24, 1.9), Vector3(-0.7, 0.24, 1.9), Vector3.DOWN, Color("#0a0b0c"))
+	for Y: Yigin in [b, p, cm]:
+		for i in Y.v.size(): Y.v[i].y += t.get("kalk", 0.0)
+	yumusat(b, 0.80); yumusat(cm, 0.8)
+	var g1 = ArrayMesh.new(); b.ekle(g1, Malzeme.m.boya)
+	var g2 = ArrayMesh.new(); p.ekle(g2, Malzeme.m.aksam); cm.ekle(g2, Malzeme.m.cam)
+	var gl = Yigin.new() # araba altındaki temas gölgesi
+	var ic = [Vector3(-0.74, 0.05, -1.95), Vector3(0.74, 0.05, -1.95), Vector3(0.74, 0.05, 1.95), Vector3(-0.74, 0.05, 1.95)]
+	var ds = [Vector3(-1.22, 0.05, -2.5), Vector3(1.22, 0.05, -2.5), Vector3(1.22, 0.05, 2.5), Vector3(-1.22, 0.05, 2.5)]
 	gl.dort(ic[0], ic[1], ic[2], ic[3], Vector3.UP, Color(0, 0, 0, 0.8))
 	for a in 4:
-		var n0 := gl.v.size(); gl.dort(ic[a], ic[(a + 1) % 4], ds[(a + 1) % 4], ds[a], Vector3.UP)
+		var n0 = gl.v.size(); gl.dort(ic[a], ic[(a + 1) % 4], ds[(a + 1) % 4], ds[a], Vector3.UP)
 		for q in range(n0, gl.v.size()): gl.c[q] = Color(0, 0, 0, 0.8 if absf(gl.v[q].x) < 1.0 else 0.0)
 	gl.ekle(g2, Malzeme.m.golge)
 	return [g1, g2]
 
-static func teker() -> ArrayMesh:
-	var y := Yigin.new()
-	var las := Color("#131415")
-	Malzeme._silindir(y, Vector3(-0.095, 0, 0), Vector3(0.095, 0, 0), 0.31, 0.31, las, 20)
+static func teker(sade := false) -> ArrayMesh: # yanağı yuvarlak lastik, beş çift kollu jant, disk
+	var y = Yigin.new(); var las = Color("#17181a"); var jant = Color("#a9aeb3"); var n = 14 if sade else 36
+	var pr = [Vector2(0.095, 0.215), Vector2(0.108, 0.245), Vector2(0.104, 0.285), Vector2(0.088, 0.306), Vector2(0.0, 0.312)]
 	for s: float in [-1.0, 1.0]:
-		for i in 20:
-			var t0 := TAU * i / 20.0
-			var t1 := TAU * (i + 1) / 20.0
-			var e0 := Vector3(0, sin(t0), cos(t0))
-			var e1 := Vector3(0, sin(t1), cos(t1))
-			var x := Vector3(s * 0.095, 0, 0)
-			y.dort(x + e0 * 0.31, x + e1 * 0.31, x + e1 * 0.205, x + e0 * 0.205, Vector3(s, 0, 0), las)
-			var ic := Vector3(s * 0.075, 0, 0)
-			y.dort(x + e0 * 0.205, x + e1 * 0.205, ic + e1 * 0.17, ic + e0 * 0.17, Vector3(s, 0, 0), Color("#b4b9bd"))
-			y.ucgen(ic, ic + e0 * 0.17, ic + e1 * 0.17, Vector3(s, 0, 0), Color("#a9aeb2") if i % 4 < 2 else Color("#3a3d40"))
-	var g := ArrayMesh.new(); y.ekle(g, Malzeme.m.aksam)
+		for i in n:
+			var t0 = TAU * i / n; var t1 = TAU * (i + 1) / n
+			var e0 = Vector3(0, sin(t0), cos(t0)); var e1 = Vector3(0, sin(t1), cos(t1)); var x = Vector3(s, 0, 0)
+			for k in pr.size() - 1:
+				var nr = (x * (pr[k + 1].y - pr[k].y) + (e0 + e1) * 0.5 * (pr[k].x - pr[k + 1].x)).normalized()
+				y.dort(x * pr[k].x + e0 * pr[k].y, x * pr[k].x + e1 * pr[k].y, x * pr[k + 1].x + e1 * pr[k + 1].y, x * pr[k + 1].x + e0 * pr[k + 1].y, nr, las)
+			y.dort(x * 0.097 + e0 * 0.218, x * 0.097 + e1 * 0.218, x * 0.088 + e1 * 0.196, x * 0.088 + e0 * 0.196, (x - (e0 + e1) * 0.25).normalized(), jant)
+			y.dort(x * 0.088 + e0 * 0.198, x * 0.088 + e1 * 0.198, x * 0.02 + e1 * 0.19, x * 0.02 + e0 * 0.19, -(e0 + e1).normalized(), Color("#3a3d40"))
+			y.ucgen(x * 0.02, x * 0.02 + e0 * 0.19, x * 0.02 + e1 * 0.19, x, Color("#0d0e0f"))
+			if not sade: y.dort(x * 0.03 + e0 * 0.07, x * 0.03 + e1 * 0.07, x * 0.03 + e1 * 0.145, x * 0.03 + e0 * 0.145, x, Color("#6a6e72"))
+		for i in 10: # kollar ikişer ikişer
+			var a = TAU * (i / 2) / 5.0 + (0.17 if i % 2 else -0.17); var d = Vector3(0, sin(a), cos(a)); var w = Vector3(0, -d.z, d.y); var X = Vector3(s, 0, 0)
+			var k0 = X * 0.084 + d * 0.03; var k1 = X * 0.086 + d * 0.199; var g0 = w * 0.015; var g1 = w * 0.011; var de = X * 0.03
+			y.dort(k0 - g0, k1 - g1, k1 + g1, k0 + g0, X, jant)
+			for v: float in [-1.0, 1.0]: y.dort(k0 + g0 * v, k1 + g1 * v, k1 + g1 * v - de, k0 + g0 * v - de, w * v, jant.darkened(0.35))
+		Malzeme._silindir(y, Vector3(s * 0.02, 0, 0), Vector3(s * 0.09, 0, 0), 0.042, 0.038, jant, 12)
+		for i in 12:
+			var t0 = TAU * i / 12.0; var t1 = TAU * (i + 1) / 12.0
+			y.ucgen(Vector3(s * 0.092, 0, 0), Vector3(s * 0.09, sin(t0) * 0.038, cos(t0) * 0.038), Vector3(s * 0.09, sin(t1) * 0.038, cos(t1) * 0.038), Vector3(s, 0, 0), jant.darkened(0.15))
+	var g = ArrayMesh.new(); y.ekle(g, Malzeme.m.aksam)
 	return g

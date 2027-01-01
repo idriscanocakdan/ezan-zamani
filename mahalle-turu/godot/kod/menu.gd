@@ -25,6 +25,7 @@ Oyunda kullanılan harita veri tabanının kopyasını isteyen herkese ODbL kaps
 Bu oyun bağımsız bir eğlence ürünüdür. Ünye Belediyesi'nin ya da başka bir resmi kurumun uygulaması değildir. Binaların görünüşü temsilîdir, dükkân tabelaları yalnızca tür gösterir, işletme adı ve logosu kullanılmaz. Dükkânının tabelasının kaldırılmasını istersen mağaza sayfasındaki iletişim adresine yaz. Gerçek trafikte yön bulmak için kullanılmaz."""
 var d: Dunya
 var hedef_modu := false
+var _sokaklar: Array = JSON.parse_string(FileAccess.get_file_as_string("res://veri/sokaklar.json"))
 var konum := Vector2(41.1262, 37.2854)
 var _sira := 0
 var _sec := {}
@@ -68,12 +69,12 @@ func _yerles() -> void:
 	panel.position = Vector2(24, 24); panel.size = Vector2(420, 0)
 func ac(hedefe: bool) -> void:
 	hedef_modu = hedefe; show(); _sec = {}; kutu.text = ""; _listele([])
-	baslik.text = "Nereye gitmek istersin?" if hedefe else "Nerede sürmek istersin?"
+	baslik.text = "Nereye gitmek istersin?" if hedefe else "Hangi cadde, sokakta başlamak istersin?"
 	not_.text = "Cadde veya sokak adı yaz. Yakınındaki yollarda arar." if hedefe else "Adını yaz ya da haritada yerine dokun."
 	tamam.text = "Yol tarifi al" if hedefe else "Başla"; tamam.disabled = hedefe; geri.visible = hedefe or d.c != null
-	if not hedefe: sec({"ad": "Ünye", "ust": "Ordu", "la": 41.1262, "lo": 37.2854}); harita.k = 210; harita.m = Vector2(37.2854, Harita.my(41.05))
+	if not hedefe: harita.k = 6000; harita.m = Vector2(37.2860, Harita.my(41.1300)); _listele(_bas_sokak("")); tamam.disabled = true
 	else: harita.k = 6000; harita.m = Vector2(konum.y, Harita.my(konum.x)); harita.igne = Vector2.INF
-	if not hedefe and d.sunucu == "": not_.text = "Şimdilik yalnızca Ünye açık. Diğer şehirler sırada."
+	if not hedefe: not_.text = "Ünye'den bir sokak seç, adını yaz ya da haritaya dokun."; kutu.placeholder_text = "Cadde veya sokak adı"
 	if hedefe:
 		var t := Tarih.liste(konum.x, konum.y)
 		if t: not_.text = "Sokak adı yaz ya da bir tarihi yer seç."; _listele(t)
@@ -81,7 +82,7 @@ func ac(hedefe: bool) -> void:
 func sec(y: Dictionary) -> void:
 	_sec = y; tamam.disabled = false; not_.text = str(y.ad) + (", " + y.ust if y.get("ust", "") else "")
 	if d.sunucu == "" and not hedef_modu and not Yerel.var_mi(y.la, y.lo): # olmayan haritayı bekletme
-		tamam.disabled = true; not_.text += " henüz açık değil. Şimdilik Ünye'de sürebilirsin."
+		tamam.disabled = true; not_.text += " henüz açık değil. Ünye'den bir yer seç."
 func _tamam() -> void:
 	if _sec.is_empty(): return
 	hide(); (hedef if hedef_modu else basla).emit(_sec.la, _sec.lo, str(_sec.ad))
@@ -92,11 +93,15 @@ func _listele(l: Array) -> void:
 		dugme_yap(b, Color("#eef2fb"), Color("#1d2a44"), 19); liste.add_child(b)
 		b.pressed.connect(func() -> void: sec(y); harita.git(y); _listele([]); kutu.release_focus())
 	panel.size.y = 0
+func _bas_sokak(t: String) -> Array:
+	var s := Harita.sade(t.strip_edges())
+	return _sokaklar.filter(func(y: Array) -> bool: return s == "" or s in Harita.sade(y[0])).slice(0, 5).map(func(y: Array) -> Dictionary: return {"ad": y[0], "ust": "", "la": y[1], "lo": y[2]})
 func _yazildi(t: String) -> void:
 	_sira += 1
 	var n := _sira
 	await get_tree().create_timer(0.35).timeout
 	if n != _sira: return
+	if not hedef_modu: _listele(_bas_sokak(t)); return
 	if t.strip_edges().length() < 2: _listele([]); return
 	var l := [] if hedef_modu else harita.ara(t)
 	var la := konum

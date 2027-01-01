@@ -10,6 +10,8 @@ var ad := ""
 var kalan := 0.0
 var siradaki := {} # {m, yon, ad}
 var hesap := false
+var yaya := false # yürürken U dönüşü uyarısı yok
+var sessiz := false # hikâye hedefi: varışı hikâye söyler
 var _i := 0
 var _disari := 0.0
 var _son := Vector2.INF
@@ -21,17 +23,18 @@ func _ready() -> void:
 	var s := ShaderMaterial.new(); s.shader = Shader.new()
 	s.shader.code = "shader_type spatial; render_mode unshaded, skip_vertex_transform, shadows_disabled, cull_disabled; void vertex(){ VERTEX=(MODELVIEW_MATRIX*vec4(VERTEX,1.0)).xyz*0.9925; } void fragment(){ float o=fract(UV.y/7.0 - TIME*0.5 + abs(UV.x-0.5)*0.5); ALBEDO=mix(vec3(0.02,0.19,0.85),vec3(0.55,0.75,1.0),step(0.82,o)); ALPHA=0.78*smoothstep(0.0,0.08,UV.x)*smoothstep(1.0,0.92,UV.x); }"
 	material_override = s
-func iptal() -> void: yol.clear(); donus = []; hedef = Vector2.INF; siradaki = {}; mesh = null; hesap = false
+func iptal() -> void: sessiz = false; yol.clear(); donus = []; hedef = Vector2.INF; siradaki = {}; mesh = null; hesap = false
 
-func kur(p: Vector2, h: Vector2, pad: String) -> void:
-	hedef = h; ad = pad; hesap = true; _disari = 0.0
+func kur(p: Vector2, h: Vector2, pad: String, ses := true) -> void:
+	sessiz = not ses; hedef = h; ad = pad; hesap = true; _disari = 0.0
 	var b := d.c.ll(p)
 	var r := [] if d.sunucu == "" else await d._indir(d.sunucu + "/api/rota?noktalar=%.6f,%.6f,%.6f,%.6f" % [b.x, b.y, h.x, h.y])
 	if hedef != h: return
 	hesap = false
 	var j: Variant = JSON.parse_string(r[0].get_string_from_utf8()) if r else (Yerel.rota(d, p, d.c.xz(h.x, h.y)) if d.sunucu == "" else null)
 	if not j is Dictionary or not j.has("yol"):
-		iptal(); hata.emit("Hedef 30 km'den uzak. Haritadan yeni yer seç." if j is Dictionary and j.get("hata") == "uzak" else "Oraya arabayla yol bulunamadı"); return
+		iptal()
+		if not sessiz: hata.emit("Hedef 30 km'den uzak. Haritadan yeni yer seç." if j is Dictionary and j.get("hata") == "uzak" else "Oraya arabayla yol bulunamadı"); return
 	yol.clear(); boy.clear(); donus = j.donus; _i = 0; _son = Vector2.INF
 	var t := 0.0
 	for q: Array in j.yol:
@@ -49,14 +52,17 @@ func guncelle(dt: float, p: Vector2, a := 0.0) -> void:
 	_i = ei
 	var gid := boy[_i] + yol[_i].distance_to(Geometry2D.get_closest_point_to_segment(p, yol[_i], yol[_i + 1]))
 	kalan = boy[-1] - gid
-	if kalan < 22.0 and en < 25.0: iptal(); vardi.emit(); return
+	if kalan < (12.0 if yaya or sessiz else 22.0) and en < 25.0:
+		var sz := sessiz; iptal()
+		if not sz: vardi.emit()
+		return
 	siradaki = {"m": kalan, "yon": "var", "ad": ad}
 	for q: Dictionary in donus:
 		if q.m > gid + 4.0: siradaki = {"m": q.m - gid, "yon": q.yon, "ad": q.ad}; break
 	var yn := (yol[_i + 1] - yol[_i]).normalized()
-	if yn.dot(Vector2(sin(a), cos(a))) < -0.6 and siradaki.m > 15.0: siradaki = {"m": 0.0, "yon": "u", "ad": "Geri dön"}
+	if not yaya and yn.dot(Vector2(sin(a), cos(a))) < -0.6 and siradaki.m > 15.0: siradaki = {"m": 0.0, "yon": "u", "ad": "Geri dön"}
 	_disari = _disari + dt if en > 38.0 else 0.0
-	if _disari > 3.0 and not hesap: kur(p, hedef, ad); return
+	if _disari > 3.0 and not hesap: kur(p, hedef, ad, not sessiz); return
 	if _son.distance_to(p) > 25.0: _son = p; _ciz(p)
 
 func _ciz(p: Vector2) -> void:

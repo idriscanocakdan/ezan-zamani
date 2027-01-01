@@ -17,6 +17,53 @@ static func cikti(c: Cografya, p: Vector2, tur: String) -> bool:
 	for z: Array in CIKAR:
 		if z[2] == tur and c.xz(z[0], z[1]).distance_to(p) < 20.0: return true
 	return false
+const CARSI := "Orta Çarşı Caddesi" # krem cephe, beyaz silme, bordo tente, kahverengi tabela bandı
+const ARASTA := "Kazancılar Caddesi" # bakırcıların koyu ahşap çatkılı sokağı
+static func carsi_mi(ad: String) -> int: return 1 if ad == CARSI else (2 if ad == ARASTA else 0)
+static func carsi_cephe(k: Karo, es: Yigin, ba: Yigin, de: Yigin, ne: int, A: Vector3, X: Vector3, N: Vector3, l: float, boy: float, kat: int, no: int) -> void:
+	var n := maxi(1, floori(l / 2.9)); var gen := l / n; var M := A + X * (l / 2.0)
+	var beyaz := Color("#f4f1e8"); var ahsap := Color("#4a2a1c"); var bant := Color("#8a4a22") if ne == 1 else Color("#5b3020")
+	# dükkân katı: tabela bandı, sütunlar, eşik
+	es.kutu(M + N * 0.10 + Vector3(0, 3.12, 0), X, N, Vector3(l, 0.62, 0.2), bant, true)
+	es.kutu(M + N * 0.08 + Vector3(0, 0.12, 0), X, N, Vector3(l, 0.26, 0.16), Color("#3c3a38"))
+	for g in n + 1: es.kutu(A + X * clampf(gen * g, 0.13, l - 0.13) + N * 0.09 + Vector3(0, 1.45, 0), X, N, Vector3(0.24, 2.75, 0.18), bant if ne == 1 else ahsap)
+	if ne == 1:
+		for f in range(1, kat + 1): # kat silmeleri ve saçak kornişi
+			var h := minf(3.5 + (f - 1) * 3.0, boy - 0.2)
+			es.kutu(M + N * 0.09 + Vector3(0, h, 0), X, N, Vector3(l, 0.14, 0.18), beyaz, true); es.kutu(M + N * 0.05 + Vector3(0, h - 0.16, 0), X, N, Vector3(l, 0.10, 0.10), beyaz, true)
+		es.kutu(M + N * 0.2 + Vector3(0, boy - 0.12, 0), X, N, Vector3(l, 0.2, 0.42), beyaz, true)
+		for s: float in [0.16, l - 0.16]: es.kutu(A + X * s + N * 0.05 + Vector3(0, (boy + 3.5) / 2.0, 0), X, N, Vector3(0.3, boy - 3.6, 0.1), beyaz)
+		# boydan boya bordo tente
+		var t0 := M + N * 0.2 + Vector3(0, 2.82, 0); var x := X * (l / 2.0 - 0.1); var u := N * 1.45 + Vector3(0, -0.5, 0); var kol := Color(["#8e1626", "#9c1c2c", "#861322"][no % 3])
+		ba.dort(t0 - x, t0 + x, t0 + x + u, t0 - x + u, (N * 0.35 + Vector3.UP).normalized(), kol); ba.dort(t0 - x, t0 + x, t0 + x + u, t0 - x + u, -(N * 0.35 + Vector3.UP).normalized(), kol.darkened(0.4))
+		ba.dort(t0 - x + u, t0 + x + u, t0 + x + u - Vector3(0, 0.24, 0), t0 - x + u - Vector3(0, 0.24, 0), N, kol.lightened(0.08))
+		for s: float in [-1.0, 1.0]: ba.ucgen(t0 + x * s, t0 + x * s + u, t0 + x * s + Vector3(0, -0.5, 0), X * s, kol.darkened(0.2))
+	else:
+		for f in range(1, kat + 1): es.kutu(M + N * 0.06 + Vector3(0, minf(3.5 + (f - 1) * 3.0, boy - 0.15), 0), X, N, Vector3(l, 0.2, 0.12), ahsap, true)
+		for g in n + 1: es.kutu(A + X * clampf(gen * g, 0.09, l - 0.09) + N * 0.06 + Vector3(0, (boy + 3.5) / 2.0, 0), X, N, Vector3(0.17, boy - 3.5, 0.12), ahsap)
+		es.kutu(M + N * 0.35 + Vector3(0, boy, 0), X, N, Vector3(l + 0.5, 0.14, 0.8), ahsap, true)
+	# dükkân önü: askılık, kasa, bakır kap
+	var R := RandomNumberGenerator.new(); R.seed = no * 31 + int(l * 10.0)
+	for g in n:
+		if R.randf() < 0.45: continue
+		var o := A + X * (gen * (g + 0.5)) + N * 0.75; var q := Vector2(o.x, o.z); o.y = k.y(q)
+		if ne == 2 or R.randf() < 0.3: # tezgâh
+			de.kutu(o + Vector3(0, 0.3, 0), X, N, Vector3(1.3, 0.6, 0.6), Color("#6b4630"))
+			for a in 5: var m := o + X * (-0.48 + a * 0.24) + Vector3(0, 0.6, 0); var h := R.randf_range(0.1, 0.24); Malzeme._silindir(de, m, m + Vector3(0, h, 0), 0.09, 0.065, Color(["#b5651d", "#c87533", "#a8561c"][a % 3]) if ne == 2 else Color(["#c0392b", "#e0a030", "#4d8b3a", "#d9d4c8"][R.randi() % 4]), 8)
+		else: # giysi askılığı
+			Malzeme._silindir(de, o - X * 0.6 + Vector3(0, 1.5, 0), o + X * 0.6 + Vector3(0, 1.5, 0), 0.018, 0.018, Color("#b9bec2"), 5)
+			for s: float in [-0.6, 0.6]: Malzeme._silindir(de, o + X * s, o + X * s + Vector3(0, 1.5, 0), 0.018, 0.018, Color("#b9bec2"), 5)
+			for a in 9: de.kutu(o + X * (-0.5 + a * 0.125) + Vector3(0, 1.08 - 0.06 * (a % 3), 0), X, N, Vector3(0.05, 0.72, 0.42), Color(["#22324f", "#b6372f", "#e9e4d8", "#2f6b4a", "#1c1c1f", "#c98f3a", "#7a3b5d"][R.randi() % 7]), true)
+static func arasta_lamba(k: Karo, es: Yigin) -> void: # sokağın üstündeki demir kemerler ve fenerler
+	for yo: Dictionary in k.yollar:
+		if yo.ad != ARASTA: continue
+		for q: Array in k._yuru(yo.p, 16.0, 8.0):
+			var n := Vector2(-q[1].y, q[1].x); var w: float = yo.en / 2.0 + 0.9; var son := Vector3.INF
+			for a in 9:
+				var u := -1.0 + a / 4.0; var z: Vector2 = q[0] + n * (w * u); var v := Vector3(z.x, k.y(q[0]) + 4.1 + 0.6 * (1.0 - u * u), z.y)
+				if son != Vector3.INF: Malzeme._silindir(es, son, v, 0.025, 0.025, Color("#1c1a19"), 5)
+				son = v
+			var o := Vector3(q[0].x, k.y(q[0]) + 4.25, q[0].y); es.kutu(o, Vector3.RIGHT, Vector3.BACK, Vector3(0.24, 0.36, 0.24), Color("#e8d9a8"), true); es.kutu(o + Vector3(0, 0.23, 0), Vector3.RIGHT, Vector3.BACK, Vector3(0.34, 0.08, 0.34), Color("#1c1a19"), true)
 static func bolge(c: Cografya, l: Array, p: Vector2) -> bool:
 	return l.any(func(z: Array) -> bool: return c.xz(z[0], z[1]).distance_to(p) < z[2])
 

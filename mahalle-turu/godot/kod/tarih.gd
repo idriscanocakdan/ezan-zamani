@@ -18,6 +18,7 @@ var _ad := Label.new()
 var _yazi := Label.new()
 var _t := 0.0
 var _son := -1
+var yaya := false
 static func liste(la: float, lo: float) -> Array:
 	var o := YER.map(func(y: Array) -> Dictionary: return {"ad": y[0], "ust": "%.1f km" % Vector2((y[2] - lo) * 84.0, (y[1] - la) * 110.6).length(), "la": y[1], "lo": y[2]})
 	return o if o.any(func(y: Dictionary) -> bool: return y.ust.to_float() < 6.0) else []
@@ -40,4 +41,4 @@ func guncelle(dt: float, la: float, lo: float, acik: bool) -> void:
 		if not g.has(YER[s][0]): g.append(YER[s][0]); Kayit.yaz("gezilen", g)
 		_ad.text = "%s   %d/%d" % [YER[s][0], g.size(), YER.size()]; _yazi.text = YER[s][3]
 	_kart.visible = _t > 0.0 and acik
-	var en2 := minf(430.0, size.x - 40.0); _kart.size = Vector2(en2, 0); _kart.position = Vector2((size.x - en2) / 2.0, 168)
+	var en2 := minf(430.0, size.x - 40.0); _kart.size = Vector2(en2, 0); _kart.position = Vector2((size.x - en2) / 2.0, (size.y - 170.0 if size.x > size.y else size.y - 420.0) if yaya else 168.0)
