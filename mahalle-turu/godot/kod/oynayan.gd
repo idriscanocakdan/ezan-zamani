@@ -54,6 +54,7 @@ func her(dt: float) -> void:
 	if n.ui.yakit < 0.15: n.ui.yakit = 1.0; print("oy   depo dolduruldu")
 	var q := h.hedef(); var u := q.distance_to(p)
 	if u < _uz - 4.0 or h.su_an().t == "takip": _uz = u; _uzt = t
+	if n.ui.sikis: n._yola_don(); print("oy   yola dön ", adi, " ", n.dunya.c.ll(p))
 	if t - _uzt > 100.0: # oyuncu burada bırakırdı
 		print("oy   TAKILDI ", adi, " hedefe ", int(u), " m, yer ", n.dunya.c.ll(p), " hedef ", n.dunya.c.ll(q), " yayan ", n.yayan, " karo ", n.dunya.karo(q) != null, " rota ", n.rota.yol.size())
 		_uz = 1e9; _uzt = t; takil += 1

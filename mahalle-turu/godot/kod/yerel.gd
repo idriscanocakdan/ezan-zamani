@@ -41,8 +41,8 @@ static func isler(d: Dunya, p: Vector2) -> Array:
 	o.sort_custom(func(x: Dictionary, z: Dictionary) -> bool: return x.m < z.m)
 	return o
 
-static var _d := []
-static func _dar() -> Array:
+static var _d := {}
+static func _dar() -> Dictionary:
 	if _d.is_empty(): _d = JSON.parse_string(FileAccess.get_file_as_string("res://veri/dar.json"))
 	return _d
 static func rota(d: Dunya, a: Vector2, b: Vector2) -> Dictionary:
@@ -50,18 +50,21 @@ static func rota(d: Dunya, a: Vector2, b: Vector2) -> Dictionary:
 	var no := {}
 	var ad := {}
 	var tek: Array[Vector2i] = []
+	var kap := {} # bina kestiği için geçilmeyen parçalar
+	for q: Array in _dar().kapali:
+		var k1 := Vector2i((d.c.xz(q[0], q[1]) * 2.0).round()); var k2 := Vector2i((d.c.xz(q[2], q[3]) * 2.0).round()); kap[[k1, k2]] = true; kap[[k2, k1]] = true
 	for y: Dictionary in _yollar(d):
-		var son := -1
+		var son := -1; var sk := Vector2i.ZERO
 		for q: Vector2 in y.p:
 			var k := Vector2i((q * 2.0).round())
 			if not no.has(k): no[k] = no.size(); A.add_point(no[k], q, 1.0)
-			if son >= 0 and son != no[k]:
+			if son >= 0 and son != no[k] and not kap.has([sk, k]):
 				A.connect_points(son, no[k], not y.tek)
 				if y.tek: tek.append(Vector2i(son, no[k]))
 				ad[Vector2i(son, no[k])] = y.ad; ad[Vector2i(no[k], son)] = y.ad
-			son = no[k]
+			son = no[k]; sk = k
 	if no.is_empty(): return {}
-	for q: Array in _dar(): # binaların yola taştığı dar geçitler son çare (tools/dar_yol.py)
+	for q: Array in _dar().dar: # binaların yola taştığı dar geçitler son çare (tools/dar_yol.py)
 		var k := Vector2i((d.c.xz(q[0], q[1]) * 2.0).round())
 		if no.has(k): A.set_point_weight_scale(no[k], 4.0)
 	var kume := {}; var buyuk := [] # ana yol ağından kopuk parçalar elenir: hedef en yakın ulaşılır yola bağlanır

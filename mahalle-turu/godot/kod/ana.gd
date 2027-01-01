@@ -160,6 +160,7 @@ func _dugme(ad: String) -> void:
 	if ad == "getir": _getir()
 	if ad == "bakis": kam_tur = (kam_tur + 1) % KAM.size()
 	if ad == "menu": ui.sifirla(); ui.hide(); duraklat.araba_var = araba_var; duraklat.ac()
+	if ad == "kurtar": _yola_don()
 	if ad == "birak" and gorev.rol: ad = "gorev"
 	if ad == "katla" and ui.katla_t > 0.0:
 		var n := ui.katla; ui.katla_t = 0.0
@@ -179,6 +180,19 @@ func _dugme(ad: String) -> void:
 	if ad == "garaj": ui.hide(); _garaj_a = araba.a + 0.6; garaj.ac()
 	if ad == "yakit": ui.hide(); yakitci.ac(ui.yakit, BAKIM - km)
 
+var _sk_p := Vector2.INF
+var _sk_t := 0.0
+func _yola_don() -> void: # sıkışan arabayı yol tarifinin az ilerisine, tarif yoksa en yakın yola koy
+	var q := Vector2.INF; var e := Vector2.ZERO
+	for i in range(rota._i, rota.yol.size() - 1):
+		var z := rota.yol[i + 1]
+		if z.distance_to(araba.p) > 9.0 and z.distance_to(araba.p) < 60.0 and _acik_yer(z): q = z; e = (rota.yol[mini(i + 2, rota.yol.size() - 1)] - rota.yol[i]).normalized(); break
+	if q == Vector2.INF:
+		for l: Array in dunya.yerler(araba.p, 90.0):
+			if l[0].distance_to(araba.p) > 6.0 and _acik_yer(l[0]): q = l[0]; e = Vector2(sin(l[1]), cos(l[1])); break
+	if q == Vector2.INF: return
+	araba.koy(q, atan2(e.x, e.y)); trafik.sifirla(); kam_a = araba.a; _sk_t = 0.0; ui.sikis = false
+func _acik_yer(q: Vector2) -> bool: return dunya.karo(q) != null and dunya.yakin("duvarlar", q, 1.6).all(func(s: Dictionary) -> bool: return Geometry2D.get_closest_point_to_segment(q, s.a, s.b).distance_to(q) > 1.5)
 func _duraktan(ne: String) -> void:
 	if ne == "bastan":
 		Kayit.yaz("hikaye", null); Kayit.yaz("araba_var", false); Kayit.yaz("kalici", []); Kayit.yaz("konum", null); get_tree().reload_current_scene()
@@ -333,6 +347,8 @@ func _process(dt: float) -> void:
 	var once := araba.p
 	araba.bos_depo = ui.yakit <= 0.0
 	if not yayan: araba.adim(dt, g, [])
+	if _sk_p.distance_to(araba.p) > 2.5 or yayan: _sk_p = araba.p; _sk_t = 0.0; ui.sikis = false
+	elif (g.gaz > 0.0 or g.fren > 0.0) and ui.yakit > 0.0: _sk_t += dt; ui.sikis = _sk_t > 3.5
 	var e := ui.yakit; var gidilen := once.distance_to(araba.p)
 	ui.yakit = maxf(0.0, ui.yakit - gidilen / 12000.0)
 	if floori(e * 20.0) != floori(ui.yakit * 20.0): Kayit.yaz("yakit", ui.yakit)

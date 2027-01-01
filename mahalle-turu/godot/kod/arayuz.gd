@@ -51,6 +51,7 @@ func _kutular() -> Dictionary:
 		return o
 	var o := {"sol": Rect2(28, h - 176, 128, 142), "sag": Rect2(168, h - 176, 128, 142), "fren": Rect2(w - 290, h - 156, 124, 122), "gaz": Rect2(w - 152, h - 224, 120, 190),
 		"drift": Rect2(w - 290, h - 236, 124, 66), "el": Rect2(w - 378, h - 124, 74, 74), "menu": Rect2(w - 104, 24, 80, 72), "korna": Rect2(w - 194, 24, 80, 72), "bakis": Rect2(w - 284, 24, 80, 72), "radyo": Rect2(w - 284, 106, 260, 54), "nereye": Rect2(28, 256, 168, 58), "in": Rect2(28, 326, 168, 58), "yakit": Rect2(28, 208, 168, 34)}
+	if sikis: o["kurtar"] = Rect2(w / 2 - 110, h - 300, 220, 64)
 	if gorev.rol: o["birak"] = Rect2(28, 400, 168, 54)
 	if katla_t > 0.0: o["katla"] = Rect2(w / 2 - 190, 276, 380, 60)
 	return o
@@ -72,7 +73,7 @@ func _input(e: InputEvent) -> void:
 					_parmak[e.index] = k
 					if k == "el": g.el = not g.el
 					elif k == "kos": kos = not kos; _ogren("kos")
-					elif k in ["menu", "katla", "birak", "bakis", "radyo", "nereye", "yakit", "in", "eylem", "dolmus", "getir"]: dugme.emit(k)
+					elif k in ["menu", "katla", "kurtar", "birak", "bakis", "radyo", "nereye", "yakit", "in", "eylem", "dolmus", "getir"]: dugme.emit(k)
 			if yaya and not _parmak.has(e.index) and e.position.x < size.x * 0.45 and e.position.y > size.y * 0.5: _joy_i = e.index; _joy_o = e.position; joy = Vector2.ZERO
 		else: _parmak.erase(e.index)
 	elif e is InputEventScreenDrag and _parmak.get(e.index, "") in ["sol", "sag", "gaz", "fren"]:
@@ -102,6 +103,7 @@ func _yaya_ciz(K: Dictionary, orta: float) -> void:
 	var o := _joy_o if _joy_i >= 0 else Vector2(150, size.y - 140); draw_circle(o, 78, CAM, true, -1, true); draw_circle(o, 78, Color(1, 1, 1, 0.5), false, 2, true); draw_circle(o + joy * 52.0, 34, Color(1, 1, 1, 0.85), true, -1, true)
 	_ortak(K); _kut(Rect2(size.x - 284, 24, 168, 42), SARI, 10); _yaz("%d kredi" % gorev.kredi, Vector2(size.x - 200, 45), 20, Color("#101828"))
 # Menü düğmesi, reklamla ikiye katlama ve ilk kullanımda ipuçları
+var sikis := false # araba sıkıştı: "Yola dön" çıkar
 var katla := 0
 var katla_t := 0.0
 var _ogr: Array = Kayit.al("ogrendi", [])
@@ -165,6 +167,7 @@ func _draw() -> void:
 	_yaz("Fren", K.fren.get_center(), 24); _yaz("Gaz", K.gaz.get_center(), 28); _yaz("Drift", K.drift.get_center(), 22); _yaz("P", K.el.get_center(), 30)
 	_yaz("Korna", K.korna.get_center(), 19); _yaz("Bakış", K.bakis.get_center(), 19); _ortak(K)
 	_yaz("Nereye?" if rota.hedef == Vector2.INF else "Tarifi bitir", K.nereye.get_center(), 22); _yaz("Arabadan in", K["in"].get_center(), 21)
+	if K.has("kurtar"): _kut(K.kurtar, SARI, 18, 2); _yaz("Yola dön", K.kurtar.get_center(), 24, Color("#101828"))
 	if K.has("birak"): _kut(K.birak, Color("#8a2b2b"), 22); _yaz("İşi bırak", K.birak.get_center(), 22)
 	_kut(Rect2(size.x - 228, 170, 204, 42), SARI, 10); _yaz("%d kredi" % gorev.kredi, Vector2(size.x - 126, 191), 20, Color("#101828"))
 	var gs := gorev.satir()

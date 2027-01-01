@@ -7,7 +7,7 @@ AG = {'trunk': .8, 'primary': .8, 'secondary': .85, 'tertiary': .9, 'unclassifie
 mx = math.cos(math.radians(41.13)) * 111320
 m = lambda a, b: math.hypot((a[0] - b[0]) * 110574, (a[1] - b[1]) * mx)
 G, P = {}, {}; gor = set()
-DAR = {tuple(q) for q in json.load(open(K + 'dar.json'))} # tools/dar_yol.py
+DJ = json.load(open(K + 'dar.json')); DAR = {tuple(q) for q in DJ['dar']}; KAPALI = {frozenset((tuple(q[:2]), tuple(q[2:]))) for q in DJ['kapali']} # tools/dar_yol.py
 for f in glob.glob(K + 'paket/*.gz'):
     d = json.loads(gzip.open(f).read()); d = d['elements'] if isinstance(d, dict) else d
     for e in d:
@@ -15,6 +15,7 @@ for f in glob.glob(K + 'paket/*.gz'):
         if h not in AG or 'geometry' not in e: continue
         g = [(round(q['lat'], 6), round(q['lon'], 6)) for q in e['geometry']]
         for a, b in zip(g, g[1:]):
+            if frozenset((a, b)) in KAPALI: continue
             w = m(a, b) * AG[h] * (6 if a in DAR and b in DAR else 1); G.setdefault(a, {})[b] = w; G.setdefault(b, {})
             if t.get('oneway') not in ('yes', 'true', True): G[b][a] = w
 # ana ağ: en büyük karşılıklı ulaşılır küme (yaklaşık)
