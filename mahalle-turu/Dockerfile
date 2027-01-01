@@ -2,7 +2,7 @@ FROM node:24-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
-COPY index.html gizlilik.html style.css server.mjs karo.mjs overture.mjs hava.mjs rota.mjs meslek.mjs ./
+COPY index.html gizlilik.html style.css server.mjs karo.mjs overture.mjs hava.mjs rota.mjs meslek.mjs sira.mjs ./
 COPY js js
 COPY --chown=node veri veri
 COPY vendor vendor

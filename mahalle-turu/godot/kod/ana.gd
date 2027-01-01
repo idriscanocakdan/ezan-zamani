@@ -13,6 +13,7 @@ var menu := Menu.new()
 var magaza := Magaza.new()
 var reklam := Reklam.new()
 var garaj := Garaj.new()
+var sirala := Sirala.new()
 var yakitci := Yakitci.new()
 var _garaj_a := 0.0
 var kam := Camera3D.new()
@@ -40,6 +41,8 @@ func _ready() -> void:
 	add_child(magaza); add_child(reklam); magaza.ileti.connect(soyle); ui.yakit = Kayit.al("yakit", 1.0)
 	garaj.ar = araba; garaj.gorev = gorev; garaj.magaza = magaza; k.add_child(garaj); garaj.kapandi.connect(func() -> void: ui.show()); garaj.kur()
 	garaj.degisti.connect(func() -> void: canli.gorunum("#" + araba.boya.albedo_color.to_html(false), araba.arac))
+	sirala.canli = canli; k.add_child(sirala); sirala.kapandi.connect(func() -> void: ui.show())
+	sirala.degisti.connect(func() -> void: canli.gorunum("#" + araba.boya.albedo_color.to_html(false), araba.arac))
 	yakitci.magaza = magaza; k.add_child(yakitci); yakitci.kapandi.connect(func() -> void: ui.show()); yakitci.secildi.connect(_yakit)
 	menu.d = dunya; k.add_child(menu); menu.hide(); menu.basla.connect(git)
 	menu.hedef.connect(func(a: float, b: float, s: String) -> void: ui.show(); rota.kur(araba.p, Vector2(a, b), s))
@@ -103,6 +106,7 @@ func _dugme(ad: String) -> void:
 		if gorev.rol: gorev.birak(); soyle("İş bırakıldı"); return
 		ui.hide(); gorev.ac(dunya.c.ll(araba.p))
 	if ad == "garaj": ui.hide(); _garaj_a = araba.a + 0.6; garaj.ac()
+	if ad == "sira": ui.hide(); sirala.ac()
 	if ad == "yakit" and not magaza.sinirsiz(): ui.hide(); yakitci.ac(ui.yakit)
 	if ad == "yer": ui.hide(); menu.ac(false)
 
@@ -221,6 +225,7 @@ func _resimler() -> void:
 	if arg.has("hedef"):
 		var h: PackedStringArray = arg.hedef.split(","); await rota.kur(araba.p, Vector2(h[0].to_float(), h[1].to_float()), h[2]); print("rota ", rota.yol.size(), " ", rota.siradaki)
 	if arg.has("garaj"): _dugme("garaj"); garaj._bak_arac = arg.garaj.to_int(); garaj._bak_renk = arg.get("renk", "0").to_int(); garaj._ciz(); _garaj_a = araba.a + arg.get("don", "0.7").to_float()
+	if arg.has("sira"): await get_tree().create_timer(1.5).timeout; _dugme("sira")
 	if arg.has("yakit"): _dugme("yakit")
 	if arg.has("panel"): ui.hide(); gorev.ac(dunya.c.ll(araba.p))
 	if arg.has("meslek"):

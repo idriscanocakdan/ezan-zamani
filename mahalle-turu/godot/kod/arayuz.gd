@@ -32,7 +32,7 @@ func _kutular() -> Dictionary:
 	var w := size.x
 	var h := size.y
 	return {"sol": Rect2(28, h - 176, 128, 142), "sag": Rect2(168, h - 176, 128, 142), "fren": Rect2(w - 290, h - 156, 124, 122), "gaz": Rect2(w - 152, h - 224, 120, 190),
-		"drift": Rect2(w - 290, h - 236, 124, 66), "el": Rect2(w - 378, h - 124, 74, 74), "korna": Rect2(w - 84, 24, 60, 60), "bakis": Rect2(w - 156, 24, 60, 60), "far": Rect2(w - 228, 24, 60, 60), "radyo": Rect2(w - 228, 96, 204, 54), "nereye": Rect2(28, 280, 168, 54), "yer": Rect2(28, 454, 168, 40), "garaj": Rect2(28, 400, 168, 48), "yakit": Rect2(28, 208, 168, 34), "gorev": Rect2(28, 340, 168, 54)}
+		"drift": Rect2(w - 290, h - 236, 124, 66), "el": Rect2(w - 378, h - 124, 74, 74), "korna": Rect2(w - 84, 24, 60, 60), "bakis": Rect2(w - 156, 24, 60, 60), "far": Rect2(w - 228, 24, 60, 60), "radyo": Rect2(w - 228, 96, 204, 54), "nereye": Rect2(28, 276, 168, 50), "gorev": Rect2(28, 332, 168, 46), "garaj": Rect2(28, 384, 168, 46), "sira": Rect2(28, 436, 168, 46), "yer": Rect2(28, 488, 168, 40), "yakit": Rect2(28, 208, 168, 34)}
 
 func _input(e: InputEvent) -> void:
 	if not is_visible_in_tree() or yukleniyor: _parmak.clear(); return
@@ -42,7 +42,7 @@ func _input(e: InputEvent) -> void:
 				if _kutular()[k].grow(8).has_point(e.position):
 					_parmak[e.index] = k
 					if k == "el": g.el = not g.el
-					elif k in ["bakis", "far", "radyo", "nereye", "yer", "gorev", "garaj", "yakit"]: dugme.emit(k)
+					elif k in ["bakis", "far", "radyo", "nereye", "yer", "gorev", "garaj", "yakit", "sira"]: dugme.emit(k)
 		else: _parmak.erase(e.index)
 	elif e is InputEventScreenDrag and _parmak.get(e.index, "") in ["sol", "sag", "gaz", "fren"]:
 		for k: String in ["sol", "sag", "gaz", "fren"]:
@@ -76,15 +76,15 @@ func _draw() -> void:
 	var K := _kutular()
 	var dik := size.y > size.x
 	var alt := size.y - (250.0 if dik else 0.0)
-	var orta := 380.0 if dik else 0.0
-	for k: String in ["sol", "sag", "fren", "gaz", "drift", "el", "korna", "bakis", "far", "radyo", "nereye", "yer", "gorev", "garaj"]:
+	var orta := 410.0 if dik else 0.0
+	for k: String in ["sol", "sag", "fren", "gaz", "drift", "el", "korna", "bakis", "far", "radyo", "nereye", "yer", "gorev", "garaj", "sira"]:
 		var on: bool = k in b or (k == "el" and g.el)
 		var c := CAM if not k in ["gaz", "nereye"] else Color(MAVI, 0.82)
 		_kut(K[k], SARI if on else c, 22 if k != "el" else 37, 3 if k == "gaz" else 0, Color(1, 1, 1, 0.75))
 	_ok(K.sol.get_center(), -1); _ok(K.sag.get_center(), 1)
 	_yaz("Fren", K.fren.get_center(), 24); _yaz("Gaz", K.gaz.get_center(), 28); _yaz("Drift", K.drift.get_center(), 22); _yaz("P", K.el.get_center(), 30)
 	_yaz("Korna", K.korna.get_center(), 15); _yaz("Bakış", K.bakis.get_center(), 15); _yaz("Far", K.far.get_center(), 17)
-	_yaz("Nereye?" if rota.hedef == Vector2.INF else "Tarifi bitir", K.nereye.get_center(), 22); _yaz("Yer değiştir", K.yer.get_center(), 17); _yaz("Garaj", K.garaj.get_center(), 21)
+	_yaz("Nereye?" if rota.hedef == Vector2.INF else "Tarifi bitir", K.nereye.get_center(), 22); _yaz("Yer değiştir", K.yer.get_center(), 17); _yaz("Garaj", K.garaj.get_center(), 21); _yaz("Sıralama", K.sira.get_center(), 21)
 	_yaz("Görevler" if gorev.rol == "" else "İşi bırak", K.gorev.get_center(), 22)
 	_kut(Rect2(size.x - 228, 160, 204, 42), SARI, 10); _yaz("%d kredi" % gorev.kredi, Vector2(size.x - 126, 181), 20, Color("#101828"))
 	var gs := gorev.satir()

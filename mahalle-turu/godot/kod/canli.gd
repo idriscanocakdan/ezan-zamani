@@ -15,6 +15,10 @@ signal mesaj(m: Dictionary)
 signal koptu
 
 func _init(pd: Dunya) -> void: d = pd
+static func kimlik() -> String: # cihazda üretilen gizli anahtar, kişisel bilgi içermez
+	var k: String = Kayit.al("kimlik", "")
+	if k == "": k = Crypto.new().generate_random_bytes(16).hex_encode(); Kayit.yaz("kimlik", k)
+	return k
 func baglan() -> void:
 	if d.sunucu == "": return
 	ws = WebSocketPeer.new()
@@ -26,7 +30,7 @@ func gir(renk: String, arac: int, adaylar: Array) -> int:
 	temizle()
 	var l := []
 	for s: Array in adaylar: var q := d.c.ll(s[0]); l.append([snappedf(q.x, 1e-7), snappedf(q.y, 1e-7), snappedf(s[1], 0.001)])
-	ben = {"t": "gir", "renk": renk, "arac": arac, "yer": l}
+	ben = {"t": "gir", "renk": renk, "arac": arac, "yer": l, "kimlik": kimlik(), "unvan": int(Kayit.al("unvan", 2))}
 	if not acik: return 0
 	yolla(ben)
 	var son := [-1]
@@ -37,7 +41,7 @@ func gir(renk: String, arac: int, adaylar: Array) -> int:
 	return 0
 func gorunum(renk: String, arac: int) -> void:
 	if ben: ben.renk = renk; ben.arac = arac
-	yolla({"t": "gorunum", "renk": renk, "arac": arac})
+	yolla({"t": "gorunum", "renk": renk, "arac": arac, "unvan": int(Kayit.al("unvan", 2))})
 func cik() -> void: ben = null; yolla({"t": "cik"}); temizle()
 func temizle() -> void:
 	for o: Dictionary in oyuncu.values(): o.dugum.queue_free()
@@ -60,7 +64,7 @@ func _process(dt: float) -> void:
 
 func _al(m: Dictionary) -> void:
 	if m.t == "yer": ad = m.ad; yer.emit(int(m.i))
-	elif m.t in ["is", "isd", "odul", "ara", "yakalandi", "varmadi"]: mesaj.emit(m)
+	elif m.t in ["is", "isd", "odul", "ara", "yakalandi", "varmadi", "sira"]: mesaj.emit(m)
 	elif m.t == "kim" and ben and oyuncu.has(int(m.id)): # arabasını değiştirdi
 		var e: Dictionary = oyuncu[int(m.id)]; _yeni(m); var y: Dictionary = oyuncu[int(m.id)]
 		for k: String in ["p", "a", "hp", "ha", "v", "hayalet", "hazir"]: y[k] = e[k]
@@ -90,10 +94,10 @@ func _yeni(m: Dictionary) -> void:
 	var c := MeshInstance3D.new(); c.mesh = Malzeme.m.parca[tr]; n.add_child(c)
 	for w: Vector3 in [Vector3(-0.75, 0.31, 1.3), Vector3(0.75, 0.31, 1.3), Vector3(-0.75, 0.31, -1.28), Vector3(0.75, 0.31, -1.28)]:
 		var t := MeshInstance3D.new(); t.mesh = Malzeme.m.teker; var o: float = ArabaModel.ARAC[tr].get("teker", 1.0); t.scale = Vector3.ONE * o; t.position = Vector3(w.x * ArabaModel.ARAC[tr].get("gen", 1.0), w.y * o, w.z); n.add_child(t)
-	var l := Label3D.new(); l.text = m.ad; l.font = load("res://gorsel/Overpass.ttf"); l.font_size = 64; l.outline_size = 18; l.pixel_size = 0.0048
+	var l := Label3D.new(); l.text = (m.tac + "\n" if m.has("tac") else "") + m.ad; l.font = load("res://gorsel/Overpass.ttf"); l.font_size = 64; l.outline_size = 18; l.pixel_size = 0.0048
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.position.y = 2.0; l.outline_modulate = Color("#123a8c"); l.no_depth_test = false; n.add_child(l)
 	var te := MeshInstance3D.new(); te.mesh = Malzeme.m.tepe; te.visible = false; n.add_child(te)
-	oyuncu[int(m.id)] = {"ad": m.ad, "dugum": n, "p": Vector2.ZERO, "a": 0.0, "hp": Vector2.ZERO, "ha": 0.0, "v": 0.0, "hayalet": true, "far": false, "hazir": false, "rol": 0, "etiket": l, "tepe": te}
+	oyuncu[int(m.id)] = {"ad": l.text, "dugum": n, "p": Vector2.ZERO, "a": 0.0, "hp": Vector2.ZERO, "ha": 0.0, "v": 0.0, "hayalet": true, "far": false, "hazir": false, "rol": 0, "etiket": l, "tepe": te}
 
 func guncelle(dt: float, ar: Araba, farlar: bool) -> void:
 	_sure += dt

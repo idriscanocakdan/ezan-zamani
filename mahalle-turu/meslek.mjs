@@ -21,7 +21,7 @@ export function ihlal(p, agir, now = Date.now()) {
 export function bitir(p, now = Date.now()) {
   const s = p.is; if (s?.rol !== 'kargo' || !p.k) return at(p, { t: 'is', rol: null, neden: 'yok' });
   if (metre(p.k, s.h) > KURAL.varis || (now - s.bas) / 1000 < s.d / KURAL.hiz) return at(p, { t: 'varmadi' });
-  p.is = null; const temiz = s.ihlal ? 0 : Math.round(s.deger * KURAL.temiz);
+  p.is = null; const temiz = s.ihlal ? 0 : Math.round(s.deger * KURAL.temiz); p.puan?.(s.deger + temiz);
   at(p, { t: 'odul', kredi: s.deger + temiz, neden: 'teslim', temiz });
 }
 export const bayrak = (p, now = Date.now()) => (p.k[4] & 3) | (p.is?.rol === 'kargo' ? 4 : p.is?.rol === 'polis' ? 8 : 0) | (p.aranan > now ? 16 : 0);
@@ -35,7 +35,7 @@ export function tik(players, dt, now = Date.now()) {
       const [k, m] = e;
       if (m < KURAL.mesafe && !((h.k[4] | k.k[4]) & 1)) s.dolum += dt / KURAL.sure; else s.dolum = Math.max(0, s.dolum - dt / KURAL.sure * .6);
       k.tehdit = Math.max(k.tehdit, s.dolum);
-      if (s.dolum >= 1) { k.aranan = 0; s.dolum = 0; s.kim = 0; at(h, { t: 'odul', kredi: KURAL.ceza, neden: 'polis', kim: k.ad }); at(k, { t: 'yakalandi', kredi: KURAL.ceza, kim: h.ad }); }
+      if (s.dolum >= 1) { k.aranan = 0; s.dolum = 0; s.kim = 0; h.yakalama = (h.yakalama || 0) + 1; if (h.yakalama <= 10) h.puan?.(KURAL.ceza); /* anlaşmalı yakalamaya sınır */ at(h, { t: 'odul', kredi: KURAL.ceza, neden: 'polis', kim: k.ad }); at(k, { t: 'yakalandi', kredi: KURAL.ceza, kim: h.ad }); }
     }
     at(h, { t: 'isd', ...(e && { kim: e[0].ad, yer: e[0].k.slice(0, 2), m: Math.round(e[1]) }), dolum: +s.dolum.toFixed(2) });
   }

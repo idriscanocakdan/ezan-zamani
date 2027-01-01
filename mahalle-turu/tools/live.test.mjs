@@ -44,3 +44,10 @@ test('arama adımları ve koordinat', () => {
   assert.equal(parseCoords('Ünye'), null);
 });
 test.after(() => { server.closeAllConnections(); server.close(); });
+test('takma ad aynı cihazda sabit kalır, gizli anahtar kimseye gitmez, sıralama yanıtlanır', async () => {
+  const a = client(), b = client(), k = 'ab'.repeat(16); await Promise.all([a.open, b.open]);
+  a.send({ t: 'gir', kimlik: k, unvan: 1, renk: '#000000', yer }); const ad = (await a.until(m => m.t === 'yer')).ad; a.send({ t: 'sira' });
+  const s = await a.until(m => m.t === 'sira'); assert.ok(s.yer && s.bitis > Date.now() / 1000);
+  b.send({ t: 'gir', renk: '#000000', yer }); await b.until(m => m.t === 'kim'); assert.ok(!JSON.stringify(b.log).includes(k));
+  a.ws.close(); await new Promise(r => setTimeout(r, 200)); const c = client(); await c.open; c.send({ t: 'gir', kimlik: k, yer }); assert.equal((await c.until(m => m.t === 'yer')).ad, ad); b.ws.close(); c.ws.close();
+});
