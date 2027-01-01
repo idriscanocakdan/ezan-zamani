@@ -100,19 +100,26 @@ func _ready() -> void:
 		ui.hide()
 		k.add_child(giris); k.move_child(menu, -1); await reklam.giris()
 		var son: Variant = Kayit.al("konum", null)
-		if son is Array and not arg.has("menu"): git(son[0], son[1], "Ünye"); return
+		var eski: bool = son is Array and not arg.has("menu")
+		if eski and Kayit.al("tanitim", false) and not arg.has("giris"): git(son[0], son[1], "Ünye"); return
 		if arg.has("menu"): menu.ac(false); _menu_dene(); return
-		giris.basla.connect(func() -> void: _profil_yaz(); git(Giris.BAS[0], Giris.BAS[1], Giris.BAS[2]))
-		giris.sokak.connect(func() -> void: menu.ac(false)); giris.kaynak.connect(func() -> void: menu.kaynak_ac(giris)); giris.hazir()
+		giris.basla.connect(_basla.bind(son if eski else null))
+		giris.sokak.connect(func() -> void: menu.ac(false)); giris.kaynak.connect(func() -> void: menu.kaynak_ac(giris)); giris.hazir(eski)
 		if arg.has("giris"): await get_tree().create_timer(2.0).timeout; get_viewport().get_texture().get_image().save_png(arg.resim); print("resim giris"); get_tree().quit()
 		return
 	var y: PackedStringArray = arg.get("yer", "41.1262,37.2854,Ünye").split(",")
 	git(y[0].to_float(), y[1].to_float(), y[2] if y.size() > 2 else "")
 
+func _basla(son: Variant) -> void:
+	if son is Array: git(son[0], son[1], "Ünye"); return
+	_profil_yaz(); git(Giris.BAS[0], Giris.BAS[1], Giris.BAS[2])
+func _giristen() -> void:
+	giris.bekle()
+	if not Profil.secildi(): _profil_yaz()
 func _profil_yaz() -> void:
 	profil.oyuncu = giris.oyuncu; profil._tamam()
 func git(la: float, lo: float, ad: String) -> void:
-	if giris.visible and giris.is_inside_tree(): giris.bekle(); if not Profil.secildi(): _profil_yaz()
+	if giris.visible and giris.is_inside_tree(): _giristen()
 	nokta = Vector2(la, lo); ui.show(); gorev.birak(); rota.iptal(); ui.yukleniyor = true; ui.yer = ad if dunya.sunucu else "Ünye"; canli.cik()
 	dunya.sifirla(Cografya.new(la, lo))
 	_hava_al()
@@ -129,6 +136,8 @@ func git(la: float, lo: float, ad: String) -> void:
 	if arg.has("arabada"): araba_var = true; araba.visible = true; _bin()
 	hava.guncelle(0, la, lo, araba.position, true)
 	farlar = hava.gece > 0.3
+	if giris.visible and giris.is_inside_tree() and not Kayit.al("tanitim", false): # şehir hazır; açılış takılmadan oynar
+		var a := Acilis.new(); a.kadin = int(Kayit.al("oyuncu", 0)) == 1; menu.add_sibling(a); await a.bitti; Kayit.yaz("tanitim", true)
 	giris.kapat(); ui.yukleniyor = false; ses.basla(); ui.kanal = ses.ad();
 	if not arg.has("hikayesiz"): hikaye.nerede = ben(); hikaye.baslat()
 	if arg.has("resim"): _resimler()

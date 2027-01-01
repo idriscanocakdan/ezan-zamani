@@ -34,7 +34,8 @@ func _yazi(t: String, b: int, c: Color) -> Label:
 	var l := Label.new(); l.text = t; l.add_theme_font_size_override("font_size", b); l.add_theme_color_override("font_color", c); return l
 func _boya() -> void:
 	for i in 2: Menu.dugme_yap(_kisi[i], KREM if oyuncu == i else Color(0.05, 0.08, 0.16, 0.72), Color("#101828") if oyuncu == i else KREM, 22)
-func hazir() -> void: _bek.hide(); _sec.show()
+func hazir(eski := false) -> void: # eski oyuncu yalnızca devam eder
+	_bek.hide(); _sec.show(); _sec.get_child(0).visible = not eski; _sec.get_child(2).visible = not eski; _sec.get_child(1).text = "Devam et" if eski else "Başla"
 func bekle() -> void: _sec.hide(); _bek.show()
 func kapat() -> void:
 	if not visible: return
