@@ -19,8 +19,7 @@ signal kapandi
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); mouse_filter = MOUSE_FILTER_STOP; hide()
-	var a := ConfigFile.new()
-	if a.load("user://kayit.cfg") == OK: kredi = a.get_value("oyuncu", "kredi", 0)
+	kredi = Kayit.al("kredi", 0)
 	_kutu.add_theme_stylebox_override("panel", Menu.kutu_stil(Color("#fffdf7"), 16)); add_child(_kutu)
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 22); _kutu.add_child(h)
 	var s := VBoxContainer.new(); s.add_theme_constant_override("separation", 8); h.add_child(s)
@@ -44,6 +43,10 @@ func _kapat() -> void: hide(); kapandi.emit()
 var _oneri := []
 func ac(k: Vector2) -> void:
 	konum = k; show(); _kutu.reset_size.call_deferred(); _oneri = []; _isler_bosalt("Yakındaki işler aranıyor")
+	if d.sunucu == "":
+		_oneri = Yerel.isler(d, d.c.xz(k.x, k.y)); _ciz_isler()
+		if _oneri.is_empty(): _isler_bosalt("Bu çevrede teslimat yapılacak sokak yok.")
+		return
 	var r := await d._indir(d.sunucu + "/api/isler?lat=%.5f&lon=%.5f" % [k.x, k.y])
 	var j: Variant = JSON.parse_string(r[0].get_string_from_utf8()) if r else null
 	if not j is Array or j.is_empty(): _isler_bosalt("Şu an iş gelmedi. Paneli kapatıp yeniden aç." if not r else "Bu çevrede teslimat yapılacak sokak yok."); return
@@ -89,7 +92,7 @@ func _teslim(n: int, temiz: int) -> void:
 	soyle.emit("Teslim edildi: +%d kredi" % (n + temiz) + (", %d temiz sürüş bonusu" % temiz if temiz else ""))
 func _kazan(n: int) -> void:
 	kredi = maxi(0, kredi + n)
-	var a := ConfigFile.new(); a.load("user://kayit.cfg"); a.set_value("oyuncu", "kredi", kredi); a.save("user://kayit.cfg")
+	Kayit.yaz("kredi", kredi)
 func _process(dt: float) -> void: aranma = maxf(0.0, aranma - dt)
 func _mesaj(m: Dictionary) -> void:
 	match m.t:

@@ -16,16 +16,17 @@ signal koptu
 
 func _init(pd: Dunya) -> void: d = pd
 func baglan() -> void:
+	if d.sunucu == "": return
 	ws = WebSocketPeer.new()
 	ws.connect_to_url(d.sunucu.replace("http", "ws") + "/canli")
 func yolla(m: Dictionary) -> void:
 	if acik: ws.send_text(JSON.stringify(m))
 
-func gir(renk: String, adaylar: Array) -> int:
+func gir(renk: String, arac: int, adaylar: Array) -> int:
 	temizle()
 	var l := []
 	for s: Array in adaylar: var q := d.c.ll(s[0]); l.append([snappedf(q.x, 1e-7), snappedf(q.y, 1e-7), snappedf(s[1], 0.001)])
-	ben = {"t": "gir", "renk": renk, "yer": l}
+	ben = {"t": "gir", "renk": renk, "arac": arac, "yer": l}
 	if not acik: return 0
 	yolla(ben)
 	var son := [-1]
@@ -34,6 +35,9 @@ func gir(renk: String, adaylar: Array) -> int:
 		if son[0] >= 0: return son[0]
 		await get_tree().process_frame
 	return 0
+func gorunum(renk: String, arac: int) -> void:
+	if ben: ben.renk = renk; ben.arac = arac
+	yolla({"t": "gorunum", "renk": renk, "arac": arac})
 func cik() -> void: ben = null; yolla({"t": "cik"}); temizle()
 func temizle() -> void:
 	for o: Dictionary in oyuncu.values(): o.dugum.queue_free()
@@ -47,6 +51,7 @@ func _process(dt: float) -> void:
 		if ben: yolla(ben)
 	elif s == WebSocketPeer.STATE_CLOSED:
 		if acik: acik = false; temizle(); koptu.emit()
+		if d.sunucu == "": return
 		_yeniden += dt
 		if _yeniden > _bekle: _yeniden = 0.0; _bekle = minf(60.0, _bekle * 2.0); baglan()
 	while ws.get_available_packet_count():
@@ -56,6 +61,10 @@ func _process(dt: float) -> void:
 func _al(m: Dictionary) -> void:
 	if m.t == "yer": ad = m.ad; yer.emit(int(m.i))
 	elif m.t in ["is", "isd", "odul", "ara", "yakalandi", "varmadi"]: mesaj.emit(m)
+	elif m.t == "kim" and ben and oyuncu.has(int(m.id)): # arabasını değiştirdi
+		var e: Dictionary = oyuncu[int(m.id)]; _yeni(m); var y: Dictionary = oyuncu[int(m.id)]
+		for k: String in ["p", "a", "hp", "ha", "v", "hayalet", "hazir"]: y[k] = e[k]
+		y.dugum.visible = e.hazir; e.dugum.queue_free()
 	elif m.t == "kim" and ben and not oyuncu.has(int(m.id)) and oyuncu.size() < 40: _yeni(m)
 	elif m.t == "d" and ben:
 		var g := {}
@@ -76,11 +85,11 @@ func _al(m: Dictionary) -> void:
 
 func _yeni(m: Dictionary) -> void:
 	var n := Node3D.new(); add_child(n); n.visible = false
-	var b := MeshInstance3D.new(); b.mesh = Malzeme.m.govde
+	var b := MeshInstance3D.new(); var tr: int = clampi(int(m.get("arac", 0)), 0, 4); b.mesh = Malzeme.m.govde[tr]
 	var bo: StandardMaterial3D = Malzeme.m.boya.duplicate(); bo.albedo_color = Color(m.renk); b.material_override = bo; n.add_child(b)
-	var c := MeshInstance3D.new(); c.mesh = Malzeme.m.parca; n.add_child(c)
+	var c := MeshInstance3D.new(); c.mesh = Malzeme.m.parca[tr]; n.add_child(c)
 	for w: Vector3 in [Vector3(-0.75, 0.31, 1.3), Vector3(0.75, 0.31, 1.3), Vector3(-0.75, 0.31, -1.28), Vector3(0.75, 0.31, -1.28)]:
-		var t := MeshInstance3D.new(); t.mesh = Malzeme.m.teker; t.position = w; n.add_child(t)
+		var t := MeshInstance3D.new(); t.mesh = Malzeme.m.teker; var o: float = ArabaModel.ARAC[tr].get("teker", 1.0); t.scale = Vector3.ONE * o; t.position = Vector3(w.x * ArabaModel.ARAC[tr].get("gen", 1.0), w.y * o, w.z); n.add_child(t)
 	var l := Label3D.new(); l.text = m.ad; l.font = load("res://gorsel/Overpass.ttf"); l.font_size = 64; l.outline_size = 18; l.pixel_size = 0.0048
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED; l.position.y = 2.0; l.outline_modulate = Color("#123a8c"); l.no_depth_test = false; n.add_child(l)
 	var te := MeshInstance3D.new(); te.mesh = Malzeme.m.tepe; te.visible = false; n.add_child(te)

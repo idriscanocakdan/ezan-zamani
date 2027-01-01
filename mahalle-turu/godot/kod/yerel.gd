@@ -1,0 +1,64 @@
+class_name Yerel
+# Sunucu yokken: oyunun içindeki Ünye paketi, yakın sokaklarda arama, iş ve yol tarifi.
+static func karo(kutu: String) -> Array:
+	var y := "res://veri/paket/" + kutu.replace(",", "_") + ".gz"
+	if not FileAccess.file_exists(y): return []
+	return [FileAccess.get_file_as_bytes(y).decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP)]
+
+static func _yollar(d: Dunya) -> Array:
+	var o := []
+	for k: Variant in d.karolar.values():
+		if k != null: o.append_array(k.yollar.filter(func(y: Dictionary) -> bool: return not y.yaya))
+	return o
+
+static func sokak(d: Dunya, s: String, p: Vector2) -> Array:
+	var o := {}
+	var ara := Harita.sade(s)
+	for y: Dictionary in _yollar(d):
+		if y.ad == "" or not ara in Harita.sade(y.ad): continue
+		var q: Vector2 = y.p[y.p.size() / 2]
+		if not o.has(y.ad) or q.distance_to(p) < o[y.ad].distance_to(p): o[y.ad] = q
+	var l := o.keys().map(func(a: String) -> Dictionary: var g := d.c.ll(o[a]); return {"name": a, "lat": g.x, "lon": g.y, "m": o[a].distance_to(p)})
+	l.sort_custom(func(x: Dictionary, z: Dictionary) -> bool: return x.m < z.m)
+	return l.slice(0, 5)
+
+static func isler(d: Dunya, p: Vector2) -> Array:
+	var l := _yollar(d).filter(func(y: Dictionary) -> bool: return y.ad != "" and y.p[y.p.size() / 2].distance_to(p) > 220.0)
+	l.shuffle()
+	var o := []
+	var yuk := ["Sıcak ekmek", "Küçük paket", "Market siparişi", "Koli", "Çiçek buketi", "Yedek parça"]; yuk.shuffle()
+	for y: Dictionary in l:
+		if o.size() == 3: break
+		if o.any(func(z: Dictionary) -> bool: return z.ad == y.ad): continue
+		var q: Vector2 = y.p[y.p.size() / 2]
+		var g := d.c.ll(q)
+		o.append({"yuk": yuk[o.size()], "ad": y.ad, "la": g.x, "lo": g.y, "m": roundi(q.distance_to(p)), "odul": roundi(40.0 + q.distance_to(p) / 1000.0 * 45.0)})
+	o.sort_custom(func(x: Dictionary, z: Dictionary) -> bool: return x.m < z.m)
+	return o
+
+static func rota(d: Dunya, a: Vector2, b: Vector2) -> Dictionary:
+	var A := AStar2D.new()
+	var no := {}
+	var ad := {}
+	for y: Dictionary in _yollar(d):
+		var son := -1
+		for q: Vector2 in y.p:
+			var k := Vector2i((q * 2.0).round())
+			if not no.has(k): no[k] = no.size(); A.add_point(no[k], q, 1.0)
+			if son >= 0 and son != no[k]: A.connect_points(son, no[k], not y.tek); ad[Vector2i(son, no[k])] = y.ad; ad[Vector2i(no[k], son)] = y.ad
+			son = no[k]
+	if no.is_empty(): return {}
+	var i := A.get_id_path(A.get_closest_point(a), A.get_closest_point(b))
+	if i.size() < 2: return {}
+	var yol := []
+	var donus := []
+	var m := 0.0
+	for n in i.size():
+		var q := A.get_point_position(i[n])
+		if n: m += q.distance_to(A.get_point_position(i[n - 1]))
+		var g := d.c.ll(q); yol.append([g.x, g.y])
+		if n == 0 or n == i.size() - 1: continue
+		var z := (q - A.get_point_position(i[n - 1])).angle_to(A.get_point_position(i[n + 1]) - q)
+		var yeni: String = ad[Vector2i(i[n], i[n + 1])]
+		if absf(z) > 0.6 and (yeni != ad[Vector2i(i[n - 1], i[n])] or absf(z) > 0.9) and (donus.is_empty() or m - donus[-1].m > 12.0): donus.append({"m": roundi(m), "yon": "sag" if z > 0.0 else "sol", "ad": yeni})
+	return {"metre": roundi(m), "yol": yol, "donus": donus}

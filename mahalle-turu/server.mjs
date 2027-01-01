@@ -117,11 +117,12 @@ const players = new Map(); let ids = 0;
 const meters = (a, b) => Math.hypot((a[0] - b[0]) * 110574, (a[1] - b[1]) * 111320 * Math.cos(a[0] * Math.PI / 180));
 const okPos = k => Array.isArray(k) && k.length <= 5 && k.length >= 3 && k.every(Number.isFinite) && Math.abs(k[0]) < 85 && Math.abs(k[1]) <= 180 && Math.abs(k[2]) < 1e5;
 
+const gorunum = (p, m) => { if (/^#[0-9a-f]{6}$/.test(m.renk)) p.renk = m.renk; if (Number.isInteger(m.arac) && m.arac >= 0 && m.arac < 5) p.arac = m.arac; };
 const wss = new WebSocketServer({ server, path: '/canli', maxPayload: 4096 });
 wss.on('connection', (ws, q) => {
   const ip = ipOf(q);
   if (players.size >= MAX_PLAYERS || [...players.values()].filter(p => p.ip === ip).length >= MAX_PER_IP) return ws.close(1013);
-  const me = { id: ++ids, ws, ip, ad: `${pick(A)} ${pick(B)} ${10 + Math.floor(Math.random() * 90)}`, renk: '#f4f4f1', k: null, known: new Set(), n: 0, alive: true };
+  const me = { id: ++ids, ws, ip, ad: `${pick(A)} ${pick(B)} ${10 + Math.floor(Math.random() * 90)}`, renk: '#f4f4f1', arac: 0, k: null, known: new Set(), n: 0, alive: true };
   players.set(me.id, me);
   ws.on('pong', () => { me.alive = true; }); ws.on('error', () => {}); ws.on('close', () => players.delete(me.id));
   ws.on('message', d => {
@@ -129,7 +130,7 @@ wss.on('connection', (ws, q) => {
     let m; try { m = JSON.parse(d); } catch { return; }
     if (m?.t === 'gir' && Array.isArray(m.yer)) {
       const l = m.yer.slice(0, 40).filter(okPos); if (!l.length) return;
-      if (/^#[0-9a-f]{6}$/.test(m.renk)) me.renk = m.renk;
+      gorunum(me, m);
       const others = [...players.values()].filter(p => p !== me && p.k);
       const far = s => Math.min(Infinity, ...others.map(p => meters(s, p.k)));
       let i = l.findIndex(s => far(s) >= GAP);
@@ -137,6 +138,7 @@ wss.on('connection', (ws, q) => {
       me.k = [...l[i].slice(0, 3), 0, 0]; me.known.clear(); for (const p of others) p.known.delete(me.id);
       ws.send(JSON.stringify({ t: 'yer', i, ad: me.ad }));
     } else if (m?.t === 'k' && me.k && okPos(m.k) && m.k.length === 5) me.k = m.k;
+    else if (m?.t === 'gorunum') { gorunum(me, m); for (const p of players.values()) p.known.delete(me.id); }
     else if (m?.t === 'cik') { me.k = null; birak(me); }
     else if (m?.t === 'is') isAl(me, m); else if (m?.t === 'is-bitir') bitir(me); else if (m?.t === 'is-birak') birak(me); else if (m?.t === 'ihlal') ihlal(me, !!m.agir);
   });
@@ -146,7 +148,7 @@ setInterval(() => {
   for (const p of on) {
     if (p.ws.readyState !== 1 || p.ws.bufferedAmount > 65536) continue;
     const near = on.map(o => [o, o === p ? Infinity : meters(p.k, o.k)]).filter(e => e[1] < SEE).sort((a, b) => a[1] - b[1]).slice(0, 40).map(e => e[0]), now = new Set(near.map(o => o.id));
-    for (const o of near) if (!p.known.has(o.id)) p.ws.send(JSON.stringify({ t: 'kim', id: o.id, ad: o.ad, renk: o.renk }));
+    for (const o of near) if (!p.known.has(o.id)) p.ws.send(JSON.stringify({ t: 'kim', id: o.id, ad: o.ad, renk: o.renk, arac: o.arac }));
     p.known = now; p.ws.send(JSON.stringify({ t: 'd', l: near.map(o => [o.id, ...o.k.slice(0, 4), bayrak(o)]) }));
   }
 }, 100).unref();

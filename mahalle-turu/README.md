@@ -33,7 +33,7 @@ Aynı yeri seçenler en az 12 m arayla ayrı noktalarda doğar, 700 m içindekil
 
 ## Mağaza uygulamaları
 
-Android ve iOS projeleri Capacitor ile aynı koddan üretilir: `npm run build && npx cap sync`. GitHub Actions her gönderimde deneme APK'sı üretir ve iOS'u imzasız derler.
+Oyun Godot 4.8 ile yapılır (`godot/`). GitHub Actions her gönderimde deneme APK'sı üretir ve iOS'u imzasız derler. Sunucu adresi `godot/project.godot` içindeki `mahalle/sunucu` ayarıdır; boşsa oyun içindeki Ünye paketiyle tek kişilik açılır. Paket `python3 tools/paket.py http://localhost:8099 41.1262 37.2854 4` ile yenilenir.
 
 Yayından önce:
 

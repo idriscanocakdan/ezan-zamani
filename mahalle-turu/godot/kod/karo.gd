@@ -868,7 +868,7 @@ func _esyalar() -> void:
 			koy.call("oto", p, atan2(q[1].x, q[1].y), R.randf_range(0.96, 1.03), Color(renk[R.randi() % renk.size()]), true)
 			for o: float in [-1.25, 0.0, 1.25]: _dik(p + q[1] * o, 0.85)
 	for f: Array in [["agac", 0.0, true], ["agac2", 0.0, true], ["cinar", 0.0, true], ["lamba", 260.0, true], ["bank", 120.0, false], ["isik", 230.0, false], ["trafik", 230.0, true], ["trafik_i", 260.0, false], ["eds", 200.0, true]]: _bol(Malzeme.m[f[0]], K[f[0]], f[1], f[2])
-	_bol(Malzeme.m.govde, K.oto, 220.0, true); _bol(Malzeme.m.parca, [K.oto[0], []], 220.0, false)
+	_bol(Malzeme.m.govde[0], K.oto, 220.0, true); _bol(Malzeme.m.parca[0], [K.oto[0], []], 220.0, false)
 	var tk := []
 	for t: Transform3D in K.oto[0]:
 		for w: Vector3 in [Vector3(0.75, 0.31, 1.3), Vector3(-0.75, 0.31, 1.3), Vector3(0.75, 0.31, -1.28), Vector3(-0.75, 0.31, -1.28)]: tk.append(t * Transform3D(Basis(), w))

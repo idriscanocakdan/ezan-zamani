@@ -6,6 +6,31 @@ const KESIT := [
 	[-0.95, 0.82, 0.85, 0.78, 0.25, 0.70, 0.96], [0.0, 0.82, 0.85, 0.785, 0.25, 0.70, 0.945], [0.85, 0.82, 0.85, 0.78, 0.25, 0.69, 0.93],
 	[1.45, 0.82, 0.845, 0.76, 0.27, 0.68, 0.875], [1.98, 0.80, 0.815, 0.72, 0.32, 0.64, 0.80], [2.12, 0.74, 0.755, 0.66, 0.40, 0.60, 0.72]]
 
+const ARAC := [
+	{"ad": "Sedan"},
+	{"ad": "Hatchback", "ab": -0.55, "at": -0.72, "yuk": 1.06, "kes": 0.40},
+	{"ad": "Arazi aracı", "ab": -0.66, "at": -0.95, "yuk": 1.12, "kalk": 0.17, "teker": 1.2},
+	{"ad": "Minibüs", "ab": -0.70, "at": -1.05, "ob": 0.85, "ot": 1.05, "yuk": 1.95, "kalk": 0.08, "teker": 1.05},
+	{"ad": "Spor", "ab": -0.52, "at": 0.10, "ob": -0.05, "ot": -0.12, "yuk": 0.78, "kalk": -0.05, "gen": 1.06, "teker": 1.06}]
+
+# Ortak gövdeyi modele göre şekillendirir: kabinin arkası ve önü kayar, tavan yükselir, gövde kalkar.
+static func _sekil(y: Yigin, t: Dictionary, pay := 0.0) -> void:
+	for i in y.v.size():
+		var q := y.v[i]
+		if q.y > 0.90 and absf(q.x) < 0.80 and q.z < 1.0 and q.z > -1.5:
+			var k := clampf((q.y - 0.93) / 0.43, 0.0, 1.0)
+			q.z += lerpf(t.get("ab", 0.0), t.get("at", 0.0), k) * clampf((-0.25 - q.z) / 0.72, 0.0, 1.0)
+			q.z += lerpf(t.get("ob", 0.0), t.get("ot", 0.0), k) * clampf((q.z + 0.30) / 0.52, 0.0, 1.0)
+			q.y = 0.93 + maxf(0.0, q.y - 0.93) * t.get("yuk", 1.0) + minf(0.0, q.y - 0.93)
+		if t.has("kes") and q.z < -1.35: q.z = -1.35 + (q.z + 1.35) * (1.0 - t.kes)
+		if t.has("kes") and q.z < -1.6: q.z -= pay
+		q.x *= t.get("gen", 1.0); q.y += t.get("kalk", 0.0); y.v[i] = q
+	for i in range(0, y.v.size(), 3):
+		var n := (y.v[i + 1] - y.v[i]).cross(y.v[i + 2] - y.v[i])
+		if n.length() < 1e-7: continue
+		n = n.normalized(); var e := (y.n[i] + y.n[i + 1] + y.n[i + 2]); if n.dot(e) < 0.0: n = -n
+		for j in 3: y.n[i + j] = n
+
 static func _halka(k: Array) -> PackedVector3Array:
 	var o := PackedVector3Array()
 	var z: float = k[0]
@@ -46,7 +71,7 @@ static func yumusat(y: Yigin, esik := 0.72) -> void:
 			yeni[i] = t.normalized()
 	y.n = yeni
 
-static func yap() -> Array:
+static func yap(tur := 0) -> Array:
 	var b := Yigin.new()
 	var p := Yigin.new()
 	var ak := Color.WHITE
@@ -94,6 +119,7 @@ static func yap() -> Array:
 		p.kutu(Vector3(0, 0.43 if z > 0.0 else 0.47, z), Vector3.RIGHT, Vector3.BACK, Vector3(0.5, 0.11, 0.012), Color("#f4f4ef"))
 		p.kutu(Vector3(-0.227 * signf(-z), 0.43 if z > 0.0 else 0.47, z), Vector3.RIGHT, Vector3.BACK, Vector3(0.045, 0.108, 0.014), Color("#1b4bb5"))
 	Malzeme._silindir(p, Vector3(-0.5, 0.29, -2.2), Vector3(-0.5, 0.29, -1.9), 0.03, 0.03, Color("#8b8f92"), 8)
+	if tur: _sekil(b, ARAC[tur]); _sekil(p, ARAC[tur], 0.035)
 	yumusat(b)
 	var g1 := ArrayMesh.new(); b.ekle(g1, Malzeme.m.boya)
 	var g2 := ArrayMesh.new(); p.ekle(g2, Malzeme.m.aksam)

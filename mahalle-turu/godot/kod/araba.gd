@@ -22,14 +22,26 @@ var leke: MeshInstance3D
 var isiklar := {}
 var tepe := MeshInstance3D.new()
 
+var _m1 := MeshInstance3D.new()
+var _m2 := MeshInstance3D.new()
+var arac := 0
+const TEKER := [Vector3(-0.75, 0.31, 1.3), Vector3(0.75, 0.31, 1.3), Vector3(-0.75, 0.31, -1.28), Vector3(0.75, 0.31, -1.28)]
+func giydir(i: int, renk: Color) -> void:
+	arac = i; boya.albedo_color = renk; _m1.mesh = Malzeme.m.govde[i]; _m2.mesh = Malzeme.m.parca[i]
+	var t: Dictionary = ArabaModel.ARAC[i]; var o: float = t.get("teker", 1.0)
+	for k in 4: teker[k].scale = Vector3.ONE * o; teker[k].position = Vector3(TEKER[k].x * t.get("gen", 1.0), 0.31 * o, TEKER[k].z)
+	for l: Array in isiklar.values():
+		for q: Node3D in l: q.position.y = q.get_meta("y") + t.get("kalk", 0.0); q.position.z = q.get_meta("z") + (0.33 if t.has("kes") and q.get_meta("z") < 0.0 else 0.0)
+	tepe.position = Vector3(0, (1.40 - 0.93) * (t.get("yuk", 1.0) - 1.0) + t.get("kalk", 0.0), 0)
+
 func _init(pd: Dunya) -> void: d = pd
 
 func _ready() -> void:
 	add_child(govde)
-	var m := MeshInstance3D.new(); m.mesh = Malzeme.m.govde; boya = Malzeme.m.boya.duplicate(); m.material_override = boya; govde.add_child(m)
-	var n := MeshInstance3D.new(); n.mesh = Malzeme.m.parca; govde.add_child(n)
-	for w: Vector3 in [Vector3(-0.75, 0.31, 1.3), Vector3(0.75, 0.31, 1.3), Vector3(-0.75, 0.31, -1.28), Vector3(0.75, 0.31, -1.28)]:
+	boya = Malzeme.m.boya.duplicate(); _m1.material_override = boya; govde.add_child(_m1); govde.add_child(_m2)
+	for w: Vector3 in TEKER:
 		var t := MeshInstance3D.new(); t.mesh = Malzeme.m.teker; t.position = w; add_child(t); teker.append(t)
+	giydir(0, boya.albedo_color)
 	for s: float in [-0.53, 0.53]:
 		_lamba("on", Vector3(s, 0.615, 2.15), Vector2(0.33, 0.15), Color(1, 0.96, 0.85), 4.0)
 		_lamba("fren", Vector3(s * 0.94, 0.755, -2.185), Vector2(0.27, 0.15), Color(1, 0.08, 0.05), 3.0)
@@ -41,6 +53,7 @@ func _ready() -> void:
 func _lamba(ad: String, o: Vector3, e: Vector2, r: Color, g: float) -> void:
 	var q := MeshInstance3D.new(); var b := BoxMesh.new(); b.size = Vector3(e.x, e.y, 0.015); q.mesh = b; q.position = o
 	var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.albedo_color = r * g; q.material_override = s
+	q.set_meta("y", o.y); q.set_meta("z", o.z)
 	q.visible = false; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; govde.add_child(q)
 	if not isiklar.has(ad): isiklar[ad] = []
 	isiklar[ad].append(q)

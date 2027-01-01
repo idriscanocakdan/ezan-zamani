@@ -26,10 +26,10 @@ func iptal() -> void: yol.clear(); donus = []; hedef = Vector2.INF; siradaki = {
 func kur(p: Vector2, h: Vector2, pad: String) -> void:
 	hedef = h; ad = pad; hesap = true; _disari = 0.0
 	var b := d.c.ll(p)
-	var r := await d._indir(d.sunucu + "/api/rota?noktalar=%.6f,%.6f,%.6f,%.6f" % [b.x, b.y, h.x, h.y])
+	var r := [] if d.sunucu == "" else await d._indir(d.sunucu + "/api/rota?noktalar=%.6f,%.6f,%.6f,%.6f" % [b.x, b.y, h.x, h.y])
 	if hedef != h: return
 	hesap = false
-	var j: Variant = JSON.parse_string(r[0].get_string_from_utf8()) if r else null
+	var j: Variant = JSON.parse_string(r[0].get_string_from_utf8()) if r else (Yerel.rota(d, p, d.c.xz(h.x, h.y)) if d.sunucu == "" else null)
 	if not j is Dictionary or not j.has("yol"):
 		iptal(); hata.emit("Hedef 30 km'den uzak. Haritadan yeni yer seç." if j is Dictionary and j.get("hata") == "uzak" else "Oraya arabayla yol bulunamadı"); return
 	yol.clear(); boy.clear(); donus = j.donus; _i = 0; _son = Vector2.INF

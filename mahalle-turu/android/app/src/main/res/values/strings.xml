@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">Mahalle Turu</string>
-    <string name="title_activity_main">Mahalle Turu</string>
-    <string name="package_name">com.mahalleturu.app</string>
-    <string name="custom_url_scheme">com.mahalleturu.app</string>
-</resources>

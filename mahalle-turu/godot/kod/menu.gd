@@ -25,7 +25,7 @@ static func kutu_stil(c: Color, r := 12, kenar := 0, kc := Color.WHITE) -> Style
 static func dugme_yap(b: Button, c: Color, yazi: Color, boy := 22) -> void:
 	for a: String in ["normal", "hover", "pressed", "disabled", "focus"]: b.add_theme_stylebox_override(a, kutu_stil(c.darkened(0.15) if a == "pressed" else (Color(c, 0.4) if a == "disabled" else (c if a != "focus" else Color(0, 0, 0, 0))), 10))
 	for a: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(a, yazi)
-	b.add_theme_font_size_override("font_size", boy)
+	b.add_theme_color_override("font_disabled_color", yazi.lerp(c, 0.35)); b.add_theme_font_size_override("font_size", boy)
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT); add_child(harita)
@@ -51,6 +51,7 @@ func ac(hedefe: bool) -> void:
 	tamam.text = "Yol tarifi al" if hedefe else "Başla"; tamam.disabled = hedefe; geri.visible = hedefe or d.c != null
 	if not hedefe: sec({"ad": "Ünye", "ust": "Ordu", "la": 41.1262, "lo": 37.2854}); harita.k = 210; harita.m = Vector2(37.2854, Harita.my(41.05))
 	else: harita.k = 6000; harita.m = Vector2(konum.y, Harita.my(konum.x)); harita.igne = Vector2.INF
+	if not hedefe and d.sunucu == "": not_.text = "Deneme sürümü: şimdilik Ünye merkezde sürebilirsin."
 	harita.queue_redraw()
 func sec(y: Dictionary) -> void:
 	_sec = y; tamam.disabled = false; not_.text = str(y.ad) + (", " + y.ust if y.get("ust", "") else "")
@@ -80,6 +81,12 @@ func _yazildi(t: String) -> void:
 			if q and q[0].duzey <= 2 and Harita.sade(q[0].ad) == Harita.sade(p): la = Vector2(q[0].la, q[0].lo); l = [q[0]]; w.erase(p); s = " ".join(w); break
 	_listele(l)
 	if s.length() > 1 and (hedef_modu or l.size() == 1 and s != t):
+		if d.sunucu == "" and hedef_modu and d.c:
+			var k := d.c.xz(konum.x, konum.y)
+			var z := Yerel.sokak(d, s, k).map(func(y: Dictionary) -> Dictionary: return {"ad": y.name, "ust": "%.1f km" % (y.m / 1000.0), "la": y.lat, "lo": y.lon})
+			_listele(z)
+			if z.is_empty(): not_.text = "Yakınında \"%s\" yok. Haritaya dokunabilirsin." % s
+			return
 		var r := await d._indir(d.sunucu + "/api/sokak?q=%s&lat=%.4f&lon=%.4f" % [s.uri_encode(), la.x, la.y])
 		if n != _sira: return
 		var j: Variant = JSON.parse_string(r[0].get_string_from_utf8()) if r else []

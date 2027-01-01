@@ -46,7 +46,10 @@ static func hazirla() -> void:
 	m.far_m = m.isik_m.duplicate(); m.far_m.set_shader_parameter("renk", Color(1, 0.95, 0.82)); m.far = leke(m.far_m, 5.5, 13.0)
 	_trafik()
 	m.lamba = lamba(); m.bank = bank()
-	var a := ArabaModel.yap(); m.govde = a[0]; m.parca = a[1]; m.teker = ArabaModel.teker()
+	m.govde = []; m.parca = []
+	for t in ArabaModel.ARAC.size():
+		var a := ArabaModel.yap(t); m.govde.append(a[0]); m.parca.append(a[1])
+	m.teker = ArabaModel.teker()
 	m.tabela_ad = JSON.parse_string(FileAccess.get_file_as_string("res://gorsel/tabela.json"))
 
 static func gece(k: float) -> void:

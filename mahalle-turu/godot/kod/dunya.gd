@@ -16,8 +16,9 @@ func sifirla(pc: Cografya) -> void:
 	karolar.clear(); dugum.clear(); pik.clear()
 
 func _indir(url: String) -> Array:
+	if url.begins_with("/"): return [] # sunucusuz deneme
 	for dene in 3:
-		var h := HTTPRequest.new(); add_child(h); h.timeout = 90.0; h.use_threads = true
+		var h := HTTPRequest.new(); add_child(h); h.timeout = 90.0; h.use_threads = OS.has_feature("threads")
 		if h.request(url) != OK: h.queue_free(); return []
 		var r: Array = await h.request_completed
 		h.queue_free()
@@ -63,12 +64,13 @@ func iste(k: Vector2i) -> bool:
 			var q := Vector2i(u, v)
 			if pik.has(q): continue
 			pik[q] = null
-			var r := await _indir("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/%d/%d.png" % [u, v])
+			var y := "res://veri/paket/z%d_%d.bin" % [u, v]
+			var r := [FileAccess.get_file_as_bytes(y)] if sunucu == "" and FileAccess.file_exists(y) else await _indir("https://s3.amazonaws.com/elevation-tiles-prod/terrarium/13/%d/%d.png" % [u, v])
 			if n != nesil: return false
 			if r:
 				var im := Image.new()
 				if im.load_png_from_buffer(r[0]) == OK: im.convert(Image.FORMAT_RGB8); pik[q] = im.get_data()
-	var r2 := await _indir(sunucu + "/api/karo?kutu=" + c.kutu(k.x, k.y))
+	var r2 := Yerel.karo(c.kutu(k.x, k.y)) if sunucu == "" else await _indir(sunucu + "/api/karo?kutu=" + c.kutu(k.x, k.y))
 	if n != nesil: return false
 	if r2.is_empty(): karolar.erase(k); return false
 	var ka := Karo.new(k.x, k.y, c)
@@ -78,7 +80,7 @@ func iste(k: Vector2i) -> bool:
 		ka.arazi_kur(func(x: float, z: float) -> float: return _yuk(x, z, d))
 		var j: Variant = JSON.parse_string(metin.get_string_from_utf8())
 		ka.kur(j.elements if j else []))
-	while not WorkerThreadPool.is_task_completed(is_): await get_tree().process_frame
+	while OS.has_feature("threads") and not WorkerThreadPool.is_task_completed(is_): await get_tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(is_)
 	if n != nesil: return false
 	karolar[k] = ka
