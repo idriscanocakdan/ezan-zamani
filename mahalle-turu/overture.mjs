@@ -74,7 +74,7 @@ export function readGroup([key, size, start, end], columns) {
   return p;
 }
 const COLS = {
-  bina: ['id', 'geometry', 'bbox', 'class', 'height', 'num_floors', 'is_underground', 'facade_color', 'roof_color'], yol: ['id', 'geometry', 'bbox', 'subtype', 'class', 'subclass', 'names', 'road_flags', 'access_restrictions', 'width_rules'],
+  bina: ['id', 'geometry', 'bbox', 'class', 'height', 'num_floors', 'is_underground', 'facade_color', 'roof_color', 'roof_shape'], yol: ['id', 'geometry', 'bbox', 'subtype', 'class', 'subclass', 'names', 'road_flags', 'access_restrictions', 'width_rules'],
   arazi: ['id', 'geometry', 'bbox', 'class', 'source_tags'], kullanim: ['id', 'geometry', 'bbox', 'class'], ortu: ['id', 'geometry', 'bbox', 'subtype', 'cartography'], su: ['id', 'geometry', 'bbox', 'subtype', 'class', 'is_intermittent'],
   altyapi: ['id', 'geometry', 'bbox', 'class', 'names'], yer: ['id', 'geometry', 'bbox', 'basic_category', 'confidence'],
 };

@@ -79,6 +79,7 @@ export const server = http.createServer(async (q, r) => {
           if (b.length !== 4 || !b.every(isFinite) || !hit([b[1], b[0], b[1], b[0]], TR) || !hit([b[3], b[2], b[3], b[2]], TR)) return send(400, '{}', h);
           return send(200, JSON.stringify(await route([b[1], b[0]], [b[3], b[2]])), h);
         }
+        if (u.pathname === '/api/radyo') return send(200, await readFile(path.join(ROOT, 'veri/radyo.json')), { ...h, 'Cache-Control': 'max-age=600' }); // anlaşmalı kanallar: [{ad, sponsor, parcalar: [mp3 adresi]}]
         if (u.pathname === '/api/hava') {
           const la = +u.searchParams.get('lat'), lo = +u.searchParams.get('lon');
           if (!hit([lo, la, lo, la], TR)) return send(400, '{}', h);
@@ -88,7 +89,7 @@ export const server = http.createServer(async (q, r) => {
           const b = (u.searchParams.get('kutu') || '').split(',').map(Number);
           if (b.length !== 4 || !b.every(isFinite) || b[0] >= b[2] || b[1] >= b[3] || b[2] - b[0] > .007 || b[3] - b[1] > .03 || Math.abs(b[0]) > 75) return send(400, '{}', h);
           const box = b.map(v => v.toFixed(6));
-          return send(200, await cached('karo', 'v6' + box, 30, () => tile(box)), h);
+          return send(200, await cached('karo', 'v7' + box, 30, () => tile(box)), h);
         }
       } catch (e) { console.warn(u.pathname, e.message); return send(502, '{}', h); }
       return send(404, '{}', h);

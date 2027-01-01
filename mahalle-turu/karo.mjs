@@ -46,7 +46,7 @@ const KIND = { // Overture alan sınıfı -> OSM etiketi
   grass: { landuse: 'grass' }, grassland: { landuse: 'meadow' }, meadow: { landuse: 'meadow' }, village_green: { landuse: 'grass' }, flowerbed: { landuse: 'grass' }, recreation_ground: { landuse: 'recreation_ground' },
   forest: { landuse: 'forest' }, wood: { natural: 'wood' }, scrub: { natural: 'scrub' }, cemetery: { landuse: 'cemetery' }, grave_yard: { landuse: 'cemetery' }, beach: { natural: 'beach' }, sand: { natural: 'beach' },
   farmland: { landuse: 'farmland' }, orchard: { landuse: 'orchard' }, vineyard: { landuse: 'orchard' }, industrial: { landuse: 'industrial' }, military: { landuse: 'military' }, construction: { landuse: 'construction' }, railway: { landuse: 'railway' },
-  plaza: { place: 'square' }, pedestrian: { place: 'square' }, parking: { amenity: 'parking' }, stadium: { landuse: 'construction' }, school: { amenity: 'school' }, kindergarten: { amenity: 'kindergarten' }, university: { amenity: 'university' }, college: { amenity: 'college' }, hospital: { amenity: 'hospital' }, clinic: { amenity: 'clinic' },
+  plaza: { place: 'square' }, pedestrian: { place: 'square' }, parking: { amenity: 'parking' }, stadium: { leisure: 'park' }, school: { amenity: 'school' }, kindergarten: { amenity: 'kindergarten' }, university: { amenity: 'university' }, college: { amenity: 'college' }, hospital: { amenity: 'hospital' }, clinic: { amenity: 'clinic' },
 };
 const COVER = { forest: { natural: 'wood' }, crop: { landuse: 'farmland' }, grass: { landuse: 'meadow' }, shrub: { natural: 'scrub' } };
 const PLACE = { hospital: 'hospital', police_station: 'police', fire_station: 'fire_station', gas_station: 'fuel', library: 'library', post_office: 'post_office', elementary_school: 'school', middle_school: 'school', high_school: 'school', preschool: 'kindergarten', college_university: 'university' };
@@ -66,7 +66,7 @@ export async function buildTile(s, w, n, e) {
   for (const b of bina) polys(b.geometry).forEach((p, i) => {
     const tags = { building: b.class || 'yes' };
     if (b.height) tags.height = b.height.toFixed(1); if (b.num_floors) tags['building:levels'] = String(b.num_floors); if (b.is_underground) tags.location = 'underground';
-    if (/^#[0-9a-f]{6}$/i.test(b.roof_color)) tags['roof:colour'] = b.roof_color; if (/^#[0-9a-f]{6}$/i.test(b.facade_color)) tags['building:colour'] = b.facade_color;
+    if (b.roof_shape) tags['roof:shape'] = b.roof_shape; if (/^#[0-9a-f]{6}$/i.test(b.roof_color)) tags['roof:colour'] = b.roof_color; if (/^#[0-9a-f]{6}$/i.test(b.facade_color)) tags['building:colour'] = b.facade_color;
     el.push(p.length > 1 ? { type: 'relation', id: id(b.id + i), tags, members: p.map((r, k) => ({ type: 'way', role: k ? 'inner' : 'outer', geometry: r.map(pt) })) } : { type: 'way', id: id(b.id + i), tags, geometry: p[0].map(pt) });
   });
 
@@ -90,6 +90,12 @@ export async function buildTile(s, w, n, e) {
   const mid = b => [(b.xmin + b.xmax) / 2, (b.ymin + b.ymax) / 2];
   const best = ortu.length ? Math.max(...ortu.map(o => o.cartography?.min_zoom ?? 0)) : 0; // en ayrıntılı uydu sınıflaması
   for (const o of ortu) if ((o.cartography?.min_zoom ?? 0) === best && COVER[o.subtype]) areaOf(o.geometry, { ...COVER[o.subtype], ortu: 'uydu' }, o.id);
+  // Spor sahası ve stadyum kesilmeden, merkezinin düştüğü karoda durur
+  const sahalar = kullanim.filter(a => a.class === 'pitch'), stat = kullanim.filter(a => a.class === 'stadium'), ic = (a, b) => hit([...mid(a), ...mid(a)], [b.xmin, b.ymin, b.xmax, b.ymax]);
+  for (const a of sahalar) if (inBox(mid(a.bbox))) {
+    const t = stat.find(q => ic(a.bbox, q.bbox)), [g] = polys(a.geometry);
+    el.push({ type: 'way', id: id('saha' + a.id), tags: { saha: t ? 'stadyum' : 'saha' }, geometry: g[0].map(pt), ...(t && { stadyum: polys(t.geometry)[0][0].map(pt) }) });
+  }
   for (const a of [...kullanim, ...arazi]) {
     if (KIND[a.class]) {
       const t = KIND[a.class], pub = /school|kinder|univer|college|hospital|clinic/.test(t.amenity || '');
