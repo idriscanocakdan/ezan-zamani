@@ -70,6 +70,7 @@ static func carsi_cephe(k: Karo, es: Yigin, ba: Yigin, de: Yigin, ne: int, A: Ve
 	for g in n:
 		if R.randf() < 0.45: continue
 		var o := A + X * (gen * (g + 0.5)) + N * 0.75; var q := Vector2(o.x, o.z); o.y = k.y(q)
+		if k._agzi(q, {}, 1.7): continue # araba buradan geçer
 		var ac := atan2(N.x, N.z); var tur := R.randf()
 		if ne == 1 and tur < 0.34: # çay ocağı masası
 			k._es("masa", o + N * 0.5, ac, 0.95)

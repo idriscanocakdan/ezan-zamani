@@ -1162,6 +1162,11 @@ func _bos(p: Vector2, r: float, yol := 0.4) -> bool:
 	for d: Dictionary in direk.yakin(p, r + 1.0):
 		if p.distance_to(d.p) < r + d.r: return false
 	return true
+func _agzi(p: Vector2, yo: Dictionary = {}, yar := 3.5) -> bool: # kesişen sokağın ağzını kapatır mı
+	for w: Dictionary in yollar_i.yakin(p, 8.0):
+		if w.yol.yaya or w.yol.no == yo.get("no", -1) or (yo.has("ad") and yo.ad != "" and w.yol.ad == yo.ad): continue
+		if Geometry2D.get_closest_point_to_segment(p, w.a, w.b).distance_to(p) < minf(w.yol.en / 2.0, yar) + 0.3: return true
+	return false
 func _dik(p: Vector2, r: float) -> void: direk.ekle({"no": _sira(), "p": p, "r": r}, p, p)
 
 var bakir := Yigin.new()
@@ -1183,11 +1188,11 @@ func _esyalar() -> void:
 	for z: Dictionary in isik:
 		if Time.get_ticks_usec() > bitis: await ara()
 		for ad: String in ["trafik", "trafik_i"]: koy.call(ad, z.direk, atan2(-z.yon.x, -z.yon.y), 1.0, Color(z.ofs, z.grup, 0.0))
-		_dik(z.direk, 0.15)
+		if not _agzi(z.direk): _dik(z.direk, 0.15)
 	for z: Dictionary in eds:
 		if Time.get_ticks_usec() > bitis: await ara()
 		var q: Vector2 = z.p + Vector2(-z.yon.y, z.yon.x) * (z.en / 2.0 + 0.8)
-		if _icinde(q): continue
+		if _icinde(q) or _agzi(q): continue
 		koy.call("eds", q, atan2(-z.yon.x, -z.yon.y), 1.0); _dik(q, 0.15); etiket.append([ust(q, 2.75) - Vector3(z.yon.x, 0, z.yon.y) * 0.08, str(z.limit), atan2(-z.yon.x, -z.yon.y)])
 	var ce := c.xz(Unye.CINAR[0], Unye.CINAR[1]); var tasi := Yigin.new(); var kablo := Yigin.new(); var rk2 := Yigin.new(); var rogar := []
 	if absf(ce.x - i * 600.0) < 300.0 and absf(ce.y - j * 600.0) < 300.0: koy.call("ulu", ce, 0.7, 1.0); Unye.cinar_dibi(self, ce, tasi); await _koy(tasi, Malzeme.m.esya, true)
@@ -1225,7 +1230,7 @@ func _esyalar() -> void:
 		for q: Array in _yuru(yo.p, 15.0, 7.0):
 			if Time.get_ticks_usec() > bitis: await ara()
 			s = -s; var p: Vector2 = q[0] + Vector2(-q[1].y, q[1].x) * s * (yo.en / 2.0 + 0.2)
-			if _bos(p, 1.0, -9.0): koy.call("cinar", p, R.randf() * TAU, R.randf_range(0.42, 0.58)); _dik(p, 0.35)
+			if _bos(p, 1.0, -9.0) and not _agzi(p, yo): koy.call("cinar", p, R.randf() * TAU, R.randf_range(0.42, 0.58)); _dik(p, 0.35)
 	for o: Array in otopark:
 		if Time.get_ticks_usec() > bitis: await ara()
 		if o[1].is_empty(): continue

@@ -110,7 +110,7 @@ func sur(dt: float) -> Dictionary:
 	if a.carpma > 3.0: carpma += 1
 	_gt -= dt
 	if _gt > 0.0: g.fren = 1.0; g.yon = _gy; return g
-	var s := h.su_an(); var b := 5.0 + maxf(0.0, a.hiz) * 0.55; var z := _ileri(a.p, q, b); var z2 := _ileri(a.p, q, b * 2.4); var v := 15.0
+	var s := h.su_an(); var b := 3.4 + maxf(0.0, a.hiz) * 0.6; var z := _ileri(a.p, q, b); var z2 := _ileri(a.p, q, b * 2.4); var v := 15.0
 	if s.t in ["takip", "yaris"] and h._rakip:
 		z = _cizgi(h._ry, a.p, b); z2 = _cizgi(h._ry, a.p, b * 2.4)
 		if s.t == "takip": v = clampf((q.distance_to(a.p) - 25.0) * 0.6, 0.0, 15.0)

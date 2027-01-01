@@ -66,7 +66,7 @@ static func rota(d: Dunya, a: Vector2, b: Vector2) -> Dictionary:
 	if no.is_empty(): return {}
 	for q: Array in _dar().dar: # binaların yola taştığı dar geçitler son çare (tools/dar_yol.py)
 		var k := Vector2i((d.c.xz(q[0], q[1]) * 2.0).round())
-		if no.has(k): A.set_point_weight_scale(no[k], 4.0)
+		if no.has(k): A.set_point_weight_scale(no[k], 30.0)
 	var kume := {}; var buyuk := [] # ana yol ağından kopuk parçalar elenir: hedef en yakın ulaşılır yola bağlanır
 	var kom := {}
 	for z: Vector2i in ad: kom.get_or_add(z.x, []).append(z.y)
@@ -93,11 +93,20 @@ static func rota(d: Dunya, a: Vector2, b: Vector2) -> Dictionary:
 	if i.size() < 2: return {}
 	var yol := []
 	var donus := []
+	var dug := {}; var ara := {}
+	var an := func(t: String) -> Vector2i: var z := t.split(","); return Vector2i((d.c.xz(z[0].to_float(), z[1].to_float()) * 2.0).round())
+	for t: String in _dar().get("dugum", {}): dug[an.call(t)] = _dar().dugum[t]
+	for t: String in _dar().get("ara", {}): var z := t.split(";"); ara[[an.call(z[0]), an.call(z[1])]] = _dar().ara[t]
 	var m := 0.0
 	for n in i.size():
 		var q := A.get_point_position(i[n])
 		if n: m += q.distance_to(A.get_point_position(i[n - 1]))
-		var g := d.c.ll(q); yol.append([g.x, g.y])
+		var g := d.c.ll(q); var ga := Vector2i((q * 2.0).round())
+		if n: # dar yerde çizgi binaya değmesin, boş tarafa kaysın
+			var ge := Vector2i((A.get_point_position(i[n - 1]) * 2.0).round())
+			if ara.has([ge, ga]): yol.append_array(ara[[ge, ga]])
+			elif ara.has([ga, ge]): var tr: Array = ara[[ga, ge]].duplicate(); tr.reverse(); yol.append_array(tr)
+		yol.append(dug.get(ga, [g.x, g.y]))
 		if n == 0 or n == i.size() - 1: continue
 		var z := (q - A.get_point_position(i[n - 1])).angle_to(A.get_point_position(i[n + 1]) - q)
 		var yeni: String = ad[Vector2i(i[n], i[n + 1])]
