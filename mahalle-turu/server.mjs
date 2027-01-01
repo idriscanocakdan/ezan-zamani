@@ -11,7 +11,7 @@ import { buildTile, findStreet } from './karo.mjs';
 import { route } from './rota.mjs';
 import { weather } from './hava.mjs';
 import { Sira, mahalleBul, ozet, UNVAN } from './sira.mjs';
-import { isAl, birak, bitir, ihlal, tik, bayrak, oneriler } from './meslek.mjs';
+import { isAl, yardim, birak, bitir, ihlal, tik, bayrak, oneriler } from './meslek.mjs';
 import { hit, TR, renew, query } from './overture.mjs';
 
 const ROOT = import.meta.dirname, CACHE = process.env.ONBELLEK || path.join(ROOT, '.cache');
@@ -146,8 +146,8 @@ wss.on('connection', (ws, q) => {
     } else if (m?.t === 'k' && me.k && okPos(m.k) && m.k.length === 5) me.k = m.k;
     else if (m?.t === 'gorunum') { gorunum(me, m); for (const p of players.values()) p.known.delete(me.id); }
     else if (m?.t === 'sira' && me.k) ws.send(JSON.stringify(sira.goster(me.kim, me.k)));
-    else if (m?.t === 'cik') { me.k = null; birak(me); }
-    else if (m?.t === 'is') isAl(me, m); else if (m?.t === 'is-bitir') bitir(me); else if (m?.t === 'is-birak') birak(me); else if (m?.t === 'ihlal') ihlal(me, !!m.agir);
+    else if (m?.t === 'cik') { me.k = null; birak(me); yardim(me, ''); }
+    else if (m?.t === 'is') isAl(me, m); else if (m?.t === 'yardim') yardim(me, m.ne); else if (m?.t === 'is-bitir') bitir(me); else if (m?.t === 'is-birak') birak(me); else if (m?.t === 'ihlal') ihlal(me, !!m.agir);
   });
 });
 setInterval(() => {

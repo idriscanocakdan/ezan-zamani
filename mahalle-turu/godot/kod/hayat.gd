@@ -18,7 +18,7 @@ const ISLER := {
 	"pazar": ["Haftalık alışveriş", 9.0, 20.0, [6, 0], ["Market", "Manav", "Kasap"], 35, false, "", "Bagaj doldu, alışveriş tamam"],
 }
 # olay, hedef, yazı, kredi
-const GUNLUK := [["teslim", 3, "3 kargo teslim et", 50], ["temiz", 2, "2 kargoyu cezasız götür", 50], ["km", 5, "5 kilometre sür", 40], ["hayat", 2, "2 günlük işi bitir", 40], ["yemek", 1, "Bir öğünü dışarıda ye", 30], ["cay", 1, "Bir esnafta çay iç", 30], ["yakit", 1, "İstasyonda depoyu doldur", 30]]
+const GUNLUK := [["teslim", 3, "3 meslek işi bitir", 50], ["temiz", 2, "2 işi cezasız bitir", 50], ["km", 5, "5 kilometre sür", 40], ["hayat", 2, "2 günlük işi bitir", 40], ["yemek", 1, "Bir öğünü dışarıda ye", 30], ["cay", 1, "Bir esnafta çay iç", 30], ["yakit", 1, "İstasyonda depoyu doldur", 30]]
 const UNVAN := ["Acemi", "Çırak", "Kalfa", "Usta", "Mahallenin şoförü", "İlçenin şoförü", "Şehrin şoförü", "Yolların ustası"]
 var d: Dunya
 var gorev: Gorev
@@ -95,6 +95,13 @@ func _katla() -> void:
 func acik_mi(id: String) -> bool:
 	var i: Array = ISLER[id]; var z := _zaman(); var s: float = z.hour + z.minute / 60.0
 	return s >= i[1] and s < i[2] and (i[3].is_empty() or int(z.weekday) in i[3]) and not id in gun.get("bitti", [])
+func yakin(tur: Array) -> Array: # iş alınacak dükkânlar, 90 ile 700 metre arası, karışık
+	var o := []
+	for k: Karo in d.karolar.values():
+		if not k: continue
+		for m: Array in k.mekan:
+			if m[1] in tur and m[0].distance_to(konum) > 90.0 and m[0].distance_to(konum) < 700.0 and d.yol(m[0], 60.0).d < INF: o.append(m)
+	o.shuffle(); return o
 func _yerler(id: String, n: int) -> Array: # yakındaki farklı yerler: [nokta, ad, sokak, metre]
 	var o := []
 	for k: Karo in d.karolar.values():

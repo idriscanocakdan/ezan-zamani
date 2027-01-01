@@ -1,16 +1,20 @@
 // Meslekler: kargocu teslimat yapar, polis ağır trafik ihlali yapan oyuncunun peşine düşer.
 // Ödülü sunucu hesaplar. Kurala uyan oyuncuya polis dokunamaz.
-export const KURAL = { sure: 4, mesafe: 14, aranma: 45, ceza: 50, gorus: 1500, varis: 70, hiz: 45, temiz: .25 };
+export const KURAL = { sure: 4, mesafe: 14, aranma: 45, ceza: 50, yardim: 60, gorus: 1500, varis: 70, hiz: 45, temiz: .25 };
 export const metre = (a, b) => Math.hypot((a[0] - b[0]) * 110574, (a[1] - b[1]) * 111320 * Math.cos(a[0] * Math.PI / 180));
 export const odul = m => Math.round(40 + m / 1000 * 45);
 const at = (p, m) => { try { p.ws.send(JSON.stringify(m)); } catch { /* kopmuş */ } };
 
+// Çekici yakıtı biten, tamirci bakımı gelen oyuncuya gider. İkisi de yavaşken 4 saniye yan yana durunca yardım tamam.
+export const YARDIM = { cekici: 'yakit', tamirci: 'bakim' };
+export function yardim(p, ne) { p.yardim = Object.values(YARDIM).includes(ne) ? ne : ''; }
 export function isAl(p, m, now = Date.now()) {
   if (!p.k) return;
   if (m.rol === 'kargo') {
     const h = m.hedef; if (!Array.isArray(h) || h.length !== 2 || !h.every(Number.isFinite)) return;
     const d = metre(p.k, h); if (d < 200 || d > 30000) return at(p, { t: 'is', rol: null, neden: 'mesafe' });
     p.is = { rol: 'kargo', h, d, bas: now, deger: odul(d), ihlal: 0 }; at(p, { t: 'is', rol: 'kargo', deger: p.is.deger });
+  } else if (YARDIM[m.rol]) { p.is = { rol: m.rol, kim: 0, dolum: 0 }; at(p, { t: 'is', rol: m.rol });
   } else if (m.rol === 'polis') { p.is = { rol: 'polis', kim: 0, dolum: 0 }; at(p, { t: 'is', rol: 'polis' }); }
 }
 export function birak(p) { p.is = null; }
@@ -36,6 +40,15 @@ export function tik(players, dt, now = Date.now()) {
       if (m < KURAL.mesafe && !((h.k[4] | k.k[4]) & 1)) s.dolum += dt / KURAL.sure; else s.dolum = Math.max(0, s.dolum - dt / KURAL.sure * .6);
       k.tehdit = Math.max(k.tehdit, s.dolum);
       if (s.dolum >= 1) { k.aranan = 0; s.dolum = 0; s.kim = 0; h.yakalama = (h.yakalama || 0) + 1; if (h.yakalama <= 10) h.puan?.(KURAL.ceza); /* anlaşmalı yakalamaya sınır */ at(h, { t: 'odul', kredi: KURAL.ceza, neden: 'polis', kim: k.ad }); at(k, { t: 'yakalandi', kredi: KURAL.ceza, kim: h.ad }); }
+    }
+    at(h, { t: 'isd', ...(e && { kim: e[0].ad, yer: e[0].k.slice(0, 2), m: Math.round(e[1]) }), dolum: +s.dolum.toFixed(2) });
+  }
+  for (const h of on) if (YARDIM[h.is?.rol]) {
+    const s = h.is, e = on.filter(k => k !== h && k.yardim === YARDIM[s.rol] && k.ip + k.ad !== h.ip + h.ad).map(k => [k, metre(h.k, k.k)]).filter(x => x[1] < 3000).sort((a, b) => a[1] - b[1])[0];
+    if (e?.[0].id !== s.kim) s.dolum = 0; s.kim = e?.[0].id || 0;
+    if (e) {
+      const [k, m] = e, dur = Math.abs(h.k[3]) < 2 && Math.abs(k.k[3]) < 2; s.dolum = m < KURAL.mesafe && dur ? s.dolum + dt / KURAL.sure : 0;
+      if (s.dolum >= 1) { const ne = k.yardim; k.yardim = ''; s.dolum = 0; s.kim = 0; h.yakalama = (h.yakalama || 0) + 1; if (h.yakalama <= 10) h.puan?.(KURAL.yardim); at(h, { t: 'odul', kredi: KURAL.yardim, neden: 'yardim', kim: k.ad }); at(k, { t: 'yardim-geldi', ne, kim: h.ad }); }
     }
     at(h, { t: 'isd', ...(e && { kim: e[0].ad, yer: e[0].k.slice(0, 2), m: Math.round(e[1]) }), dolum: +s.dolum.toFixed(2) });
   }

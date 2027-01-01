@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isAl, bitir, tik, bayrak, oneriler, odul, ihlal } from '../meslek.mjs';
+import { yardim, isAl, bitir, tik, bayrak, oneriler, odul, ihlal } from '../meslek.mjs';
 let n = 0;
 const kisi = (la, lo = 37) => { const log = []; n++; return { id: n, ip: 'ip' + n, ad: 'k' + n, k: [la, lo, 0, 10, 0], log, ws: { send: s => log.push(JSON.parse(s)) }, son: t => log.findLast(m => m.t === t) }; };
 const H = [41.02, 37], T = 1e9, O = odul(2211.48);
@@ -26,4 +26,9 @@ test('uzaklaşan ve 45 saniye kaçan kurtulur, yeni doğan dokunulmaz', () => {
 test('öneriler gerçek ve adı olan sokaklardan gelir', () => {
   const y = (ad, la) => ({ subtype: 'road', class: 'residential', names: ad && { primary: ad }, geometry: { type: 'LineString', coordinates: [[37, la], [37, la], [37, la]] } });
   const o = oneriler([y('Yakın', 41.006), y(null, 41.007), y('Orta', 41.018), y('Uzak', 41.04)], [41, 37]); assert.deepEqual(o.map(x => x.ad), ['Yakın', 'Orta', 'Uzak']); assert.ok(o[2].odul > o[0].odul);
+});
+test('çekici yalnızca yardım isteyene gider, ikisi de durunca ödül alır', () => {
+  const k = kisi(41), c = kisi(41.00005); isAl(c, { rol: 'cekici' }, T); surdur([k, c], 6, T); assert.equal(c.son('odul'), undefined);
+  yardim(k, 'bakim'); surdur([k, c], 6, T); assert.equal(c.son('odul'), undefined); yardim(k, 'yakit'); surdur([k, c], 6, T); assert.equal(c.son('odul'), undefined); // hareket hâlinde
+  k.k[3] = c.k[3] = 0; surdur([k, c], 10, T); assert.equal(c.log.filter(m => m.t === 'odul').length, 1); assert.equal(k.son('yardim-geldi').ne, 'yakit');
 });

@@ -1,6 +1,7 @@
 class_name Sirala
 extends Control
 # Haftalık mahalle sıralaması. Birinci olan, kendi seçtiği unvanı taşır.
+const UNVAN_TAM := ["Mahallenin Kralı", "Mahallenin Kraliçesi", "Mahallenin Efsanesi"]
 const UNVAN := ["Kral", "Kraliçe", "Efsane"]
 var canli: Canli
 var _kutu := PanelContainer.new()

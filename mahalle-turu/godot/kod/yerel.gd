@@ -40,15 +40,22 @@ static func rota(d: Dunya, a: Vector2, b: Vector2) -> Dictionary:
 	var A := AStar2D.new()
 	var no := {}
 	var ad := {}
+	var tek: Array[Vector2i] = []
 	for y: Dictionary in _yollar(d):
 		var son := -1
 		for q: Vector2 in y.p:
 			var k := Vector2i((q * 2.0).round())
 			if not no.has(k): no[k] = no.size(); A.add_point(no[k], q, 1.0)
-			if son >= 0 and son != no[k]: A.connect_points(son, no[k], not y.tek); ad[Vector2i(son, no[k])] = y.ad; ad[Vector2i(no[k], son)] = y.ad
+			if son >= 0 and son != no[k]:
+				A.connect_points(son, no[k], not y.tek)
+				if y.tek: tek.append(Vector2i(son, no[k]))
+				ad[Vector2i(son, no[k])] = y.ad; ad[Vector2i(no[k], son)] = y.ad
 			son = no[k]
 	if no.is_empty(): return {}
 	var i := A.get_id_path(A.get_closest_point(a), A.get_closest_point(b))
+	if i.size() < 2: # paket sınırında tek yönlü sokak çıkmaza düşebilir, o zaman yönü yok say
+		for t: Vector2i in tek: A.connect_points(t.x, t.y, true)
+		i = A.get_id_path(A.get_closest_point(a), A.get_closest_point(b))
 	if i.size() < 2: return {}
 	var yol := []
 	var donus := []

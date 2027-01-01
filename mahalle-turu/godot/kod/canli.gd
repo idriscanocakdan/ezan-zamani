@@ -64,7 +64,7 @@ func _process(dt: float) -> void:
 
 func _al(m: Dictionary) -> void:
 	if m.t == "yer": ad = m.ad; yer.emit(int(m.i))
-	elif m.t in ["is", "isd", "odul", "ara", "yakalandi", "varmadi", "sira"]: mesaj.emit(m)
+	elif m.t in ["is", "isd", "odul", "ara", "yakalandi", "varmadi", "sira", "yardim-geldi"]: mesaj.emit(m)
 	elif m.t == "kim" and ben and oyuncu.has(int(m.id)): # arabasını değiştirdi
 		var e: Dictionary = oyuncu[int(m.id)]; _yeni(m); var y: Dictionary = oyuncu[int(m.id)]
 		for k: String in ["p", "a", "hp", "ha", "v", "hayalet", "hazir"]: y[k] = e[k]

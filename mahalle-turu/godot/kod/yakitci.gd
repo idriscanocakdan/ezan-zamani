@@ -3,6 +3,7 @@ extends Control
 # Yakıt ekranı: istasyon herkese ücretsiz, biten depoyu reklam ya da aylık yol yardımı doldurur.
 var magaza: Magaza
 var reklam: Reklam
+var canli: Canli
 var _kutu := PanelContainer.new()
 var _l := VBoxContainer.new()
 var _y := 1.0
@@ -27,6 +28,7 @@ func ac(yakit: float, kalan: float) -> void:
 		_ekle("Aylık yol yardımı · %s" % magaza.yazi("yakit_ay"), Color("#ffc71f"), func() -> void: magaza.al("yakit_ay"), Color("#101828"))
 		_yazi("Çekici her çağırdığında ücretsiz gelir, depoyu doldurur. Açılış reklamı da çıkmaz. Abonelik iptal edene kadar her ay yenilenir, mağazadan dilediğin an iptal edebilirsin.", 15, Color("#475067"))
 	else: _ekle("Aboneliği yönet", Color("#e6eaf3"), func() -> void: _sec("yonet"), Color("#1d2a44"))
+	if canli.acik and (yakit < 0.2 or kalan <= 0.0): _ekle("Canlı yardım çağır", Color("#0b6b4f"), func() -> void: _sec("yardim"))
 	if reklam.ayar_gerekli(): _ekle("Reklam gizlilik ayarları", Color("#e6eaf3"), func() -> void: _sec("gizlilik"), Color("#1d2a44"))
 	_ekle("Kapat", Color("#e6eaf3"), func() -> void: _sec(""), Color("#1d2a44"))
 	_kutu.reset_size.call_deferred()
