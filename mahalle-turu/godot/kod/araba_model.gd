@@ -75,13 +75,14 @@ static func yap(tur := 0) -> Array:
 	var b := Yigin.new()
 	var p := Yigin.new()
 	var ak := Color.WHITE
+	var cm := Yigin.new()
 	var siyah := Color("#15171a")
 	var cam := Color("#10181f")
 	_or(b, KESIT.map(_halka), ak)
 	# kabin: cam gövde, üstünde boyalı tavan ve direkler
 	var kab := [[-1.42, 0.74, 0.93, 0.70, 0.95], [-0.98, 0.76, 0.93, 0.60, 1.36], [-0.3, 0.77, 0.93, 0.605, 1.395], [0.22, 0.77, 0.93, 0.595, 1.36], [0.95, 0.76, 0.91, 0.70, 0.93]]
 	var L := kab.map(func(k: Array) -> PackedVector3Array: return PackedVector3Array([Vector3(k[1], k[2], k[0]), Vector3(k[3], k[4], k[0]), Vector3(0, k[4] + 0.02, k[0]), Vector3(-k[3], k[4], k[0]), Vector3(-k[1], k[2], k[0])]))
-	_or(p, L, cam)
+	_or(cm, L, cam)
 	var tv := [[-1.04, 0.585, 1.355], [-0.98, 0.612, 1.385], [-0.3, 0.622, 1.42], [0.20, 0.612, 1.388], [0.27, 0.585, 1.355]]
 	_or(b, tv.map(func(k: Array) -> PackedVector3Array: return PackedVector3Array([Vector3(k[1], k[2] - 0.035, k[0]), Vector3(k[1], k[2], k[0]), Vector3(k[1] - 0.07, k[2] + 0.02, k[0]), Vector3(0, k[2] + 0.032, k[0]), Vector3(-k[1] + 0.07, k[2] + 0.02, k[0]), Vector3(-k[1], k[2], k[0]), Vector3(-k[1], k[2] - 0.035, k[0])])), ak)
 	for s: float in [-1.0, 1.0]:
@@ -119,10 +120,18 @@ static func yap(tur := 0) -> Array:
 		p.kutu(Vector3(0, 0.43 if z > 0.0 else 0.47, z), Vector3.RIGHT, Vector3.BACK, Vector3(0.5, 0.11, 0.012), Color("#f4f4ef"))
 		p.kutu(Vector3(-0.227 * signf(-z), 0.43 if z > 0.0 else 0.47, z), Vector3.RIGHT, Vector3.BACK, Vector3(0.045, 0.108, 0.014), Color("#1b4bb5"))
 	Malzeme._silindir(p, Vector3(-0.5, 0.29, -2.2), Vector3(-0.5, 0.29, -1.9), 0.03, 0.03, Color("#8b8f92"), 8)
-	if tur: _sekil(b, ARAC[tur]); _sekil(p, ARAC[tur], 0.035)
-	yumusat(b)
+	if tur: _sekil(b, ARAC[tur]); _sekil(p, ARAC[tur], 0.035); _sekil(cm, ARAC[tur])
+	yumusat(b, 0.6); yumusat(cm, 0.8)
 	var g1 := ArrayMesh.new(); b.ekle(g1, Malzeme.m.boya)
-	var g2 := ArrayMesh.new(); p.ekle(g2, Malzeme.m.aksam)
+	var g2 := ArrayMesh.new(); p.ekle(g2, Malzeme.m.aksam); cm.ekle(g2, Malzeme.m.cam)
+	var gl := Yigin.new() # araba altındaki temas gölgesi
+	var ic := [Vector3(-0.72, 0.05, -1.95), Vector3(0.72, 0.05, -1.95), Vector3(0.72, 0.05, 1.95), Vector3(-0.72, 0.05, 1.95)]
+	var ds := [Vector3(-1.22, 0.05, -2.5), Vector3(1.22, 0.05, -2.5), Vector3(1.22, 0.05, 2.5), Vector3(-1.22, 0.05, 2.5)]
+	gl.dort(ic[0], ic[1], ic[2], ic[3], Vector3.UP, Color(0, 0, 0, 0.8))
+	for a in 4:
+		var n0 := gl.v.size(); gl.dort(ic[a], ic[(a + 1) % 4], ds[(a + 1) % 4], ds[a], Vector3.UP)
+		for q in range(n0, gl.v.size()): gl.c[q] = Color(0, 0, 0, 0.8 if absf(gl.v[q].x) < 1.0 else 0.0)
+	gl.ekle(g2, Malzeme.m.golge)
 	return [g1, g2]
 
 static func teker() -> ArrayMesh:

@@ -15,6 +15,7 @@ var reklam := Reklam.new()
 var garaj := Garaj.new()
 var sirala := Sirala.new()
 var hayat := Hayat.new()
+var tarih := Tarih.new()
 var profil := Profil.new()
 var yakitci := Yakitci.new()
 var _garaj_a := 0.0
@@ -44,7 +45,7 @@ func _ready() -> void:
 	add_child(magaza); add_child(reklam); magaza.ileti.connect(soyle); ui.yakit = Kayit.al("yakit", 1.0)
 	garaj.ar = araba; garaj.gorev = gorev; garaj.magaza = magaza; k.add_child(garaj); garaj.kapandi.connect(func() -> void: ui.show()); garaj.kur()
 	garaj.degisti.connect(func() -> void: canli.gorunum("#" + araba.boya.albedo_color.to_html(false), araba.arac))
-	hayat.d = dunya; hayat.gorev = gorev; hayat.rota = rota; hayat.reklam = reklam; k.add_child(hayat); hayat.kur_kat(k); hayat.soyle.connect(soyle); hayat.kapandi.connect(func() -> void: ui.show()); gorev.gunluk.connect(hayat.ac); gorev.yer_bul = hayat.yakin; gorev.profil.connect(profil.ac)
+	hayat.d = dunya; hayat.gorev = gorev; hayat.rota = rota; hayat.reklam = reklam; k.add_child(tarih); k.add_child(hayat); hayat.kur_kat(k); hayat.soyle.connect(soyle); hayat.kapandi.connect(func() -> void: ui.show()); gorev.gunluk.connect(hayat.ac); gorev.yer_bul = hayat.yakin; gorev.profil.connect(profil.ac)
 	canli.mesaj.connect(func(m: Dictionary) -> void:
 		if m.t != "yardim-geldi": return
 		if m.ne == "yakit": ui.yakit = 1.0; Kayit.yaz("yakit", 1.0)
@@ -205,12 +206,14 @@ func _process(dt: float) -> void:
 	gorev.konum = dunya.c.ll(araba.p); ui.flas -= dt; araba.tepe.visible = gorev.rol == "polis" or (Profil.su_an() == "ambulans" and gorev.rol in ["kargo", "alis"])
 	trafik.guncelle(dt, araba, hava.simdi()); Malzeme.m.trafik_m.set_shader_parameter("saat", fposmod(hava.simdi(), 40.0))
 	canli.guncelle(dt, araba, farlar); rota.guncelle(dt, araba.p, araba.a)
+	var ykn := dunya.c.ll(araba.p); tarih.guncelle(dt, ykn.x, ykn.y, ui.visible and not menu.visible)
 	hava.guncelle(dt, nokta.x, nokta.y, kam.position)
 	if _tik > 0.25:
 		_tik = 0.0; dunya.guncelle(araba.p)
 		var y := dunya.yol(araba.p, 16.0, true)
 		trafik.yol_siniri(dunya.yol(araba.p, 16.0))
 		ui.sokak = y.yol.ad if y.d < INF else "İsimsiz yol"
+		if ui.sokak in ["", "İsimsiz yol"] and dunya.c.xz(41.1302, 37.2849).distance_to(araba.p) < 75.0: ui.sokak = "Kadılar Yokuşu"
 		var s := Time.get_datetime_dict_from_unix_time(int(hava.simdi()) + 10800) # Türkiye: UTC+3
 		ui.saat = "%02d:%02d" % [s.hour, s.minute]
 	_kamera(dt)

@@ -52,6 +52,9 @@ func ac(hedefe: bool) -> void:
 	if not hedefe: sec({"ad": "Ünye", "ust": "Ordu", "la": 41.1262, "lo": 37.2854}); harita.k = 210; harita.m = Vector2(37.2854, Harita.my(41.05))
 	else: harita.k = 6000; harita.m = Vector2(konum.y, Harita.my(konum.x)); harita.igne = Vector2.INF
 	if not hedefe and d.sunucu == "": not_.text = "Şimdilik yalnızca Ünye açık. Diğer şehirler sırada."
+	if hedefe:
+		var t := Tarih.liste(konum.x, konum.y)
+		if t: not_.text = "Sokak adı yaz ya da bir tarihi yer seç."; _listele(t)
 	harita.queue_redraw()
 func sec(y: Dictionary) -> void:
 	_sec = y; tamam.disabled = false; not_.text = str(y.ad) + (", " + y.ust if y.get("ust", "") else "")
@@ -62,7 +65,7 @@ func _tamam() -> void:
 	hide(); (hedef if hedef_modu else basla).emit(_sec.la, _sec.lo, str(_sec.ad))
 func _listele(l: Array) -> void:
 	for c in liste.get_children(): c.queue_free()
-	for y: Dictionary in l.slice(0, 5):
+	for y: Dictionary in l.slice(0, 7):
 		var b := Button.new(); b.text = str(y.ad) + ("  " + y.ust if y.get("ust", "") else ""); b.alignment = HORIZONTAL_ALIGNMENT_LEFT; b.clip_text = true; b.custom_minimum_size.y = 48
 		dugme_yap(b, Color("#eef2fb"), Color("#1d2a44"), 19); liste.add_child(b)
 		b.pressed.connect(func() -> void: sec(y); harita.git(y); _listele([]); kutu.release_focus())

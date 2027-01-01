@@ -20,18 +20,23 @@ static func duz(puruz := 0.8, metal := 0.0) -> StandardMaterial3D:
 static func hazirla() -> void:
 	if not m.is_empty(): return
 	m.zemin = yer("asfalt", 0.0, 5.0, Color(1.35, 1.32, 1.25)); m.zemin.set_shader_parameter("soluk", 0.7); m.zemin.set_shader_parameter("karisik", true); m.zemin.set_shader_parameter("renk2", load("res://gorsel/cim_renk.jpg"))
-	m.cim = yer("cim", 1.0, 3.0, Color(0.95, 1.0, 0.8))
-	m.cim_acik = yer("cim", 1.5, 3.0, Color(1.0, 1.0, 0.72))
+	m.cim = yer("cim", 1.0, 3.0, Color(0.72, 0.95, 0.70))
+	m.cim_acik = yer("cim", 1.5, 3.0, Color(0.8, 1.0, 0.72))
 	m.meydan = yer("meydan", 2.0, 3.0, Color(1.0, 0.96, 0.88))
 	m.kaldirim = yer("kaldirim", 3.0, 1.5, Color(1.25, 1.23, 1.18)); m.kaldirim.set_shader_parameter("soluk", 0.8)
 	m.asfalt = yer("asfalt", 4.0, 4.0, Color(0.86, 0.87, 0.90), 0.85)
+	m.asfalt.set_shader_parameter("catlakli", true); m.asfalt.set_shader_parameter("catlak", load("res://gorsel/catlak.jpg"))
+	m.tasyol = yer("tas2", 4.0, 2.2, Color(0.95, 0.96, 1.0), 0.85); m.tasyol.set_shader_parameter("soluk", 0.45)
+	m.golge = ShaderMaterial.new(); m.golge.shader = load("res://golgelendirici/golge.gdshader")
+	m.tas = duz(0.95); m.tas.albedo_texture = load("res://gorsel/tas_renk.jpg"); m.tas.normal_enabled = true; m.tas.normal_texture = load("res://gorsel/tas_normal.jpg"); m.tas.normal_scale = 1.4
+	m.cam = StandardMaterial3D.new(); m.cam.albedo_color = Color(0.13, 0.16, 0.18); m.cam.metallic = 0.6; m.cam.roughness = 0.04; m.cam.metallic_specular = 0.9
 	m.cizgi = yer("asfalt", 5.0, 5.0, Color(1.5, 1.5, 1.45), 0.7)
 	m.su = ShaderMaterial.new(); m.su.shader = load("res://golgelendirici/su.gdshader"); m.su.set_shader_parameter("dalga", load("res://gorsel/dalga.png"))
 	m.kum = yer("zemin", 1.4, 6.0, Color(1.35, 1.12, 0.78))
 	m.trafik_m = ShaderMaterial.new(); m.trafik_m.shader = load("res://golgelendirici/trafik.gdshader")
 	m.tepe_m = ShaderMaterial.new(); m.tepe_m.shader = load("res://golgelendirici/tepe.gdshader")
 	m.cephe = ShaderMaterial.new(); m.cephe.shader = load("res://golgelendirici/cephe.gdshader")
-	m.cephe.set_shader_parameter("siva", load("res://gorsel/siva_renk.jpg")); m.cephe.set_shader_parameter("siva_n", load("res://gorsel/siva_normal.jpg"))
+	m.cephe.set_shader_parameter("tas", load("res://gorsel/tas2_renk.jpg")); m.cephe.set_shader_parameter("siva", load("res://gorsel/siva_renk.jpg")); m.cephe.set_shader_parameter("siva_n", load("res://gorsel/siva_normal.jpg"))
 	m.kiremit = duz(0.85); m.kiremit.albedo_texture = load("res://gorsel/kiremit_renk.jpg"); m.kiremit.normal_enabled = true; m.kiremit.normal_texture = load("res://gorsel/kiremit_normal.jpg")
 	m.kiremit.uv1_scale = Vector3(0.4, 0.4, 0.4)
 	m.esya = duz(0.75)
@@ -41,7 +46,7 @@ static func hazirla() -> void:
 	m.boya = duz(0.28, 0.25); m.boya.clearcoat_enabled = true; m.boya.clearcoat = 0.8; m.boya.clearcoat_roughness = 0.08
 	m.aksam = duz(0.35, 0.1)
 	m.lamba_isik = StandardMaterial3D.new(); m.lamba_isik.albedo_color = Color(0.9, 0.88, 0.8); m.lamba_isik.emission_enabled = true; m.lamba_isik.emission = Color(1, 0.78, 0.45); m.lamba_isik.emission_energy_multiplier = 0.0
-	m.agac = agac(11, 6.5, 2.4, 40); m.agac2 = agac(23, 7.5, 2.0, 36); m.cinar = agac(5, 17.0, 7.5, 130)
+	m.agac = agac(11, 6.5, 2.4, 64); m.agac2 = agac(23, 7.5, 2.0, 58); m.cinar = agac(5, 17.0, 7.5, 200)
 	m.isik_m = ShaderMaterial.new(); m.isik_m.shader = load("res://golgelendirici/isik.gdshader"); m.isik = leke(m.isik_m, 9.0, 9.0)
 	m.far_m = m.isik_m.duplicate(); m.far_m.set_shader_parameter("renk", Color(1, 0.95, 0.82)); m.far = leke(m.far_m, 5.5, 13.0)
 	_trafik()

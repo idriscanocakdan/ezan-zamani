@@ -42,8 +42,8 @@ func _ready() -> void:
 	var s := Shader.new(); s.code = GOK; gok.shader = s
 	var k := Sky.new(); k.sky_material = gok; k.radiance_size = Sky.RADIANCE_SIZE_128; k.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.background_mode = Environment.BG_SKY; env.sky = k; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.fog_enabled = true; env.fog_sky_affect = 0.0
-	env.adjustment_enabled = true; env.adjustment_saturation = 1.08; env.adjustment_contrast = 1.04
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.fog_enabled = true; env.fog_sky_affect = 0.0
+	env.adjustment_enabled = true; env.adjustment_saturation = 1.06; env.adjustment_contrast = 1.14
 	env.glow_enabled = true; env.glow_intensity = 0.35; env.glow_bloom = 0.02
 	var w := WorldEnvironment.new(); w.environment = env; add_child(w)
 	yagis.amount = 1400; yagis.lifetime = 1.1; yagis.visibility_aabb = AABB(Vector3(-20, -16, -20), Vector3(40, 32, 40)); yagis.emitting = false
@@ -79,9 +79,9 @@ func guncelle(dt: float, la: float, lo: float, nerede: Vector3, hemen := false) 
 	_yon = g if g.y > 0.015 else ay
 	gunes.look_at_from_position(Vector3.ZERO, -_yon, Vector3.UP if absf(_yon.y) < 0.99 else Vector3.RIGHT)
 	gunes.light_color = Color(1.0, 0.50, 0.24).lerp(Color(1.0, 0.95, 0.86), smoothstep(0.0, 0.38, g.y)) if g.y > 0.015 else Color(0.55, 0.66, 1.0)
-	gunes.light_energy = lerpf(0.25, 1.75, smoothstep(0.01, 0.3, g.y)) * (1.0 - kapali * 0.82) if g.y > 0.015 else 0.10 * (1.0 - kapali * 0.6)
+	gunes.light_energy = lerpf(0.25, 2.1, smoothstep(0.01, 0.3, g.y)) * (1.0 - kapali * 0.82) if g.y > 0.015 else 0.10 * (1.0 - kapali * 0.6)
 	gunes.shadow_opacity = 1.0 - kapali * 0.5
-	env.ambient_light_energy = lerpf(2.2, 1.25, gun); env.ambient_light_sky_contribution = 0.42 if gece < 0.5 else 0.5
+	env.ambient_light_energy = lerpf(2.2, 1.15, gun); env.ambient_light_sky_contribution = 0.55 if gece < 0.5 else 0.5
 	env.ambient_light_color = Color(0.20, 0.25, 0.40).lerp(Color(0.62, 0.60, 0.58), gun)
 	env.tonemap_exposure = lerpf(1.35, 1.0, gun)
 	env.fog_density = 0.0008 + _h.sis * 0.022 + clampf(_h.yagis, 0.0, 3.0) * 0.0014

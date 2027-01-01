@@ -9,9 +9,9 @@ void vertex() {
 }
 void fragment() {
 	vec4 c = texture(doku, UV);
-	ALBEDO = c.rgb * ton;
+	ALBEDO = c.rgb * ton * 1.75;
 	ALPHA = c.a; ALPHA_SCISSOR_THRESHOLD = 0.42;
 	ROUGHNESS = 0.8; SPECULAR = 0.15;
 	if (!FRONT_FACING) NORMAL = -NORMAL;
-	BACKLIGHT = vec3(0.18, 0.24, 0.06);
+	BACKLIGHT = vec3(0.10, 0.15, 0.03);
 }

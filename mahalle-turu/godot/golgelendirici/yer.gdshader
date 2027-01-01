@@ -8,6 +8,8 @@ uniform float olcek = 4.0;
 uniform float kat = 0.0;
 uniform float puruz = 0.9;
 uniform float soluk = 0.0;
+uniform bool catlakli = false;
+uniform sampler2D catlak : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool karisik = false;
 uniform sampler2D renk2 : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 varying vec3 dunya;
@@ -23,6 +25,7 @@ void fragment() {
 	float buyuk = texture(renk, u * 0.073).g;
 	vec3 r = texture(renk, u).rgb;
 	r = mix(r, vec3(dot(r, vec3(0.35, 0.5, 0.15))), soluk) * ton;
+	if (catlakli) { float cz = texture(catlak, u * 0.55).r * 2.0; r *= mix(1.0, cz, 0.75); r *= mix(0.80, 1.05, smoothstep(0.42, 0.5, texture(catlak, u * 0.021 + 0.3).r + (buyuk - 0.5) * 0.5)); }
 	if (karisik) { float k = smoothstep(0.35, 0.65, COLOR.a + (buyuk - 0.35) * 0.9); r = mix(r, texture(renk2, u * 1.6).rgb * vec3(0.92, 0.98, 0.78), k); }
 	ALBEDO = r * COLOR.rgb * mix(0.82, 1.16, buyuk);
 	NORMAL_MAP = texture(normal_d, u).rgb;
