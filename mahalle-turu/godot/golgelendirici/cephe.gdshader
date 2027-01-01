@@ -5,6 +5,8 @@ uniform sampler2D siva : source_color, repeat_enable, filter_linear_mipmap_aniso
 uniform sampler2D siva_n : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D tas : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float gece = 0.0;
+uniform vec3 gunes_yon = vec3(0.3, 0.8, 0.5);
+uniform float gunes_guc = 0.0;
 float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float kutu(vec2 p, vec2 a, vec2 b, vec2 e) { vec2 q = smoothstep(a - e, a + e, p) * (1.0 - smoothstep(b - e, b + e, p)); return q.x * q.y; }
 varying flat vec3 tohum;
@@ -25,7 +27,7 @@ void fragment() {
 	vec3 doku = texture(siva, UV * 0.28).rgb;
 	float leke = texture(siva, UV * vec2(0.55, 0.035) + tohum.zz * 0.13).r, bulut = texture(siva, UV * 0.041 + tohum.zx * 0.07).g;
 	vec3 boya = pow(COLOR.rgb, vec3(2.2)) * 0.92, duvar = boya;
-	float cam = 0.0, cer = 0.0; vec3 ic = vec3(0.05, 0.065, 0.08); float isik = 0.0, pr = 0.92; vec3 cerr = rb > 0.4 ? vec3(0.84) : vec3(0.23, 0.15, 0.1);
+	float cam = 0.0, cer = 0.0; vec3 ic = vec3(0.05, 0.065, 0.08); float isik = 0.0, pr = 0.92, golge_ = 0.0; vec3 cerr = rb > 0.4 ? vec3(0.84) : vec3(0.23, 0.15, 0.1);
 	bool ust = UV.y > UV2.y - 0.45;
 	// cephe düzeni
 	if (!eski && !sagir && kat > 0.5) {
@@ -74,6 +76,10 @@ void fragment() {
 			duvar *= 1.0 - 0.38 * iz;
 		}
 		duvar = mix(duvar, boya * 0.42, pah * (dukkan ? 0.4 : 1.0));
+		{ // söve ve lento gölgesi: güneş camın üstüne duvar kalınlığını düşürür
+			vec3 gv = (VIEW_MATRIX * vec4(gunes_yon, 0.0)).xyz; float gn = dot(gv, NORMAL);
+			if (gn > 0.05) { vec2 k = q + vec2(dot(gv, -TANGENT), dot(gv, yuk)) / gn * derinlik; golge_ = bos * icte * (1.0 - kutu(k, vec2(-w, a), vec2(w, b), e)) * gunes_guc; }
+		}
 		if (uzak < 0.75 && cam > 0.0) { // camın ardındaki oda
 			vec3 d = vec3(isin, 1.0); float der = dukkan ? 5.0 : 3.6;
 			float tx = ((d.x > 0.0 ? gen * 0.5 : -gen * 0.5) - q.x) / (abs(d.x) < 0.001 ? 0.001 : d.x), ty = ((d.y > 0.0 ? 2.8 : 0.02) - q.y) / (abs(d.y) < 0.001 ? 0.001 : d.y);
@@ -91,7 +97,7 @@ void fragment() {
 			ic = mix(ic, vec3(0.66, 0.63, 0.56) * (0.72 + 0.28 * sin(q.x * 52.0 + r * 9.0) * (1.0 - uzak)) * 0.62, perde * 0.85);
 			if (r > 0.88 && !eski) { float in_ = mix(a, b, 0.25 + 0.6 * h(vec2(goz, kat) + 2.0)); float pj = step(in_, q.y); ic = mix(ic, vec3(0.60, 0.59, 0.55) * (0.82 + 0.18 * step(0.4, fract(q.y * 17.0))), pj); cer = max(cer, cam * pj * 0.9); cerr = mix(cerr, ic, pj); cam *= 1.0 - pj * 0.9; } // panjur
 		}
-		isik = dukkan ? 0.5 : step(0.6, h(vec2(kat, goz) + tohum.zy));
+		isik = dukkan ? 0.5 : step(0.65, h(vec2(kat, goz) + tohum.zy));
 		if (dukkan) cerr = rb > 0.5 ? vec3(0.10) : vec3(0.62);
 	}
 	if (abs(UV2.x - 1.0) < 0.01) { // cami: kesme taş duvar, kemerli pencereler
@@ -103,17 +109,19 @@ void fragment() {
 		cam = ac * (1.0 - step(abs(m.x), 0.025)) * (1.0 - step(fract(m.y * 1.7), 0.06)); cer = ac - cam; cerr = vec3(0.25, 0.20, 0.16); ic = vec3(0.07, 0.08, 0.09); isik = 1.0;
 	}
 	// kir, yağmur izi ve köşe gölgesi: nemli Karadeniz havası
-	float kir = mix(0.66, 1.0, smoothstep(0.0, 1.5, UV.y + (leke - 0.5) * 0.9));
+	float kir = mix(0.80, 1.0, smoothstep(0.0, 1.5, UV.y + (leke - 0.5) * 0.9));
 	kir *= 1.0 - 0.34 * smoothstep(0.48, 0.8, leke) * smoothstep(UV2.y - 4.5, UV2.y - 0.3, UV.y);
 	kir *= mix(0.88, 1.06, smoothstep(0.3, 0.7, bulut));
-	kir *= mix(0.72, 1.0, smoothstep(0.0, 1.1, UV2.y - UV.y)); // saçak altı
+	kir *= mix(0.80, 1.0, smoothstep(0.0, 1.1, UV2.y - UV.y)); // saçak altı
 	kir *= mix(0.86, 1.0, smoothstep(0.0, 0.5, min(UV.x, UV2.x - UV.x)));
 	duvar *= kir;
 	ALBEDO = mix(mix(duvar, cerr, cer), ic, cam);
 	ROUGHNESS = mix(pr, 0.06, cam);
-	SPECULAR = mix(0.2, 0.75, cam);
-	METALLIC = cam * 0.2;
+	SPECULAR = mix(0.2, 1.0, cam);
+	ALBEDO *= 1.0 - 0.55 * golge_;
+	AO = mix(0.45, 1.0, smoothstep(-0.1, 1.2, UV.y)) * mix(0.74, 1.0, smoothstep(0.0, 9.0, UV.y)) * mix(0.7, 1.0, smoothstep(0.0, 0.9, UV2.y - UV.y)); AO_LIGHT_AFFECT = 0.35;
 	EMISSION = vec3(1.0, 0.70, 0.38) * isik * cam * gece * (0.18 + ic * 3.2) * (0.6 + 0.8 * r);
 	NORMAL_MAP = mix(texture(siva_n, UV * 0.28).rgb, vec3(0.5, 0.5, 1.0), cam);
-	NORMAL_MAP_DEPTH = 0.7;
+	NORMAL_MAP.xy = 1.0 - NORMAL_MAP.xy;
+	NORMAL_MAP_DEPTH = 0.9;
 }

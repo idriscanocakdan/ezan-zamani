@@ -31,7 +31,7 @@ static func hazirla() -> void:
 	m.tasyol = yer("tas2", 4.0, 2.2, Color(0.95, 0.96, 1.0), 0.85); m.tasyol.set_shader_parameter("soluk", 0.45)
 	m.golge = ShaderMaterial.new(); m.golge.shader = load("res://golgelendirici/golge.gdshader")
 	m.tas = duz(0.95); m.tas.albedo_texture = load("res://gorsel/tas_renk.jpg"); m.tas.normal_enabled = true; m.tas.normal_texture = load("res://gorsel/tas_normal.jpg"); m.tas.normal_scale = 1.4
-	m.cam = StandardMaterial3D.new(); m.cam.albedo_color = Color(0.13, 0.16, 0.18); m.cam.metallic = 0.6; m.cam.roughness = 0.04; m.cam.metallic_specular = 0.9
+	m.cam = StandardMaterial3D.new(); m.cam.albedo_color = Color(0.07, 0.085, 0.10); m.cam.metallic = 0.3; m.cam.roughness = 0.04; m.cam.metallic_specular = 0.9
 	m.cizgi = yer("asfalt", 5.0, 5.0, Color(1.5, 1.5, 1.45), 0.7)
 	m.su = ShaderMaterial.new(); m.su.shader = load("res://golgelendirici/su.gdshader"); m.su.set_shader_parameter("dalga", load("res://gorsel/dalga.png"))
 	m.kum = yer("zemin", 1.4, 6.0, Color(0.80, 0.84, 0.90)); m.kum.set_shader_parameter("soluk", 0.6)
@@ -45,7 +45,7 @@ static func hazirla() -> void:
 	m.tabela = StandardMaterial3D.new(); m.tabela.albedo_texture = load("res://gorsel/tabela.png"); m.tabela.roughness = 0.5
 	m.tabela.emission_enabled = true; m.tabela.emission_texture = m.tabela.albedo_texture; m.tabela.emission_energy_multiplier = 0.0
 	m.yaprak = ShaderMaterial.new(); m.yaprak.shader = load("res://golgelendirici/yaprak.gdshader"); m.yaprak.set_shader_parameter("doku", load("res://gorsel/yaprak.png"))
-	m.boya = duz(0.28, 0.25); m.boya.clearcoat_enabled = true; m.boya.clearcoat = 0.8; m.boya.clearcoat_roughness = 0.08
+	m.boya = duz(0.32, 0.15); m.boya.clearcoat_enabled = true; m.boya.clearcoat = 1.0; m.boya.clearcoat_roughness = 0.05
 	m.aksam = duz(0.35, 0.1); m.insan = duz(0.85); m.ic = duz(0.75); m.ic.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.lamba_isik = StandardMaterial3D.new(); m.lamba_isik.albedo_color = Color(0.9, 0.88, 0.8); m.lamba_isik.emission_enabled = true; m.lamba_isik.emission = Color(1, 0.78, 0.45); m.lamba_isik.emission_energy_multiplier = 0.0
 	m.agac = agac(11, 6.5, 2.4, 64); m.agac2 = agac(23, 7.5, 2.0, 58); m.cinar = agac(5, 17.0, 7.5, 200); m.ulu = agac(8, 30.0, 12.0, 620); m.fistik = fistik()
@@ -53,6 +53,11 @@ static func hazirla() -> void:
 	m.far_m = m.isik_m.duplicate(); m.far_m.set_shader_parameter("renk", Color(1, 0.95, 0.82)); m.far = leke(m.far_m, 5.5, 13.0)
 	_trafik()
 	m.lamba = lamba(); m.bank = bank()
+	var ay := Yigin.new() # insanların ayak altı gölgesi
+	for a in 14:
+		ay.ucgen(Vector3(0, 0.03, 0), Vector3(cos(TAU * a / 14) * 0.46, 0.03, sin(TAU * a / 14) * 0.46), Vector3(cos(TAU * (a + 1) / 14) * 0.46, 0.03, sin(TAU * (a + 1) / 14) * 0.46), Vector3.UP)
+		for k in range(ay.v.size() - 3, ay.v.size()): ay.c[k] = Color(0, 0, 0, 0.55 if Vector2(ay.v[k].x, ay.v[k].z).length() < 0.1 else 0.0)
+	m.ayak = ArrayMesh.new(); ay.ekle(m.ayak, m.golge)
 	m.govde = []; m.parca = []
 	for t in ArabaModel.ARAC.size():
 		var a := ArabaModel.yap(t); m.govde.append(a[0]); m.parca.append(a[1])

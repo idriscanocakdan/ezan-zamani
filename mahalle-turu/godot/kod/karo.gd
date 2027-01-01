@@ -7,7 +7,7 @@ const ANA := ["primary", "secondary", "tertiary"]
 const DUKKAN := {"supermarket": "Market", "convenience": "Bakkal", "bakery": "Fırın", "butcher": "Kasap", "greengrocer": "Manav", "clothes": "Giyim", "shoes": "Ayakkabı", "hairdresser": "Kuaför", "jewelry": "Kuyumcu", "optician": "Gözlükçü", "florist": "Çiçekçi", "books": "Kitapçı", "hardware": "Hırdavat", "furniture": "Mobilya", "electronics": "Elektronik", "car_repair": "Oto Tamir", "confectionery": "Tatlıcı", "toys": "Oyuncakçı", "mall": "Çarşı", "pharmacy": "Eczane", "bank": "Banka", "cafe": "Kahve", "restaurant": "Lokanta", "fast_food": "Büfe"}
 const KURUM := {"hospital": "Hastane", "clinic": "Sağlık Merkezi", "police": "Polis", "fire_station": "İtfaiye", "school": "Okul", "kindergarten": "Anaokulu", "university": "Üniversite", "college": "Yüksekokul", "townhall": "Belediye", "library": "Kütüphane", "post_office": "Postane"}
 const SIVA := ["#eae2cf", "#e0cfae", "#ece8de", "#d9c19c", "#dcb391", "#d3cec2", "#c6ccca", "#e2d8c8", "#cf9f83", "#ecdfbb", "#bfc8ba", "#dcc8bb", "#e7e4dd", "#b9c6cc", "#d6d2ca"]
-const KIREMIT := ["#ffb295", "#f2a083", "#ffbf9f", "#e0947a"]
+const KIREMIT := ["#e0967a", "#cf866a", "#eba88a", "#b87560", "#d89a84", "#a87464"]
 
 var i: int
 var j: int
@@ -702,7 +702,9 @@ func _binalar() -> void:
 			var gp := maxi(1, ceili(l / 7.0))
 			for g in gp:
 				var g0 := p + d * l * g / gp; var g1 := p + d * l * (g + 1) / gp; var n0 := go.v.size()
-				go.dort(ust(g0, 0.15), ust(g1, 0.15), ust(g1 + n2 * 1.5, 0.15), ust(g0 + n2 * 1.5, 0.15), Vector3.UP, Color(0, 0, 0, 0.55))
+				for bk: Array in [[0.0, 0.35, 0.60, 0.28], [0.35, 1.8, 0.28, 0.0]]:
+					var gs := go.v.size(); go.dort(ust(g0 + n2 * bk[0], 0.15), ust(g1 + n2 * bk[0], 0.15), ust(g1 + n2 * bk[1], 0.15), ust(g0 + n2 * bk[1], 0.15), Vector3.UP)
+					for gk in range(gs, go.v.size()): go.c[gk] = Color(0, 0, 0, bk[2] if absf((Vector2(go.v[gk].x, go.v[gk].z) - g0).dot(n2) - bk[0]) < 0.02 else bk[3])
 				for z: int in [n0 + 2, n0 + 4, n0 + 5, n0 + 1]:
 					if absf((Vector2(go.v[z].x, go.v[z].z) - p).dot(n2)) > 0.7: go.c[z] = Color(0, 0, 0, 0)
 			var bakar: bool = yola.d < 11.0 and (yola.q - orta).dot(n2) > 0.0
@@ -982,7 +984,7 @@ func _tabela(Y: Yigin, t: Array, ad: String, yuk: float, en: float) -> void:
 	Y.dort(o - x - h, o + x - h, o + x + h, o - x + h, t[3], Color.WHITE, Vector2(u1.x, u1.y), Vector2(u0.x, u1.y), Vector2(u0.x, u0.y), Vector2(u1.x, u0.y))
 
 func _cati(Y: Yigin, es: Yigin, r: PackedVector2Array, h: float, b: Dictionary, cami: bool) -> void:
-	var col := Color(KIREMIT[R.randi() % 4])
+	var col := Color(KIREMIT[R.randi() % KIREMIT.size()])
 	if b.cati != "": col = Color(b.cati).lightened(0.35)
 	var gri := Color("#b7b2a8") if b.cati == "" else Color(b.cati)
 	if cami:
@@ -998,7 +1000,7 @@ func _cati(Y: Yigin, es: Yigin, r: PackedVector2Array, h: float, b: Dictionary, 
 					P2.append(Vector3(cos(f) * cos(t), sin(f) * 0.85, cos(f) * sin(t)))
 				var o := Vector3(b.m.x, h, b.m.y)
 				var nr: Vector3 = (P2[0] + P2[1] + P2[2] + P2[3]).normalized()
-				es.dort(o + P2[0] * cap, o + P2[1] * cap, o + P2[2] * cap, o + P2[3] * cap, nr, Color("#7d8a8f"))
+				es.dort(o + P2[0] * cap, o + P2[1] * cap, o + P2[2] * cap, o + P2[3] * cap, nr, Color("#7d8a8f").darkened(0.16 if s % 2 else 0.0))
 		if b.alan > 90.0: _minare(es, r[0], h)
 		return
 	var n := r.size()

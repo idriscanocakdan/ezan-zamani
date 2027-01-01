@@ -10,8 +10,9 @@ var _h := {"bulut": 0.3, "yagis": 0.0, "sis": 0.0}
 var saat_kay := 0.0 # yalnızca denemede kullanılır
 var gece := 0.0
 var _yon := Vector3.UP
+var _gok_t := 0.0
 const GOK := "shader_type sky;
-uniform vec3 g = vec3(0,1,0); uniform float bulut = 0.3; uniform float gece = 0.0;
+uniform vec3 g = vec3(0,1,0); uniform float bulut = 0.3; uniform float gece = 0.0; uniform float zaman = 0.0;
 float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
 float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+7.1; a*=0.5; } return s; }
@@ -25,7 +26,7 @@ void sky(){
 	float a = max(dot(d, g), 0.0);
 	float yil = step(0.9975, h(floor(d.xz/(d.y+0.35)*240.0))) * step(0.04,d.y) * (1.0-smoothstep(-0.2,-0.05,e)) * (1.0-bulut);
 	c += vec3(yil)*0.8;
-	vec2 q = d.xz/(y+0.18)*0.9 + TIME*0.004; float k = fb(q*1.5);
+	vec2 q = d.xz/(y+0.18)*0.9 + zaman*0.004; float k = fb(q*1.5);
 	float m = smoothstep(0.78-bulut*0.62, 1.0-bulut*0.52, k) * smoothstep(0.0,0.14,d.y);
 	float ic = fb(q*1.5 + g.xz*0.22);
 	vec3 bk = mix(vec3(0.03,0.035,0.05), mix(vec3(1.0), vec3(0.50,0.54,0.60), clamp(ic*bulut*1.5,0.0,1.0)), gun);
@@ -33,6 +34,11 @@ void sky(){
 	c += vec3(1.0,0.93,0.8)*(pow(a,1400.0)*9.0 + pow(a,60.0)*0.25)*gun*(1.0-m*0.95);
 	c = mix(c, bk, m*0.94); COLOR = mix(c, vec3(0.50,0.54,0.58)*mix(0.05,1.0,gun), smoothstep(0.8,1.0,bulut)*0.55);
 	if (d.y < 0.0) COLOR = uf*0.75;
+	if (AT_CUBEMAP_PASS) { // yansımalarda ufukta evler, altta sıcak tonlu sokak görünür
+		float evler = 0.06 + 0.16 * h(vec2(floor(atan(d.x, d.z) * 9.0), 3.0));
+		vec3 yer = mix(vec3(0.012,0.014,0.02), vec3(0.30,0.265,0.225) * (0.45 + 0.75 * clamp(g.y * 2.0, 0.0, 1.0)), gun);
+		COLOR = mix(COLOR, yer * mix(1.1, 0.8, step(0.0, d.y)), 1.0 - smoothstep(evler - 0.02, evler + 0.02, d.y));
+	}
 }"
 
 func _ready() -> void:
@@ -42,8 +48,8 @@ func _ready() -> void:
 	var s := Shader.new(); s.code = GOK; gok.shader = s
 	var k := Sky.new(); k.sky_material = gok; k.radiance_size = Sky.RADIANCE_SIZE_128; k.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.background_mode = Environment.BG_SKY; env.sky = k; env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.fog_enabled = true; env.fog_sky_affect = 0.0
-	env.adjustment_enabled = true; env.adjustment_saturation = 1.06; env.adjustment_contrast = 1.14
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX; env.fog_enabled = true; env.fog_aerial_perspective = 0.7; env.fog_sun_scatter = 0.15; env.fog_sky_affect = 0.0
+	env.adjustment_enabled = true; env.adjustment_saturation = 1.08; env.adjustment_contrast = 1.0; env.tonemap_agx_contrast = 1.35
 	env.glow_enabled = true; env.glow_intensity = 0.35; env.glow_bloom = 0.02
 	var w := WorldEnvironment.new(); w.environment = env; add_child(w)
 	yagis.amount = 1400; yagis.lifetime = 1.1; yagis.visibility_aabb = AABB(Vector3(-20, -16, -20), Vector3(40, 32, 40)); yagis.emitting = false
@@ -70,7 +76,8 @@ func guncelle(dt: float, la: float, lo: float, nerede: Vector3, hemen := false) 
 	var k := 1.0 if hemen else minf(1.0, dt * 0.3)
 	for a: String in _h: _h[a] = lerpf(_h[a], durum[a], k)
 	var g := Gunes.yon(simdi(), la, lo)
-	gok.set_shader_parameter("g", g); gok.set_shader_parameter("bulut", _h.bulut)
+	_gok_t -= dt
+	if _gok_t <= 0.0 or hemen: _gok_t = 2.0; gok.set_shader_parameter("g", g); gok.set_shader_parameter("bulut", _h.bulut); gok.set_shader_parameter("zaman", fmod(Time.get_ticks_msec() / 1000.0, 3600.0))
 	var gun := smoothstep(-0.05, 0.22, g.y)
 	gece = 1.0 - smoothstep(-0.06, 0.05, g.y)
 	var kapali: float = smoothstep(0.55, 1.0, _h.bulut)
@@ -78,12 +85,13 @@ func guncelle(dt: float, la: float, lo: float, nerede: Vector3, hemen := false) 
 	var ay := Vector3(0.35, 0.8, 0.45).normalized()
 	_yon = g if g.y > 0.015 else ay
 	gunes.look_at_from_position(Vector3.ZERO, -_yon, Vector3.UP if absf(_yon.y) < 0.99 else Vector3.RIGHT)
-	gunes.light_color = Color(1.0, 0.50, 0.24).lerp(Color(1.0, 0.95, 0.86), smoothstep(0.0, 0.38, g.y)) if g.y > 0.015 else Color(0.55, 0.66, 1.0)
-	gunes.light_energy = lerpf(0.25, 2.1, smoothstep(0.01, 0.3, g.y)) * (1.0 - kapali * 0.82) if g.y > 0.015 else 0.10 * (1.0 - kapali * 0.6)
+	gunes.light_color = Color(1.0, 0.50, 0.24).lerp(Color(1.0, 0.94, 0.85), smoothstep(0.0, 0.38, g.y)) if g.y > 0.015 else Color(0.55, 0.66, 1.0)
+	gunes.light_energy = lerpf(0.25, 2.7 if not OS.has_feature("web") else 2.3, smoothstep(0.01, 0.3, g.y)) * (1.0 - kapali * 0.82) if g.y > 0.015 else 0.10 * (1.0 - kapali * 0.6)
 	gunes.shadow_opacity = 1.0 - kapali * 0.5
-	env.ambient_light_energy = lerpf(2.2, 1.15, gun); env.ambient_light_sky_contribution = 0.55 if gece < 0.5 else 0.5
-	env.ambient_light_color = Color(0.20, 0.25, 0.40).lerp(Color(0.62, 0.60, 0.58), gun)
-	env.tonemap_exposure = lerpf(1.35, 1.0, gun)
-	env.fog_density = 0.0008 + _h.sis * 0.022 + clampf(_h.yagis, 0.0, 3.0) * 0.0014
+	env.ambient_light_energy = lerpf(2.1, 1.1, gun); env.ambient_light_sky_contribution = 0.55 if gece < 0.5 else 0.5; env.glow_enabled = gece > 0.3
+	env.ambient_light_color = Color(0.20, 0.25, 0.40).lerp(Color(0.64, 0.57, 0.49), gun)
+	env.tonemap_exposure = lerpf(1.4, 1.14, gun)
+	env.fog_density = 0.0013 + _h.sis * 0.022 + clampf(_h.yagis, 0.0, 3.0) * 0.0014
 	env.fog_light_color = Color(0.03, 0.04, 0.07).lerp(Color(0.66, 0.75, 0.84), gun).lerp(Color(0.72, 0.52, 0.42), smoothstep(-0.1, 0.0, g.y) * (1.0 - smoothstep(0.04, 0.25, g.y)) * 0.6)
+	Malzeme.m.cephe.set_shader_parameter("gunes_yon", _yon); Malzeme.m.cephe.set_shader_parameter("gunes_guc", gunes.light_energy / 2.7 * gun)
 	Malzeme.gece(gece); yagis.global_position = nerede + Vector3(0, 9, 0)

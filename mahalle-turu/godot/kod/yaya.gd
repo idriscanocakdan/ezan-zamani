@@ -10,7 +10,7 @@ var _saglam := Vector2.INF
 func _init(pd: Dunya) -> void: d = pd
 func giydir(kadin: bool) -> void:
 	if insan: insan.queue_free()
-	insan = Insan.new({"kadin": kadin, "ust": "#b3402e" if kadin else "#27496d", "alt": "#27324a" if kadin else "#3a3f46", "ayak": "#e9e6df", "sac": "#3a2418"}); add_child(insan)
+	insan = Insan.new({"kadin": kadin}); add_child(insan)
 func koy(q: Vector2, pa: float) -> void: p = q; a = pa; hiz = 0.0; _saglam = Vector2.INF; poz()
 func adim(dt: float, yon: Vector2, kos: bool, araba: Araba) -> void: # yon: dünya düzleminde, boyu 0..1
 	var ist := yon.length() * (6.0 if kos else 2.3)

@@ -240,8 +240,9 @@ func _yuru(dt: float) -> void:
 func _yaya_kamera(dt: float) -> void:
 	var y := yaya.position.y; kam.fov = lerpf(kam.fov, 68.0 if size_dik() else 58.0, minf(1.0, dt * 6.0)); kam.near = 0.1
 	if not hikaye.konusma.is_empty() and hikaye.kisi_yeri() != Vector3.INF and hikaye.kisi_yeri().distance_to(yaya.position) < 6.0: # konuşma: omuz üstünden
-		var k := hikaye.kisi_yeri(); var u := (k - yaya.position); u.y = 0; u = u.normalized(); var s := Vector3(-u.z, 0, u.x); yaya.a = lerp_angle(yaya.a, atan2(u.x, u.z), minf(1.0, dt * 5.0)); yaya.poz(); yaya.insan.canlan(dt, 0.0)
-		kam.position = yaya.position - u * 0.9 + s * 0.62 + Vector3(0, 1.72, 0); kam.look_at(k + Vector3(0, 1.38, 0) + s * 0.1); kam.fov = 46.0; return
+		var k := hikaye.kisi_yeri(); var u := (k - yaya.position); u.y = 0; u = u.normalized(); var s := Vector3(-u.z, 0, u.x); yaya.a = lerp_angle(yaya.a, atan2(u.x, u.z), minf(1.0, dt * 5.0)); yaya.poz(); yaya.insan.dinliyor = true; yaya.insan.konusuyor = hikaye.konusma[hikaye._kn][0] == "deniz" and hikaye._harf < hikaye.konusma[hikaye._kn][1].length() + 12; yaya.insan.canlan(dt, 0.0)
+		kam.position = yaya.position - u * 0.75 + s * 0.78 + Vector3(0, 1.66, 0); kam.look_at(k + Vector3(0, 1.40, 0) + s * 0.16); kam.fov = 52.0 if size_dik() else 36.0; return
+	yaya.insan.dinliyor = false; yaya.insan.konusuyor = false
 	var f := Vector2(sin(kam_a), cos(kam_a)); var uz := 4.3 * cos(kam_e); var k := 1.0
 	for s: Dictionary in dunya.yakin("duvarlar", yaya.p - f * uz / 2.0, uz / 2.0 + 0.5):
 		var x: Variant = Geometry2D.segment_intersects_segment(yaya.p, yaya.p - f * (uz + 0.3), s.a, s.b)
@@ -435,7 +436,7 @@ func _resimler() -> void:
 		dunya.set_process(false)
 		for _n in 40: if kalabalik.l.size() < 14: kalabalik._dogur(yaya.p, _n < 30)
 		print("yak kalabalık ", kalabalik.l.size(), " yol ", dunya.yakin("yollar_i", yaya.p, 75.0).size())
-		for o: Dictionary in kalabalik.l: o.n._faz = randf() * 6.0; o.n.canlan(0.1, o.v)
+		for o: Dictionary in kalabalik.l: o.n._hiz = o.v; o.n.canlan(randf(), o.v)
 	if arg.has("bolum"): # hikâyeyi baştan sona oynat: her hedefe ışınlan, konuş
 		var say := 0; var eski := ""
 		while not hikaye.bitti() and say < 900:

@@ -19,7 +19,7 @@ void vertex() {
 	VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * (1.0 - kat * 0.0012);
 	NORMAL = normalize((MODELVIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	TANGENT = normalize((MODELVIEW_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
-	BINORMAL = normalize((MODELVIEW_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
+	BINORMAL = normalize((MODELVIEW_MATRIX * vec4(0.0, 0.0, -1.0, 0.0)).xyz);
 }
 void fragment() {
 	vec2 u = dunya.xz / olcek;
@@ -35,6 +35,7 @@ void fragment() {
 	ALBEDO = r * COLOR.rgb * mix(0.82, 1.16, buyuk);
 	NORMAL_MAP = texture(normal_d, u).rgb;
 	NORMAL_MAP_DEPTH = 0.8;
-	ROUGHNESS = puruz;
+	float leke = smoothstep(0.52, 0.72, texture(renk, u * 0.19 + 0.37).g) * smoothstep(0.45, 0.6, buyuk); ALBEDO *= 1.0 - 0.22 * leke; // su lekesi, toz
+	ROUGHNESS = puruz * (1.0 - 0.25 * leke);
 	SPECULAR = 0.3;
 }

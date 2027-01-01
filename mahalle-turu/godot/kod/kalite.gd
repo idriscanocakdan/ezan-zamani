@@ -21,6 +21,6 @@ func _process(_dt: float) -> void:
 		no += 1; _kotu = 0; Kayit.yaz("kalite", no); _uygula(); print("kalite ", no, " kare ", snappedf(orta * 1000.0, 0.1), " ms")
 func _uygula() -> void:
 	var b: Array = BASAMAK[no]; var v := get_viewport()
-	v.scaling_3d_scale = b[0]; v.msaa_3d = Viewport.MSAA_2X if b[2] else Viewport.MSAA_DISABLED
+	v.mesh_lod_threshold = 1.0 + no; v.scaling_3d_scale = b[0]; v.msaa_3d = Viewport.MSAA_2X if b[2] else Viewport.MSAA_DISABLED
 	gunes.shadow_enabled = b[1] > 0.0
 	if b[1] > 0.0: gunes.directional_shadow_max_distance = b[1]

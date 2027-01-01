@@ -4,12 +4,12 @@ extends Control
 # Adımlar: soz (telefon), git (oraya var), konus (kişiyi bul), topla (hepsini al), ver (ödül). "hiz" verilirse süre, yolun uzunluğuna göre kurulur.
 const KISI := {
 	"deniz": ["Deniz", "#123a8c", {}],
-	"hacer": ["Hacer Nine", "#7a2f3a", {"kadin": true, "sac": "#b9b4ac", "sacmod": "yazma", "yazma": "#f2ede2", "etek": true, "ust": "#5d3a4a", "alt": "#33303c", "onluk": "#a33a2c", "boy": 0.87, "kilo": 1.12}],
-	"temel": ["Temel Usta", "#8a4a22", {"sac": "#a9a49c", "sacmod": "kasket", "biyik": true, "ust": "#6b6250", "alt": "#3b352e", "onluk": "#5a3a26", "boy": 0.96, "kilo": 1.14}],
-	"dursun": ["Dursun", "#0b6b4f", {"sac": "#2a1d16", "ust": "#1f1f24", "alt": "#23252b", "boy": 1.02, "kilo": 0.94}],
-	"cemal": ["Tornacı Cemal", "#56707e", {"sac": "#3a3430", "biyik": true, "ust": "#2f4d66", "alt": "#2f4d66", "kilo": 1.22}],
-	"fadime": ["Fadime Kaptan", "#1f8fa8", {"kadin": true, "sac": "#5a3018", "ust": "#d9a11f", "alt": "#27324a", "ayak": "#2f6b4a", "boy": 0.98}],
-	"rifat": ["Rıfat Karayel", "#3b3b44", {"sac": "#8a8680", "ust": "#23252b", "alt": "#23252b", "boy": 1.03, "kilo": 1.15}]}
+	"hacer": ["Hacer Nine", "#7a2f3a", {"kadin": true, "tip": "hacer", "boy": 0.93, "agir": true}],
+	"temel": ["Temel Usta", "#8a4a22", {"tip": "temel", "agir": true}],
+	"dursun": ["Dursun", "#0b6b4f", {"tip": "dursun"}],
+	"cemal": ["Tornacı Cemal", "#56707e", {"tip": "cemal"}],
+	"fadime": ["Fadime Kaptan", "#1f8fa8", {"kadin": true, "tip": "fadime"}],
+	"rifat": ["Rıfat Karayel", "#3b3b44", {"tip": "rifat", "boy": 1.03}]}
 const EV := [41.1302, 37.2849] # Kadılar Yokuşu
 const ARASTA := [41.1297, 37.28607]
 const MEYDAN := [41.13123, 37.2863]
@@ -125,7 +125,7 @@ func guncelle(dt: float, p: Vector2, oynuyor: bool) -> void:
 	nerede = p; _bas_t -= dt; _tik += dt; queue_redraw()
 	if not konusma.is_empty(): _harf += dt * 42.0
 	if _kisi:
-		_kisi.canlan(dt, 0.0); _kisi.konusuyor = not konusma.is_empty() and konusma[_kn][0] == _kisi_ad and _harf < konusma[_kn][1].length() + 12
+		_kisi.canlan(dt, 0.0); _kisi.dinliyor = not konusma.is_empty(); _kisi.konusuyor = not konusma.is_empty() and konusma[_kn][0] == _kisi_ad and _harf < konusma[_kn][1].length() + 12
 		if _kisi.position.distance_to(Vector3(p.x, _kisi.position.y, p.y)) < 14.0: _kisi.rotation.y = lerp_angle(_kisi.rotation.y, atan2(p.x - _kisi.position.x, p.y - _kisi.position.z), minf(1.0, dt * 4.0))
 	var s := _siradaki(); _isaret.visible = s != Vector2.INF and konusma.is_empty() and d.karo(s) != null
 	if bitti() or not konusma.is_empty() or hedefler.is_empty(): return

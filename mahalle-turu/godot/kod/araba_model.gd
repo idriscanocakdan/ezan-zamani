@@ -70,6 +70,12 @@ static func yumusat(y: Yigin, esik := 0.72) -> void:
 			yeni[i] = t.normalized()
 	y.n = yeni
 
+static func lodlu(g: ArrayMesh) -> ArrayMesh: # uzaktaki arabalar kendiliğinden az üçgenle çizilir
+	var im = ImporterMesh.new()
+	for i in g.get_surface_count():
+		var st = SurfaceTool.new(); st.create_from(g, i); st.index(); im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {}, g.surface_get_material(i))
+	im.generate_lods(60.0, 0.0, []); return im.get_mesh()
+
 # sade: park etmiş arabalar için üçte bir üçgen
 static func yap(tur := 0, sade := false) -> Array:
 	var t: Dictionary = ARAC[tur]; var b = Yigin.new(); var p = Yigin.new(); var cm = Yigin.new(); var ak = Color.WHITE
@@ -220,7 +226,7 @@ static func yap(tur := 0, sade := false) -> Array:
 		var n0 = gl.v.size(); gl.dort(ic[a], ic[(a + 1) % 4], ds[(a + 1) % 4], ds[a], Vector3.UP)
 		for q in range(n0, gl.v.size()): gl.c[q] = Color(0, 0, 0, 0.8 if absf(gl.v[q].x) < 1.0 else 0.0)
 	gl.ekle(g2, Malzeme.m.golge)
-	return [g1, g2]
+	return [lodlu(g1), lodlu(g2)]
 
 static func teker(sade := false) -> ArrayMesh: # yanağı yuvarlak lastik, beş çift kollu jant, disk
 	var y = Yigin.new(); var las = Color("#17181a"); var jant = Color("#a9aeb3"); var n = 14 if sade else 36
@@ -246,4 +252,4 @@ static func teker(sade := false) -> ArrayMesh: # yanağı yuvarlak lastik, beş 
 			var t0 = TAU * i / 12.0; var t1 = TAU * (i + 1) / 12.0
 			y.ucgen(Vector3(s * 0.092, 0, 0), Vector3(s * 0.09, sin(t0) * 0.038, cos(t0) * 0.038), Vector3(s * 0.09, sin(t1) * 0.038, cos(t1) * 0.038), Vector3(s, 0, 0), jant.darkened(0.15))
 	var g = ArrayMesh.new(); y.ekle(g, Malzeme.m.aksam)
-	return g
+	return lodlu(g)
